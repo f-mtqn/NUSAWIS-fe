@@ -1,20 +1,40 @@
 import Link from "next/link";
-import { SITE_CONFIG } from "@/constants";
+import { NAV_LINKS } from "@/lib/navigation";
+import Container from "./Container";
+import { connection } from "next/server";
 
-export function Footer() {
+export default async function Footer() {
+  await connection();
+  const year = new Date().getFullYear();
+
   return (
-    <footer className="border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            &copy; 2026 {SITE_CONFIG.name}. {SITE_CONFIG.description}.
-          </p>
-          <div className="flex gap-4 text-sm text-zinc-500 dark:text-zinc-400">
-            <Link href="/privacy" className="hover:underline">Kebijakan Privasi</Link>
-            <Link href="/terms" className="hover:underline">Syarat & Ketentuan</Link>
-          </div>
+    <footer className="border-t border-line/60 bg-surface">
+      <Container className="py-12">
+        <p className="text-xl font-medium">NUSAWIS</p>
+
+        <p className="mt-5 leading-relaxed text-muted">
+          Nusantara Smart Tourism System
+          <br />
+          Informasi pariwisata Kabupaten ABC, Indonesia.
+        </p>
+
+        <nav aria-label="Tautan footer" className="mt-6">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            {NAV_LINKS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="text-[15px] text-brand hover:underline">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="mt-6 text-xs leading-5 text-muted">
+          <p>© {year} NUSAWIS · Rancangan publik</p>
+          <p>Seluruh destinasi, usaha, ulasan, dan angka adalah data contoh fiktif.</p>
         </div>
-      </div>
+      </Container>
     </footer>
   );
 }

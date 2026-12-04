@@ -1,14 +1,37 @@
 @import "tailwindcss";
 
-/* Design tokens (Tailwind v4). Untuk Tailwind v3, pindahkan ke tailwind.config.ts */
+/*
+ * Design tokens (Tailwind v4).
+ * Warna utama HANYA didefinisikan di --color-primary. Semua varian (hover,
+ * soft, alias brand) diturunkan darinya, jadi cukup ubah satu baris ini untuk
+ * mengganti warna utama di seluruh UI.
+ */
 @theme {
-  --color-primary: #0b6aa8;       /* teks link & logo */
-  --color-brand: #0584c8;         /* tombol utama */
-  --color-brand-hover: #0473b0;
-  --color-brand-soft: #f0f7fd;    /* latar kartu terpilih & info */
+  --color-primary: #0284c7;
+  --color-primary-hover: color-mix(in oklab, var(--color-primary) 85%, black);
+  --color-primary-strong: color-mix(in oklab, var(--color-primary) 70%, black);
+  --color-primary-soft: color-mix(in oklab, var(--color-primary) 8%, white);
+  --color-primary-muted: color-mix(in oklab, var(--color-primary) 20%, white);
+
+  /* Alias lama (dipakai halaman auth) — tetap mengikuti --color-primary */
+  --color-brand: var(--color-primary);
+  --color-brand-hover: var(--color-primary-hover);
+  --color-brand-soft: var(--color-primary-soft);
+
+  /* Netral */
   --color-ink: #0f172a;
   --color-muted: #64748b;
   --color-line: #cbd5e1;
+  --color-surface: #f8fafc;
+
+  /* Status semantik (bukan warna utama) */
+  --color-success: #15803d;
+  --color-success-soft: #ecfdf3;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fef2f2;
+
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -18,6 +41,6 @@ body {
 
 /* Hanya berlaku untuk tombol dan link, bukan input/textarea agar tidak bentrok dengan outline-none */
 :focus-visible:not(input):not(textarea):not(select) {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }

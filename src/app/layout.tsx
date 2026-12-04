@@ -13,10 +13,14 @@ export const metadata: Metadata = {
   description: "Jelajahi wisata Nusantara.",
 };
 
+/**
+ * Root layout dibuat minimal. Kerangka situs publik (Navbar/Footer) ada di
+ * `(public)/layout.tsx`, kerangka admin ada di `admin/layout.tsx`.
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${dmSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }
