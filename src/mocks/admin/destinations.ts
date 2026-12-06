@@ -5,7 +5,8 @@
  *
  * Data dibangkitkan secara deterministik (seed tetap) supaya SSR & klien
  * konsisten dan jumlahnya cocok dengan Ringkasan: 120 destinasi =
- * 18 DRAFT + 22 VERIFIED + 80 PUBLISHED.
+ * 18 DRAFT + 22 VERIFIED + 80 PUBLISHED, dengan sebaran kategori
+ * 48/30/18/10/6/8 sesuai Kelola Kategori & Data Dasar.
  */
 import type {
   AdminProfile,
@@ -13,24 +14,15 @@ import type {
   DestinationStatus,
   ReferenceOption,
 } from "@/types/admin";
+import { MASTER_CATEGORY_DISTRIBUTION, MASTER_CATEGORY_SEED, MASTER_DISTRICT_SEED } from "./master-data";
 
-export const MOCK_CATEGORIES: ReferenceOption[] = [
-  { id: "objek-wisata", name: "Objek Wisata" },
-  { id: "kuliner", name: "Kuliner" },
-  { id: "akomodasi", name: "Akomodasi" },
-  { id: "transportasi", name: "Transportasi" },
-  { id: "kegiatan-layanan", name: "Kegiatan/Layanan Wisata" },
-  { id: "jasa-pemandu", name: "Jasa Pemandu" },
-];
+/**
+ * Nama awal kategori & kecamatan (untuk generator). Daftar yang tampil di UI
+ * dibaca service dari store data dasar (mocks/admin/master-data.ts).
+ */
+export const MOCK_CATEGORIES: ReferenceOption[] = MASTER_CATEGORY_SEED.map(({ id, name }) => ({ id, name }));
 
-export const MOCK_DISTRICTS: ReferenceOption[] = [
-  { id: "aruna", name: "Aruna" },
-  { id: "seroja", name: "Seroja" },
-  { id: "puspa", name: "Puspa" },
-  { id: "melati", name: "Melati" },
-  { id: "kenanga", name: "Kenanga" },
-  { id: "cempaka", name: "Cempaka" },
-];
+export const MOCK_DISTRICTS: ReferenceOption[] = MASTER_DISTRICT_SEED.map(({ id, name }) => ({ id, name }));
 
 type Editor = DestinationListItem["updatedBy"];
 
@@ -168,6 +160,17 @@ export function buildMockDestinations(): DestinationListItem[] {
     random
   );
 
+  // Sisa kategori setelah baris desain → total per kategori tepat 48/30/18/10/6/8
+  const categoryLeft = { ...MASTER_CATEGORY_DISTRIBUTION };
+  FEATURED.forEach((d) => categoryLeft[d.category.id]--);
+  const categories = shuffle(
+    MOCK_CATEGORIES.flatMap((c) => Array<ReferenceOption>(categoryLeft[c.id] ?? 0).fill(c)),
+    random
+  );
+  if (categories.length !== statuses.length) {
+    throw new Error("Sebaran kategori mock tidak sama dengan total destinasi.");
+  }
+
   const usedIds = new Set(FEATURED.map((d) => d.id));
   const freeIds = Array.from({ length: TOTAL }, (_, i) => `dst-${pad(i + 1, 3)}`).filter((id) => !usedIds.has(id));
   const usedNames = new Set(FEATURED.map((d) => d.name));
@@ -176,7 +179,7 @@ export function buildMockDestinations(): DestinationListItem[] {
   let cursor = Date.parse("2026-10-23T12:00:00+07:00");
 
   const generated = statuses.map((status, i): DestinationListItem => {
-    const cat = pick(MOCK_CATEGORIES, random);
+    const cat = categories[i];
     const dist = pick(MOCK_DISTRICTS, random);
 
     let name = "";

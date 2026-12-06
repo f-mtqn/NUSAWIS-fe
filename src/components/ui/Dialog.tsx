@@ -37,8 +37,13 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  /** `open` terbaru, dibaca setelah penutupan paksa oleh browser */
+  const openRef = useRef(open);
+  /** Esc sudah ditangani di onCancel, tetapi browser tetap akan menutup dialog */
+  const cancelHandledRef = useRef(false);
 
   useEffect(() => {
+    openRef.current = open;
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
@@ -64,11 +69,19 @@ export function Dialog({
       onCancel={(e) => {
         // Esc: tutup lewat state agar tetap terkontrol
         e.preventDefault();
+        // Tanpa aktivasi pengguna, browser tidak mengizinkan pembatalan → close tetap terjadi
+        if (!e.cancelable) cancelHandledRef.current = true;
         if (dismissible) onClose();
       }}
       onClose={() => {
         // Browser bisa menutup paksa (mis. Esc berulang); samakan state
-        if (open) onClose();
+        if (cancelHandledRef.current) cancelHandledRef.current = false;
+        else if (open) onClose();
+        // Bila induk tetap ingin dialog terbuka (mis. konfirmasi buang perubahan), buka lagi
+        requestAnimationFrame(() => {
+          const dialog = ref.current;
+          if (dialog && openRef.current && !dialog.open) dialog.showModal();
+        });
       }}
       onClick={(e) => {
         if (dismissible && e.target === e.currentTarget) onClose();

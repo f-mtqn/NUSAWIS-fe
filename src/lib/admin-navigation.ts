@@ -85,7 +85,12 @@ export const ADMIN_SECONDARY_NAV: AdminNavItem[] = [
 ];
 
 /** Halaman admin yang sudah punya route sendiri (tidak lagi memakai placeholder). */
-const IMPLEMENTED_ADMIN_PAGES: string[] = [ADMIN_HOME, ADMIN_ROUTES.destinations];
+const IMPLEMENTED_ADMIN_PAGES: string[] = [
+  ADMIN_HOME,
+  ADMIN_ROUTES.destinations,
+  ADMIN_ROUTES.destinationForm,
+  ADMIN_ROUTES.categories,
+];
 
 /** Halaman admin yang belum dibangun → ditangani oleh route placeholder. */
 export const ADMIN_PLACEHOLDER_PAGES = [...ADMIN_NAV, ...ADMIN_SECONDARY_NAV].filter(
