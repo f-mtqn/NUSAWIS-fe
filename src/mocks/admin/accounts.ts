@@ -3,12 +3,15 @@
  * HANYA diimpor oleh service layer (src/services/admin). Komponen UI menerima
  * data lewat props.
  *
- * 3.200 akun = 3 ADMIN + 12 PENGELOLA + 3.185 USER (±140 di antaranya Pelaku Usaha,
- * yaitu USER dengan sedikitnya satu usaha APPROVED — bukan peran tersendiri).
- * Enam akun pertama mengikuti desain; sisanya dibangkitkan secara deterministik.
- * Id Sinta/Budi/Maya/Rudi sama dengan "diubah oleh" di Kelola Destinasi.
+ * 3.200 akun = 3 ADMIN + 12 PENGELOLA + 3.185 USER.
+ * Tujuh akun pertama mengikuti desain (Kelola Akun & Verifikasi Usaha); sisanya
+ * dibangkitkan secara deterministik. Id Sinta/Budi/Maya/Rudi sama dengan
+ * "diubah oleh" di Kelola Destinasi.
+ *
+ * Jumlah usaha per akun (Pelaku Usaha = USER dengan sedikitnya satu usaha
+ * APPROVED) TIDAK disimpan di sini: service menghitungnya dari store pengajuan
+ * (mocks/admin/business-submissions.ts) agar selalu cocok dengan Verifikasi Usaha.
  */
-import type { AccountBusiness, BusinessCounts } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 
 export interface AccountRecord {
@@ -19,13 +22,11 @@ export interface AccountRecord {
   isActive: boolean;
   /** id destinasi (hanya PENGELOLA) */
   assignmentIds: string[];
-  businesses: BusinessCounts;
   createdAt: string;
   lastActiveAt?: string;
 }
 
 export const MOCK_ACCOUNT_TOTAL = 3200;
-const NO_BUSINESS: BusinessCounts = { approved: 0, pending: 0, rejected: 0 };
 
 /* ---------- Akun pada desain ---------- */
 
@@ -37,7 +38,6 @@ const FEATURED: AccountRecord[] = [
     role: "ADMIN",
     isActive: true,
     assignmentIds: [],
-    businesses: NO_BUSINESS,
     createdAt: "2025-01-06T08:00:00+07:00",
     lastActiveAt: "2026-10-26T09:45:00+07:00",
   },
@@ -48,7 +48,6 @@ const FEATURED: AccountRecord[] = [
     role: "PENGELOLA",
     isActive: true,
     assignmentIds: ["dst-001", "dst-018"],
-    businesses: NO_BUSINESS,
     createdAt: "2025-02-11T10:20:00+07:00",
     lastActiveAt: "2026-10-25T16:10:00+07:00",
   },
@@ -59,7 +58,6 @@ const FEATURED: AccountRecord[] = [
     role: "PENGELOLA",
     isActive: true,
     assignmentIds: ["dst-001", "dst-057"],
-    businesses: NO_BUSINESS,
     createdAt: "2025-02-11T10:45:00+07:00",
     lastActiveAt: "2026-10-24T10:05:00+07:00",
   },
@@ -70,7 +68,6 @@ const FEATURED: AccountRecord[] = [
     role: "USER",
     isActive: true,
     assignmentIds: [],
-    businesses: { approved: 1, pending: 1, rejected: 0 },
     createdAt: "2025-06-03T19:12:00+07:00",
     lastActiveAt: "2026-10-26T09:20:00+07:00",
   },
@@ -81,7 +78,6 @@ const FEATURED: AccountRecord[] = [
     role: "USER",
     isActive: true,
     assignmentIds: [],
-    businesses: NO_BUSINESS,
     createdAt: "2025-08-17T07:40:00+07:00",
     lastActiveAt: "2026-10-20T13:02:00+07:00",
   },
@@ -92,40 +88,20 @@ const FEATURED: AccountRecord[] = [
     role: "USER",
     isActive: false,
     assignmentIds: [],
-    businesses: { approved: 0, pending: 1, rejected: 0 },
     createdAt: "2025-09-02T15:30:00+07:00",
-    lastActiveAt: "2026-10-25T16:02:00+07:00",
+    lastActiveAt: "2026-10-26T08:15:00+07:00",
+  },
+  {
+    id: "akn-0004",
+    name: "Arif",
+    email: "arif@contoh.id",
+    role: "USER",
+    isActive: true,
+    assignmentIds: [],
+    createdAt: "2025-11-19T09:05:00+07:00",
+    lastActiveAt: "2026-10-24T18:30:00+07:00",
   },
 ];
-
-/** Usaha yang ditulis tangan (selaras dengan antrean usaha di Ringkasan). */
-const FEATURED_BUSINESSES: Record<string, AccountBusiness[]> = {
-  "akn-0001": [
-    {
-      id: "usa-087",
-      name: "Warung Lembah Rani",
-      destinationName: "Taman Lembah Aruna",
-      status: "APPROVED",
-      submittedAt: "2026-03-14T10:00:00+07:00",
-    },
-    {
-      id: "usa-112",
-      name: "Kedai Tepi Aruna",
-      destinationName: "Taman Lembah Aruna",
-      status: "PENDING",
-      submittedAt: "2026-10-26T09:20:00+07:00",
-    },
-  ],
-  "akn-0003": [
-    {
-      id: "usa-109",
-      name: "Kedai Seroja",
-      destinationName: "Danau Seroja",
-      status: "PENDING",
-      submittedAt: "2026-10-25T16:02:00+07:00",
-    },
-  ],
-};
 
 /* ---------- Generator deterministik ---------- */
 
@@ -165,7 +141,6 @@ const LAST_ACTIVE_TO = Date.parse("2026-10-26T12:00:00+07:00");
 
 /** Total destinasi pada store (dst-001 … dst-120) untuk penugasan acak */
 const DESTINATION_COUNT = 120;
-const PELAKU_USAHA_TARGET = 140;
 
 export function buildMockAccounts(): AccountRecord[] {
   const random = createRandom(20261106);
@@ -190,7 +165,6 @@ export function buildMockAccounts(): AccountRecord[] {
       role,
       isActive: true,
       assignmentIds: [],
-      businesses: NO_BUSINESS,
       createdAt: toWib(created),
       lastActiveAt: active ? toWib(created + random() * (LAST_ACTIVE_TO - created)) : undefined,
       ...overrides,
@@ -214,45 +188,12 @@ export function buildMockAccounts(): AccountRecord[] {
     person("PENGELOLA", { assignmentIds: destinationIds(1 + Math.floor(random() * 3)), isActive: i !== 7 })
   );
 
-  // USER sisanya: ±4% nonaktif, 139 Pelaku Usaha (+ Rani = 140), sebagian punya pengajuan tertunda/ditolak
+  // USER sisanya: ±4% nonaktif
   const userCount = MOCK_ACCOUNT_TOTAL - FEATURED.length - admins.length - managers.length;
-  const usersWithApproved = new Set<number>();
-  while (usersWithApproved.size < PELAKU_USAHA_TARGET - 1) usersWithApproved.add(Math.floor(random() * userCount));
-
-  const users = Array.from({ length: userCount }, (_, i) => {
-    const approved = usersWithApproved.has(i) ? (random() < 0.85 ? 1 : 2) : 0;
-    const roll = random();
-    const pending = roll < 0.012 ? 1 : 0;
-    const rejected = roll > 0.992 ? 1 : 0;
-    return person("USER", {
-      isActive: random() > 0.04,
-      businesses: { approved, pending, rejected },
-    });
-  });
+  const users = Array.from({ length: userCount }, () => person("USER", { isActive: random() > 0.04 }));
 
   // Urutan daftar: akun desain, lalu admin, pengelola, dan pengguna
   return [...FEATURED, ...admins, ...managers, ...users];
-}
-
-/** Daftar usaha untuk panel "Lihat akun" (deterministik dari id & jumlahnya). */
-export function buildMockAccountBusinesses(account: AccountRecord, destinationName: (index: number) => string): AccountBusiness[] {
-  if (FEATURED_BUSINESSES[account.id]) return FEATURED_BUSINESSES[account.id];
-  const seed = Number(account.id.replace(/\D/g, "")) || 1;
-  const random = createRandom(seed * 7919);
-  const kinds = ["Warung", "Kedai", "Homestay", "Sewa Sepeda", "Toko Oleh-oleh", "Jasa Foto"];
-  const owner = account.name.split(" ")[0];
-  const entries: AccountBusiness["status"][] = [
-    ...Array<AccountBusiness["status"]>(account.businesses.approved).fill("APPROVED"),
-    ...Array<AccountBusiness["status"]>(account.businesses.pending).fill("PENDING"),
-    ...Array<AccountBusiness["status"]>(account.businesses.rejected).fill("REJECTED"),
-  ];
-  return entries.map((status, i) => ({
-    id: `usa-${pad(200 + ((seed * 13 + i) % 800), 3)}`,
-    name: `${pick(kinds, random)} ${owner}`,
-    destinationName: destinationName(Math.floor(random() * DESTINATION_COUNT)),
-    status,
-    submittedAt: toWib(Date.parse(account.createdAt) + (i + 1) * 9 * 86_400_000),
-  }));
 }
 
 /* ---------- "Database" in-memory ---------- */

@@ -4,19 +4,14 @@ import Link from "next/link";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
+import { BUSINESS_STATUS_META } from "@/components/admin/status";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ROLE_META, isBusinessActor } from "@/lib/admin-accounts";
-import type { AccountDetail, BusinessSubmissionStatus } from "@/types/admin";
+import type { AccountDetail } from "@/types/admin";
 import { formatDateLong, formatDateTimeWib, formatNumber } from "@/utils/format";
 import type { AccountRoutes } from "./types";
 
 const TITLE_ID = "detail-akun-judul";
-
-const BUSINESS_TONE: Record<BusinessSubmissionStatus, BadgeTone> = {
-  APPROVED: "success",
-  PENDING: "warning",
-  REJECTED: "danger",
-};
 
 /** Panel "Lihat akun": ringkasan akun, penugasan (PENGELOLA), atau usaha (USER). */
 export default function AccountDetailDrawer({
@@ -133,7 +128,7 @@ export default function AccountDetailDrawer({
                       <li key={b.id} className="rounded-lg border border-slate-200 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-medium text-ink">{b.name}</span>
-                          <StatusBadge label={b.status} tone={BUSINESS_TONE[b.status]} />
+                          <StatusBadge label={BUSINESS_STATUS_META[b.status].label} tone={BUSINESS_STATUS_META[b.status].tone} />
                         </div>
                         <p className="mt-0.5 text-xs text-muted">
                           {b.destinationName} · diajukan {formatDateLong(b.submittedAt)}

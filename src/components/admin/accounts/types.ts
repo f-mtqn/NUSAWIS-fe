@@ -11,7 +11,7 @@ export interface AccountActions {
 export interface AccountRoutes {
   /** Kelola Destinasi; destinasi dibuka lewat ?tinjau=<id> */
   destinations: string;
-  /** Verifikasi Usaha (placeholder) */
+  /** Verifikasi Usaha; usaha pemilik dibuka lewat ?pemilik=<id> */
   businessVerification: string;
 }
 

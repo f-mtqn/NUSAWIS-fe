@@ -1,4 +1,5 @@
 import AdminIcon from "@/components/admin/shell/AdminIcon";
+import { buildBusinessSearch } from "@/lib/admin-business-verification";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import type { AdminSummary } from "@/types/admin";
 import { formatDateShort, formatRangeLong, formatRangeShort, percentChange } from "@/utils/format";
@@ -14,6 +15,10 @@ import TrendSection from "./TrendSection";
  * Menyusun seluruh blok Ringkasan dari satu objek `AdminSummary`.
  * Murni presentasional: data datang lewat props (dari service di page.tsx).
  */
+const pendingBusinessHref = `${ADMIN_ROUTES.businessVerification}${buildBusinessSearch({ query: { status: "PENDING" } })}`;
+const businessReviewHref = (id: string) =>
+  `${ADMIN_ROUTES.businessVerification}${buildBusinessSearch({ query: { status: "PENDING" }, reviewId: id })}`;
+
 export default function SummaryView({ summary }: { summary: AdminSummary }) {
   const { period, destinations, pendingBusinesses, activeUsers, searches, visits } = summary;
   const rangeShort = formatRangeShort(period.start, period.end);
@@ -32,7 +37,7 @@ export default function SummaryView({ summary }: { summary: AdminSummary }) {
       value: pendingBusinesses.total,
       caption: `PENDING · per ${formatDateShort(pendingBusinesses.asOf)}`,
       icon: "store",
-      href: ADMIN_ROUTES.businessVerification,
+      href: pendingBusinessHref,
       highlight: pendingBusinesses.total > 0,
     },
     {
@@ -72,7 +77,8 @@ export default function SummaryView({ summary }: { summary: AdminSummary }) {
         <BusinessQueueCard
           pendingTotal={summary.businessQueue.pendingTotal}
           items={summary.businessQueue.items}
-          reviewHref={ADMIN_ROUTES.businessVerification}
+          queueHref={pendingBusinessHref}
+          itemHref={businessReviewHref}
         />
       </div>
 

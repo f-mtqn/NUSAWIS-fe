@@ -13,8 +13,16 @@ export const DESTINATION_STATUS_META: Record<
 
 export const DESTINATION_STATUS_ORDER: DestinationStatus[] = ["DRAFT", "VERIFIED", "PUBLISHED"];
 
-export const BUSINESS_STATUS_META: Record<BusinessSubmissionStatus, { label: string; tone: BadgeTone }> = {
-  PENDING: { label: "PENDING", tone: "warning" },
-  APPROVED: { label: "DISETUJUI", tone: "success" },
-  REJECTED: { label: "DITOLAK", tone: "danger" },
+export const BUSINESS_STATUS_META: Record<
+  BusinessSubmissionStatus,
+  { label: string; tone: BadgeTone; hint: string; /** Keterangan singkat untuk legenda */ short: string }
+> = {
+  PENDING: { label: "PENDING", tone: "warning", hint: "Menunggu keputusan admin.", short: "menunggu" },
+  APPROVED: {
+    label: "APPROVED",
+    tone: "success",
+    hint: "Disetujui; pemilik tercatat sebagai Pelaku Usaha.",
+    short: "disetujui",
+  },
+  REJECTED: { label: "REJECTED", tone: "danger", hint: "Ditolak; alasan dikirim kepada pemilik.", short: "ditolak" },
 };
