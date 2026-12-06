@@ -3,7 +3,7 @@ import { SectionCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import type { DailyValue } from "@/types/admin";
 import { formatDayLabel, formatDayOfMonth, formatNumber } from "@/utils/format";
-import TrendChart from "./TrendChart";
+import TrendChart from "@/components/admin/charts/TrendChart";
 
 /** Kartu grafik harian (dipakai untuk Kunjungan & Pencarian per hari). */
 export default function TrendSection({

@@ -17,7 +17,7 @@ export default function AdminTopbar({
   userMenu: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
+    <header className="sticky top-0 z-30 print:hidden border-b border-slate-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
       <div className="flex h-16 items-center gap-2 px-2 sm:px-4 lg:px-6">
         <button
           ref={menuButtonRef}

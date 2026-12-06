@@ -52,6 +52,12 @@ import type {
   AuditLogQuery,
   AuditSnapshotField,
   AuditTarget,
+  DestinationRankingItem,
+  DestinationRankingResult,
+  StatisticsOverview,
+  StatisticsPeriod,
+  StatisticsQuery,
+  StatisticsReport,
 } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 import {
@@ -97,6 +103,17 @@ import {
   submissionDecisionDraft,
   type AuditLogDraft,
 } from "@/mocks/admin/audit-logs";
+import {
+  MOCK_STATISTICS_RANGE,
+  MOCK_STATISTICS_UPDATED_AT,
+  STAT_CATEGORY_IDS,
+  STAT_STARS,
+  allocate,
+  buildDestinationWeights,
+  getMockDailyActivity,
+  mockActiveUsers,
+} from "@/mocks/admin/statistics";
+import { STATISTICS_PAGE_SIZE, buildStatisticsSearch, lastDays, previousPeriodOf } from "@/lib/admin-statistics";
 import {
   AUDIT_PAGE_SIZE,
   DEFAULT_AUDIT_RANGE,
@@ -160,6 +177,11 @@ export const ADMIN_ENDPOINTS = {
   auditLog: (id: string) => `/admin/audit-logs/${encodeURIComponent(id)}`,
   /** Pelaku (ADMIN & PENGELOLA) untuk saran kolom Pelaku */
   auditActors: "/admin/audit-logs/actors",
+  /** Statistik & KPI. Query mengikuti URL halaman (dari, sampai, halaman); tanpa periode = 7 hari terakhir */
+  statistics: (period?: StatisticsPeriod) => `/admin/statistics${buildStatisticsSearch({ period })}`,
+  statisticsRanking: (query: StatisticsQuery) => `/admin/statistics/ranking${buildStatisticsSearch({ period: query, page: query.page })}`,
+  /** Data lengkap untuk ekspor CSV/PDF (peringkat tanpa paginasi) */
+  statisticsReport: (period: StatisticsPeriod) => `/admin/statistics/report${buildStatisticsSearch({ period })}`,
 } as const;
 
 const USE_MOCK =
@@ -1297,4 +1319,150 @@ export async function getAuditActorSuggestions(): Promise<AuditActorSuggestion[]
   }
   const order = { ADMIN: 0, PENGELOLA: 1, USER: 2 } as const;
   return [...actors.values()].sort((a, b) => order[a.role] - order[b.role] || a.name.localeCompare(b.name, "id"));
+}
+
+/* ---------- Statistik & KPI ---------- */
+
+const sumOf = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+/** Periode bawaan: 7 hari terakhir yang memiliki data */
+const mockDefaultStatisticsPeriod = () => lastDays(MOCK_STATISTICS_RANGE.to, 7);
+
+/** Total periode dari store harian (sumber yang sama dengan Ringkasan). */
+function mockPeriodTotals(period: StatisticsPeriod) {
+  const days = getMockDailyActivity(period);
+  const visits = sumOf(days.map((d) => d.visits));
+  const stars = STAT_STARS.map((_, i) => sumOf(days.map((d) => d.reviews[i])));
+  const reviewCount = sumOf(stars);
+  return {
+    days,
+    visits,
+    searches: sumOf(days.map((d) => d.searches)),
+    categories: STAT_CATEGORY_IDS.map((_, i) => sumOf(days.map((d) => d.categories[i]))),
+    stars,
+    reviewCount,
+    /** Rata-rata mentah (2 desimal); UI membulatkan ke 1 desimal */
+    average: reviewCount ? Math.round((sumOf(stars.map((n, i) => n * STAT_STARS[i])) / reviewCount) * 100) / 100 : null,
+    activeUsers: mockActiveUsers(period, visits),
+  };
+}
+
+const statisticsWait = async (simulate?: MockSimulation, ms = 350) => {
+  await wait(simulate === "slow" ? 2500 : ms);
+  if (simulate === "error") throw new Error("Gagal memuat statistik (simulasi).");
+};
+
+/**
+ * KPI, grafik harian, kategori, dan distribusi rating untuk satu periode.
+ * Tanpa periode → 7 hari terakhir. Δ% dibanding periode sebelumnya yang sama panjang
+ * (hanya bila periode itu seluruhnya tercakup data).
+ */
+export async function getStatistics(period?: StatisticsPeriod, simulate?: MockSimulation): Promise<StatisticsOverview> {
+  if (!USE_MOCK) return apiFetch<StatisticsOverview>(ADMIN_ENDPOINTS.statistics(period));
+
+  await statisticsWait(simulate);
+  const defaultPeriod = mockDefaultStatisticsPeriod();
+  const active = period ?? defaultPeriod;
+  const previousPeriod = previousPeriodOf(active);
+  const base = {
+    period: active,
+    previousPeriod,
+    availableRange: MOCK_STATISTICS_RANGE,
+    defaultPeriod,
+    updatedAt: MOCK_STATISTICS_UPDATED_AT,
+  };
+
+  if (simulate === "empty") {
+    return {
+      ...base,
+      kpis: { visits: { total: 0 }, activeUsers: { total: 0 }, searches: { total: 0 }, rating: { average: null, reviewCount: 0 } },
+      visitsDaily: [],
+      searchesDaily: [],
+      categories: [],
+      ratings: STAT_STARS.map((stars) => ({ stars, count: 0 })),
+    };
+  }
+
+  const current = mockPeriodTotals(active);
+  const previous = previousPeriod.from >= MOCK_STATISTICS_RANGE.from ? mockPeriodTotals(previousPeriod) : undefined;
+  const names = new Map(getMockMasterDataStore().categories.map((c) => [c.id, c.name]));
+
+  return {
+    ...base,
+    kpis: {
+      visits: { total: current.visits, previousTotal: previous?.visits },
+      activeUsers: { total: current.activeUsers, previousTotal: previous?.activeUsers },
+      searches: { total: current.searches, previousTotal: previous?.searches },
+      rating: { average: current.average, reviewCount: current.reviewCount, previousAverage: previous?.average },
+    },
+    visitsDaily: current.days.map((d) => ({ date: d.date, value: d.visits })),
+    searchesDaily: current.days.map((d) => ({ date: d.date, value: d.searches })),
+    // Urut terbanyak; nilai sama mengikuti urutan data dasar
+    categories: STAT_CATEGORY_IDS.map((id, i) => ({ id, name: names.get(id) ?? id, visits: current.categories[i] }))
+      .filter((c) => c.visits > 0)
+      .sort((a, b) => b.visits - a.visits),
+    ratings: STAT_STARS.map((stars, i) => ({ stars, count: current.stars[i] })),
+  };
+}
+
+/**
+ * Seluruh destinasi beserta angka periodenya, urut kunjungan (lalu pencarian, nama).
+ * Angka per destinasi dibagi dari total periode sehingga jumlahnya = total kategori/KPI.
+ */
+function mockDestinationRanking(period: StatisticsPeriod): DestinationRankingItem[] {
+  const destinations = getMockDestinationStore();
+  const weights = buildDestinationWeights(destinations);
+  const totals = mockPeriodTotals(period);
+  const categoryNames = new Map(getMockMasterDataStore().categories.map((c) => [c.id, c.name]));
+
+  const visits = new Map<string, number>();
+  STAT_CATEGORY_IDS.forEach((categoryId, i) => {
+    const members = destinations.map((d, index) => ({ d, w: weights[index] })).filter(({ d }) => d.category.id === categoryId);
+    const shares = allocate(totals.categories[i], members.map(({ w }) => w.visits));
+    members.forEach(({ d }, k) => visits.set(d.id, shares[k]));
+  });
+  const searches = allocate(totals.searches, weights.map((w) => w.searches));
+  const reviews = allocate(totals.reviewCount, weights.map((w) => w.reviews));
+
+  return destinations
+    .map((d, i) => ({
+      rank: 0,
+      destination: { id: d.id, name: d.name },
+      category: { id: d.category.id, name: categoryNames.get(d.category.id) ?? d.category.name },
+      visits: visits.get(d.id) ?? 0,
+      searches: searches[i],
+      rating: { average: reviews[i] > 0 ? weights[i].rating : null, reviewCount: reviews[i] },
+    }))
+    .sort((a, b) => b.visits - a.visits || b.searches - a.searches || a.destination.name.localeCompare(b.destination.name, "id"))
+    .map((item, i) => ({ ...item, rank: i + 1 }));
+}
+
+/** Peringkat destinasi per halaman (5 per halaman pada desain). */
+export async function getDestinationRanking(
+  query: Partial<StatisticsQuery> = {},
+  simulate?: MockSimulation
+): Promise<DestinationRankingResult> {
+  const period = query.from && query.to ? { from: query.from, to: query.to } : mockDefaultStatisticsPeriod();
+  if (!USE_MOCK) return apiFetch<DestinationRankingResult>(ADMIN_ENDPOINTS.statisticsRanking({ ...period, page: query.page }));
+
+  await statisticsWait(simulate, 300);
+  const all = simulate === "empty" ? [] : mockDestinationRanking(period);
+  const pageSize = query.pageSize ?? STATISTICS_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
+  const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
+  return {
+    items: all.slice((page - 1) * pageSize, page * pageSize),
+    page,
+    pageSize,
+    totalItems: all.length,
+    totalPages,
+    period,
+  };
+}
+
+/** Data laporan lengkap untuk ekspor (CSV di route handler, PDF lewat cetak). */
+export async function getStatisticsReport(period?: StatisticsPeriod): Promise<StatisticsReport> {
+  if (!USE_MOCK) return apiFetch<StatisticsReport>(ADMIN_ENDPOINTS.statisticsReport(period ?? mockDefaultStatisticsPeriod()));
+  const overview = await getStatistics(period);
+  return { overview, ranking: mockDestinationRanking(overview.period) };
 }

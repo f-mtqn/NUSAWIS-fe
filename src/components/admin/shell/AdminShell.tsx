@@ -55,10 +55,10 @@ export default function AdminShell({
 
   return (
     // overflow-x-clip (bukan hidden) agar elemen sticky tetap berfungsi
-    <div className="min-h-dvh overflow-x-clip bg-surface">
+    <div className="min-h-dvh overflow-x-clip bg-surface print:min-h-0 print:bg-white">
       <a
         href="#konten-admin"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
+        className="sr-only print:hidden focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
       >
         Lewati ke konten
       </a>
@@ -75,7 +75,7 @@ export default function AdminShell({
         <div
           aria-hidden="true"
           onClick={closeDrawer}
-          className={`fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] transition-opacity lg:hidden ${
+          className={`fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] transition-opacity lg:hidden print:hidden ${
             open ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         />
@@ -83,7 +83,7 @@ export default function AdminShell({
         <AdminSidebar open={open} onClose={closeDrawer} header={sidebarHeader} />
 
         <main id="konten-admin" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">{children}</div>
         </main>
       </div>
     </div>

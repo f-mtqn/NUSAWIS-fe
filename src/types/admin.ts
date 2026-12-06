@@ -671,3 +671,73 @@ export interface AuditLogListResult extends Paginated<AuditLogListItem> {
 
 /** Saran untuk kolom Pelaku */
 export type AuditActorSuggestion = AuditActor;
+
+/* ---------- Statistik & KPI ---------- */
+
+/** Periode laporan, "YYYY-MM-DD" WIB, inklusif */
+export interface StatisticsPeriod {
+  from: string;
+  to: string;
+}
+
+export interface StatisticsKpis {
+  /** Jumlah masuk (bukan pengunjung di dalam) */
+  visits: { total: number; previousTotal?: number };
+  /** Akun unik yang beraktivitas; tidak bisa dijumlahkan antarhari */
+  activeUsers: { total: number; previousTotal?: number };
+  /** Permintaan pencarian yang dikirim */
+  searches: { total: number; previousTotal?: number };
+  /** Rata-rata ulasan yang dibuat pada periode; null bila tidak ada ulasan */
+  rating: { average: number | null; reviewCount: number; previousAverage?: number | null };
+}
+
+export type RatingStars = 1 | 2 | 3 | 4 | 5;
+
+export interface RatingBucket {
+  stars: RatingStars;
+  count: number;
+}
+
+export interface StatisticsOverview {
+  period: StatisticsPeriod;
+  /** Periode sebelumnya dengan panjang sama (pembanding Δ%) */
+  previousPeriod: StatisticsPeriod;
+  /** Rentang tanggal yang memiliki data (batas input tanggal) */
+  availableRange: StatisticsPeriod;
+  /** Periode bawaan (7 hari terakhir yang memiliki data); tidak ditulis ke URL */
+  defaultPeriod: StatisticsPeriod;
+  updatedAt: string;
+  kpis: StatisticsKpis;
+  visitsDaily: DailyValue[];
+  searchesDaily: DailyValue[];
+  /** Kunjungan per kategori (urut terbanyak) */
+  categories: CategoryVisits[];
+  /** 5 → 1 bintang */
+  ratings: RatingBucket[];
+}
+
+export interface DestinationRankingItem {
+  rank: number;
+  destination: ReferenceOption;
+  category: ReferenceOption;
+  visits: number;
+  searches: number;
+  rating: { average: number | null; reviewCount: number };
+}
+
+export interface DestinationRankingResult extends Paginated<DestinationRankingItem> {
+  period: StatisticsPeriod;
+}
+
+export interface StatisticsQuery extends StatisticsPeriod {
+  page?: number;
+  pageSize?: number;
+}
+
+/** Seluruh data laporan untuk ekspor CSV/PDF (peringkat lengkap, tanpa paginasi) */
+export interface StatisticsReport {
+  overview: StatisticsOverview;
+  ranking: DestinationRankingItem[];
+}
+
+export type StatisticsExportFormat = "csv" | "pdf";
