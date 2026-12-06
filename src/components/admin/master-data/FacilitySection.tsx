@@ -8,7 +8,7 @@ import type { FacilityMaster } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
 import DeleteFacilityDialog from "./DeleteFacilityDialog";
 import FacilityEditDialog from "./FacilityEditDialog";
-import { useDialogTarget } from "./MasterDataDialog";
+import { useDialogTarget } from "@/components/ui/FormDialog";
 import MasterDataListCard from "./MasterDataListCard";
 import type { MasterDataColumn } from "./MasterDataTable";
 import { RowAction, RuleTag, UsageCount } from "./shared";

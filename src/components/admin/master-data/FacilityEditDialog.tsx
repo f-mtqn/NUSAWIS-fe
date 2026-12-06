@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { FormField, inputClasses } from "@/components/ui/FormField";
+import { Switch } from "@/components/ui/Switch";
 import { MASTER_LIMITS, validateFacilityInput } from "@/lib/admin-master-data";
 import type { FacilityMaster } from "@/types/admin";
-import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
-import MasterDataDialog from "./MasterDataDialog";
+import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataActions } from "./types";
 import { useMasterDataMutation } from "./useMasterDataMutation";
 
@@ -54,7 +54,7 @@ export default function FacilityEditDialog({
   };
 
   return (
-    <MasterDataDialog
+    <FormDialog
       open={open}
       onClose={onClose}
       title={facility ? `Ubah fasilitas · ${facility.name}` : "Tambah fasilitas"}
@@ -93,45 +93,31 @@ export default function FacilityEditDialog({
       </FormField>
 
       <div className="rounded-lg border border-slate-200 p-4">
-        <label className="flex cursor-pointer items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4">
           <span className="min-w-0">
-            <span className="block text-sm font-medium text-ink">Status aktif</span>
+            <span id="fasilitas-status-label" className="block text-sm font-medium text-ink">
+              Status aktif
+            </span>
             <span id="fasilitas-status-petunjuk" className="mt-0.5 block text-xs text-muted">
               {active
                 ? "Aktif: dapat dipilih saat menambah atau mengubah destinasi."
                 : "Nonaktif: tidak ditawarkan lagi di Form Destinasi."}
             </span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             checked={active}
-            onChange={(e) => setActive(e.target.checked)}
+            onCheckedChange={setActive}
+            aria-labelledby="fasilitas-status-label"
             aria-describedby="fasilitas-status-petunjuk"
-            className="peer sr-only"
+            className="-my-2"
           />
-          <span
-            aria-hidden="true"
-            className={cn(
-              "relative mt-0.5 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors",
-              "peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 peer-focus-visible:ring-offset-2",
-              active ? "bg-primary" : "bg-slate-300"
-            )}
-          >
-            <span
-              className={cn(
-                "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none",
-                active ? "translate-x-6" : "translate-x-1"
-              )}
-            />
-          </span>
-        </label>
+        </div>
         {!active && usage > 0 && (
           <p className="mt-3 rounded-md bg-warning-soft px-3 py-2 text-xs font-medium text-warning">
             {formatNumber(usage)} destinasi yang sudah memakai fasilitas ini tetap menyimpannya.
           </p>
         )}
       </div>
-    </MasterDataDialog>
+    </FormDialog>
   );
 }

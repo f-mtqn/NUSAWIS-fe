@@ -18,7 +18,7 @@ export function pageWindow(page: number, totalPages: number, siblings = 1): (num
 }
 
 const itemBase =
-  "inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors";
+  "inline-flex h-11 min-w-11 lg:h-10 lg:min-w-10 items-center justify-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors";
 
 /**
  * Paginasi berbasis <Link> (bisa dibuka di tab baru & dirayapi).

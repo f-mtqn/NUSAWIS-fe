@@ -9,14 +9,14 @@ import { cn } from "@/utils/cn";
 /**
  * Target dialog + kunci remount. Kunci baru setiap kali dibuka (state form bersih),
  * tetapi TIDAK berubah saat ditutup sehingga <dialog> menutup secara native dan
- * fokus kembali ke tombol pemicunya.
+ * fokus kembali ke tombol pemicunya. `initial` = langsung terbuka (mis. dari URL).
  */
-export function useDialogTarget<T>() {
-  const [state, setState] = useState<{ target: T | null; open: boolean; count: number }>({
-    target: null,
-    open: false,
-    count: 0,
-  });
+export function useDialogTarget<T>(initial?: T | null) {
+  const [state, setState] = useState<{ target: T | null; open: boolean; count: number }>(() => ({
+    target: initial ?? null,
+    open: initial != null,
+    count: initial != null ? 1 : 0,
+  }));
   return {
     target: state.target,
     open: state.open,
@@ -27,11 +27,11 @@ export function useDialogTarget<T>() {
 }
 
 /**
- * Kerangka dialog form data dasar: judul, isi bergulir, pesan gagal, dan footer.
+ * Kerangka dialog form (dipakai halaman admin): judul, isi bergulir, pesan gagal, dan footer.
  * Bila ada perubahan belum disimpan (`dirty`), menutup dialog meminta konfirmasi
  * di dalam dialog yang sama (tanpa dialog bertumpuk).
  */
-export default function MasterDataDialog({
+export default function FormDialog({
   open,
   onClose,
   title,
@@ -43,6 +43,7 @@ export default function MasterDataDialog({
   pendingLabel = "Menyimpan…",
   submitTone = "primary",
   submitDisabled,
+  variant = "modal",
   onSubmit,
   children,
 }: {
@@ -57,6 +58,8 @@ export default function MasterDataDialog({
   pendingLabel?: string;
   submitTone?: "primary" | "danger";
   submitDisabled?: boolean;
+  /** modal = di tengah · drawer = panel sisi kanan (≥sm) */
+  variant?: "modal" | "drawer";
   onSubmit: () => void;
   children?: ReactNode;
 }) {
@@ -83,6 +86,7 @@ export default function MasterDataDialog({
       labelledBy={titleId}
       describedBy={description ? descriptionId : undefined}
       dismissible={!pending}
+      variant={variant}
     >
       <form
         noValidate
