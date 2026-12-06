@@ -41,6 +41,7 @@ export async function saveDestinationAction(request: {
     const saved = await saveDestination(input, id);
     revalidatePath(ADMIN_ROUTES.destinations);
     revalidatePath(ADMIN_ROUTES.summary);
+    revalidatePath(ADMIN_ROUTES.history);
     return { ok: true, ...saved };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

@@ -10,6 +10,8 @@
  * Record hanya menyimpan id pemilik/destinasi/kategori; nama dibaca service dari
  * store akun, destinasi, dan data dasar sehingga perubahan nama ikut tampil.
  * Lima pengajuan pertama mengikuti desain; sisanya dibangkitkan deterministik.
+ * Waktu pengajuan/keputusan desain sama dengan Riwayat Perubahan (catatan audit
+ * pengajuan diturunkan dari store ini).
  */
 import type { BusinessSubmissionDecision, BusinessSubmissionPhoto, BusinessSubmissionStatus } from "@/types/admin";
 import { getMockAccountStore } from "./accounts";
@@ -58,7 +60,7 @@ const FEATURED: BusinessSubmissionRecord[] = [
     categoryId: "kuliner",
     ownerId: "akn-0001",
     destinationId: "dst-001",
-    submittedAt: "2026-10-26T09:20:00+07:00",
+    submittedAt: "2026-10-26T10:00:00+07:00",
     status: "PENDING",
     description: "Kedai minuman dan camilan khas Aruna di tepi jalur pejalan kaki menuju gardu pandang.",
     address: "Kios 4, Jl. Lembah Indah No. 12, Kec. Aruna (±150 m dari pintu masuk)",
@@ -72,7 +74,7 @@ const FEATURED: BusinessSubmissionRecord[] = [
     categoryId: "kuliner",
     ownerId: "akn-0003",
     destinationId: "dst-018",
-    submittedAt: "2026-10-26T08:15:00+07:00",
+    submittedAt: "2026-10-26T10:15:00+07:00",
     status: "PENDING",
     description: "Warung ikan bakar dan wedang jahe di sisi timur dermaga Danau Seroja.",
     address: "Jl. Tepi Danau No. 5, Kec. Seroja (sisi timur dermaga)",
@@ -93,7 +95,7 @@ const FEATURED: BusinessSubmissionRecord[] = [
     phone: "0812-3301-4471",
     identityNumber: "3302 •••• •••• 0012",
     photos: photosFor("usa-087", "Warung Rasa Desa", 3, 3),
-    decision: { status: "APPROVED", decidedAt: "2026-10-25T15:00:00+07:00", decidedBy: SINTA },
+    decision: { status: "APPROVED", decidedAt: "2026-10-24T11:30:00+07:00", decidedBy: SINTA },
   },
   {
     id: "usa-104",
@@ -110,7 +112,7 @@ const FEATURED: BusinessSubmissionRecord[] = [
     photos: photosFor("usa-104", "Sewa Sepeda Aruna", 1, 4),
     decision: {
       status: "REJECTED",
-      decidedAt: "2026-10-25T10:00:00+07:00",
+      decidedAt: "2026-10-24T15:00:00+07:00",
       decidedBy: SINTA,
       reason:
         "Foto belum menunjukkan armada sepeda dan alamat berada ±3 km dari Taman Lembah Aruna. Unggah foto armada terbaru dan alamat titik sewa di area destinasi, lalu ajukan kembali.",
