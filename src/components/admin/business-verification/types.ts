@@ -8,7 +8,7 @@ export interface BusinessVerificationRoutes {
   accounts: string;
   /** Kelola Destinasi; destinasi dibuka lewat ?tinjau=<id> */
   destinations: string;
-  /** Riwayat Perubahan (placeholder) */
+  /** Riwayat Perubahan; panel tinjau menautkan ?entitas=usaha&target=<id> */
   history: string;
 }
 

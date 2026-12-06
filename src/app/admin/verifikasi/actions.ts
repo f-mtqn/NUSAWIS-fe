@@ -36,6 +36,7 @@ export async function decideBusinessSubmissionAction(request: { id: unknown; inp
     // Antrean Ringkasan dan jumlah usaha di Kelola Akun & Peran ikut berubah
     revalidatePath(ADMIN_ROUTES.summary);
     revalidatePath(ADMIN_ROUTES.accounts);
+    revalidatePath(ADMIN_ROUTES.history);
     refresh();
 
     const { businessName, owner } = submission;

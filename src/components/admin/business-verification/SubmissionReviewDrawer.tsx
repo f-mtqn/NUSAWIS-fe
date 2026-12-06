@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Dialog } from "@/components/ui/Dialog";
 import { inputClasses } from "@/components/ui/FormField";
+import { auditHistoryHref } from "@/lib/admin-audit-log";
 import {
   REJECTION_REASON_MAX,
   REJECTION_REASON_MIN,
@@ -379,7 +380,7 @@ function ReviewBody({
         ) : !isPending ? (
           <>
             <Link
-              href={routes.history}
+              href={auditHistoryHref(routes.history, "BUSINESS", submission.id)}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-primary hover:underline sm:mr-auto"
             >
               <AdminIcon name="clock" className="h-4 w-4" />

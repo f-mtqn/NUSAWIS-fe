@@ -40,6 +40,7 @@ function revalidateAfterSave() {
   revalidatePath(ADMIN_ROUTES.destinations);
   revalidatePath(ADMIN_ROUTES.destinationForm);
   revalidatePath(ADMIN_ROUTES.summary);
+  revalidatePath(ADMIN_ROUTES.history);
   refresh();
 }
 

@@ -552,3 +552,122 @@ export type BusinessDecisionResult =
   | { ok: false; reason: "validation"; message: string; field?: "reason" | "checklist" }
   /** conflict = pengajuan sudah diputus sebelumnya (hanya-baca) */
   | { ok: false; reason: "not_found" | "conflict" | "error"; message: string };
+
+/* ---------- Riwayat Perubahan (Audit Log) ---------- */
+
+/** Jenis entitas yang dicatat. Catatan audit bersifat HANYA-BACA: tidak ada kontrak ubah/hapus. */
+export type AuditEntityType = "DESTINATION" | "ACCOUNT" | "BUSINESS" | "MASTER_DATA";
+
+/** Kelompok aksi: Tambah / Ubah / Verifikasi / Penugasan */
+export type AuditActionType = "CREATE" | "UPDATE" | "VERIFY" | "ASSIGN";
+
+/** Preset rentang waktu; "custom" memakai tanggal dari/sampai. */
+export type AuditRangePreset = "today" | "7d" | "30d" | "month" | "all" | "custom";
+
+/** Pelaku saat aksi terjadi (snapshot, bukan data akun terkini). */
+export interface AuditActor {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface AuditTarget {
+  type: AuditEntityType;
+  id: string;
+  /** Nama saat aksi terjadi */
+  name: string;
+  /** Khusus data dasar: "Kategori" | "Kecamatan" | "Fasilitas" | "Ambang keramaian" */
+  subtype?: string;
+}
+
+export type AuditValue = string | number | boolean | string[] | null;
+
+/** Petunjuk tampilan nilai; nilai tetap mentah agar backend tidak perlu memformat. */
+export type AuditValueFormat =
+  | "text"
+  | "longtext"
+  | "list"
+  | "number"
+  | "currency"
+  | "percent"
+  | "boolean"
+  | "destinationStatus"
+  | "businessStatus"
+  | "role";
+
+export interface AuditFieldChange {
+  field: string;
+  label: string;
+  before: AuditValue;
+  after: AuditValue;
+  format?: AuditValueFormat;
+}
+
+export interface AuditSnapshotField {
+  field: string;
+  label: string;
+  value: AuditValue;
+  format?: AuditValueFormat;
+}
+
+/** Asal aksi */
+export type AuditSource = "ADMIN_PANEL" | "PENGELOLA_PANEL" | "PUBLIC_SITE";
+
+export interface AuditLogListItem {
+  id: string;
+  /** ISO 8601 (WIB) */
+  occurredAt: string;
+  target: AuditTarget;
+  action: AuditActionType;
+  /** Ringkasan aksi, mis. "Ubah status & kapasitas" */
+  summary: string;
+  actor: AuditActor;
+  /** snapshot → "Lihat rincian"; diff → "Lihat perubahan" */
+  detailKind: "snapshot" | "diff";
+  /** Jumlah field yang berubah (diff) atau dicatat (snapshot) */
+  fieldCount: number;
+}
+
+interface AuditLogDetailBase extends AuditLogListItem {
+  source: AuditSource;
+  /** Keterangan tambahan, mis. alasan penolakan */
+  note?: string;
+}
+
+export type AuditLogDetail =
+  | (AuditLogDetailBase & { detailKind: "snapshot"; fields: AuditSnapshotField[] })
+  | (AuditLogDetailBase & { detailKind: "diff"; changes: AuditFieldChange[] });
+
+export interface AuditDateRange {
+  preset: AuditRangePreset;
+  /** "YYYY-MM-DD" WIB, inklusif; kosong untuk "all" */
+  from?: string;
+  to?: string;
+}
+
+export interface AuditLogQuery {
+  range?: AuditDateRange;
+  entity?: AuditEntityType | "ALL";
+  action?: AuditActionType | "ALL";
+  /** Nama atau surel pelaku */
+  actor?: string;
+  /** id entitas sasaran (tautan dari modul lain) */
+  targetId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AuditLogListResult extends Paginated<AuditLogListItem> {
+  /** Rentang yang benar-benar dipakai (preset sudah diubah ke tanggal) */
+  range: Required<Pick<AuditDateRange, "preset">> & { from: string; to: string };
+  /** "Hari ini" menurut sumber data, "YYYY-MM-DD" WIB; dasar perhitungan preset */
+  today: string;
+  /** Seluruh catatan tanpa filter (membedakan "belum ada catatan" dan "tidak cocok") */
+  scopeTotal: number;
+  /** Nama sasaran untuk chip filter ?target= */
+  target?: AuditTarget;
+}
+
+/** Saran untuk kolom Pelaku */
+export type AuditActorSuggestion = AuditActor;

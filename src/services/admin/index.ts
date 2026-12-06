@@ -44,6 +44,14 @@ import type {
   BusinessSubmissionListResult,
   BusinessSubmissionQuery,
   BusinessSubmissionStatus,
+  AuditActorSuggestion,
+  AuditFieldChange,
+  AuditLogDetail,
+  AuditLogListItem,
+  AuditLogListResult,
+  AuditLogQuery,
+  AuditSnapshotField,
+  AuditTarget,
 } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 import {
@@ -77,6 +85,24 @@ import {
 import { ACCOUNT_PAGE_SIZE, buildAccountSearch, deactivateGuard, roleChangeGuard } from "@/lib/admin-accounts";
 import { DESTINATION_PAGE_SIZE, buildDestinationSearch, matchesStatusFilter } from "@/lib/admin-destinations";
 import { BUSINESS_PAGE_SIZE, buildBusinessSearch, matchesBusinessStatus } from "@/lib/admin-business-verification";
+import {
+  MOCK_AUDIT_TODAY,
+  accountTarget,
+  actorFromAccount,
+  appendMockAuditLog,
+  destinationStatusAction,
+  destinationTarget,
+  formatHoursValue,
+  getMockAuditStore,
+  submissionDecisionDraft,
+  type AuditLogDraft,
+} from "@/mocks/admin/audit-logs";
+import {
+  AUDIT_PAGE_SIZE,
+  DEFAULT_AUDIT_RANGE,
+  buildAuditSearch,
+  resolveAuditRange,
+} from "@/lib/admin-audit-log";
 
 export const ADMIN_ENDPOINTS = {
   profile: "/admin/me",
@@ -125,6 +151,15 @@ export const ADMIN_ENDPOINTS = {
   businessDestinations: "/admin/business-submissions/destinations",
   /** POST { decision: "APPROVED", checklist } | { decision: "REJECTED", reason } */
   businessDecision: (id: string) => `/admin/business-submissions/${encodeURIComponent(id)}/decision`,
+  /**
+   * Riwayat Perubahan — HANYA GET. Catatan dibuat otomatis oleh backend saat data
+   * berubah; tidak ada endpoint ubah/hapus. Query mengikuti format URL halaman
+   * (rentang, dari, sampai, entitas, aksi, pelaku, target, halaman).
+   */
+  auditLogs: (query: AuditLogQuery) => `/admin/audit-logs${buildAuditSearch({ query })}`,
+  auditLog: (id: string) => `/admin/audit-logs/${encodeURIComponent(id)}`,
+  /** Pelaku (ADMIN & PENGELOLA) untuk saran kolom Pelaku */
+  auditActors: "/admin/audit-logs/actors",
 } as const;
 
 const USE_MOCK =
@@ -145,6 +180,44 @@ export const getAdminProfile = cache(async (): Promise<AdminProfile> => {
   if (USE_MOCK) return MOCK_ADMIN_PROFILE;
   return apiFetch<AdminProfile>(ADMIN_ENDPOINTS.profile);
 });
+
+/* ---------- Pencatatan Riwayat Perubahan (mode mock) ---------- */
+
+/*
+ * Di backend sungguhan catatan audit dibuat server saat data berubah. Pada mode mock,
+ * setiap mutasi di bawah menambahkan catatan ke store audit lewat helper ini.
+ * Catatan hanya DITAMBAH, tidak pernah diubah/dihapus.
+ */
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** Pelaku = admin yang login; surel & peran dibaca dari store akun. */
+async function mockCurrentActor() {
+  const profile = await getAdminProfile();
+  const account = getMockAccountStore().find((a) => a.id === profile.id);
+  return actorFromAccount(account ?? { id: profile.id, name: profile.name, email: "-", role: "ADMIN" });
+}
+
+async function recordMockAudit(entry: DistributiveOmit<AuditLogDraft, "actor" | "source">) {
+  appendMockAuditLog({ ...entry, actor: await mockCurrentActor(), source: "ADMIN_PANEL" } as AuditLogDraft);
+}
+
+/** Bandingkan dua snapshot field (urutan sama) → hanya field yang berubah */
+function diffFields(before: AuditSnapshotField[], after: AuditSnapshotField[]): AuditFieldChange[] {
+  return after.flatMap((next, i) => {
+    const prev = before[i];
+    if (!prev || JSON.stringify(prev.value) === JSON.stringify(next.value)) return [];
+    return [{ field: next.field, label: next.label, before: prev.value, after: next.value, format: next.format }];
+  });
+}
+
+/** "Ubah jam buka", "Ubah harga minimum & kapasitas", atau `fallback` bila >2 field */
+function changeSummary(changes: AuditFieldChange[], fallback: string) {
+  const name = (c: AuditFieldChange) => c.label.replace(/\s*\(.*\)$/, "").toLowerCase();
+  if (changes.length === 1) return `Ubah ${name(changes[0])}`;
+  if (changes.length === 2) return `Ubah ${name(changes[0])} & ${name(changes[1])}`;
+  return fallback;
+}
 
 export async function getAdminSummary(
   query: AdminSummaryQuery = {},
@@ -271,13 +344,26 @@ export async function updateDestinationStatuses(input: BulkStatusUpdateInput): P
   const editor = mockEditorFrom(await getAdminProfile());
   const now = toWibIso(Date.now());
   const updatedIds: string[] = [];
+  const previous: DestinationListItem[] = [];
 
   const next = getMockDestinationStore().map((d) => {
     if (!ids.has(d.id) || d.status === input.status) return d;
     updatedIds.push(d.id);
+    previous.push(d);
     return { ...d, status: input.status, updatedAt: now, updatedBy: editor };
   });
   setMockDestinationStore(next);
+
+  const { action, summary } = destinationStatusAction(input.status);
+  for (const d of previous) {
+    await recordMockAudit({
+      target: destinationTarget(d),
+      action,
+      summary,
+      detailKind: "diff",
+      changes: [{ field: "status", label: "Status", before: d.status, after: input.status, format: "destinationStatus" }],
+    });
+  }
 
   const updated = new Set(updatedIds);
   return { updatedIds, skippedIds: input.ids.filter((id) => !updated.has(id)) };
@@ -375,7 +461,8 @@ export async function saveDestination(
   const existing = id ? store.find((d) => d.id === id) : undefined;
   if (id && !existing) throw new Error("NOT_FOUND: Destinasi tidak ditemukan atau sudah dihapus.");
 
-  const previousPhotos = existing ? getMockDestinationDetail(existing).photos : [];
+  const previousDetail = existing ? getMockDestinationDetail(existing) : undefined;
+  const previousPhotos = previousDetail?.photos ?? [];
   const master = getMockMasterDataStore();
   const category = toOption(master.categories.find((c) => c.id === input.categoryId)!);
   const district = toOption(master.districts.find((d) => d.id === input.districtId)!);
@@ -407,7 +494,7 @@ export async function saveDestination(
     updatedBy: mockEditorFrom(await getAdminProfile()),
   };
 
-  setMockDestinationDetail({
+  const savedDetail: DestinationDetail = {
     ...listItem,
     description: input.description,
     location: input.location,
@@ -418,10 +505,56 @@ export async function saveDestination(
     facilityIds: input.facilityIds,
     attributes: input.attributes,
     photos,
-  });
+  };
+  setMockDestinationDetail(savedDetail);
   setMockDestinationStore(existing ? store.map((d) => (d.id === newId ? listItem : d)) : [listItem, ...store]);
 
+  if (!previousDetail) {
+    await recordMockAudit({
+      target: destinationTarget(listItem),
+      action: "CREATE",
+      summary: "Tambah destinasi",
+      detailKind: "snapshot",
+      fields: destinationAuditFields(savedDetail),
+    });
+  } else {
+    const changes = diffFields(destinationAuditFields(previousDetail), destinationAuditFields(savedDetail));
+    if (changes.length > 0) {
+      const statusOnly = changes.length === 1 && changes[0].field === "status";
+      const { action, summary } = statusOnly
+        ? destinationStatusAction(savedDetail.status)
+        : { action: "UPDATE" as const, summary: changeSummary(changes, "Ubah data destinasi") };
+      await recordMockAudit({ target: destinationTarget(listItem), action, summary, detailKind: "diff", changes });
+    }
+  }
+
   return { id: newId, mode: existing ? "updated" : "created" };
+}
+
+/** Field destinasi yang dicatat audit (urutan tetap agar bisa dibandingkan). */
+function destinationAuditFields(d: DestinationDetail): AuditSnapshotField[] {
+  const facilities = new Map(getMockMasterDataStore().facilities.map((f) => [f.id, f.name]));
+  return [
+    { field: "name", label: "Nama destinasi", value: d.name },
+    { field: "category", label: "Kategori", value: d.category.name },
+    { field: "district", label: "Kecamatan", value: d.district.name },
+    { field: "address", label: "Alamat", value: d.address },
+    { field: "location", label: "Titik lokasi (lat, lng)", value: `${d.location.lat}, ${d.location.lng}` },
+    { field: "description", label: "Deskripsi", value: d.description, format: "longtext" },
+    { field: "price.min", label: "Harga minimum", value: d.price.min, format: "currency" },
+    { field: "price.max", label: "Harga maksimum", value: d.price.max, format: "currency" },
+    {
+      field: "operatingDays",
+      label: "Hari buka",
+      value: MOCK_WEEKDAYS.filter((w) => d.operatingDays.includes(w.id)).map((w) => w.name),
+      format: "list",
+    },
+    { field: "hours", label: "Jam buka", value: formatHoursValue(d.hours) },
+    { field: "capacity", label: "Kapasitas (orang)", value: d.capacity, format: "number" },
+    { field: "facilities", label: "Fasilitas", value: d.facilityIds.map((id) => facilities.get(id) ?? id), format: "list" },
+    { field: "photos", label: "Jumlah foto", value: d.photos.length, format: "number" },
+    { field: "status", label: "Status", value: d.status, format: "destinationStatus" },
+  ];
 }
 
 /* ---------- Kelola Kategori & Data Dasar ---------- */
@@ -476,6 +609,13 @@ export async function getMasterData(simulate?: MockSimulation): Promise<MasterDa
 
 const mockAudit = async () => ({ updatedAt: toWibIso(Date.now()), updatedBy: mockEditorFrom(await getAdminProfile()) });
 
+const masterTarget = (item: ReferenceOption, subtype: string): AuditTarget => ({
+  type: "MASTER_DATA",
+  id: item.id,
+  name: item.name,
+  subtype,
+});
+
 const sendJson = (endpoint: string, method: string, body?: unknown) =>
   apiFetch<unknown>(endpoint, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
@@ -484,11 +624,21 @@ export async function updateCategory(id: string, input: CategoryUpdateInput): Pr
 
   await wait(500);
   const { categories } = getMockMasterDataStore();
-  if (!categories.some((c) => c.id === id)) throw new Error("NOT_FOUND: Kategori tidak ditemukan.");
+  const current = categories.find((c) => c.id === id);
+  if (!current) throw new Error("NOT_FOUND: Kategori tidak ditemukan.");
   const audit = await mockAudit();
   setMockMasterDataStore({
     categories: categories.map((c) => (c.id === id ? { ...c, description: input.description, ...audit } : c)),
   });
+  if (current.description !== input.description) {
+    await recordMockAudit({
+      target: masterTarget(current, "Kategori"),
+      action: "UPDATE",
+      summary: "Ubah deskripsi kategori",
+      detailKind: "diff",
+      changes: [{ field: "description", label: "Deskripsi", before: current.description, after: input.description, format: "longtext" }],
+    });
+  }
 }
 
 /** Ubah nama/titik tengah kecamatan; nama baru ikut diterapkan ke destinasi di kecamatan itu. */
@@ -504,6 +654,25 @@ export async function updateDistrict(id: string, input: DistrictUpdateInput): Pr
   setMockMasterDataStore({
     districts: districts.map((d) => (d.id === id ? { ...d, name: input.name, center: input.center, ...audit } : d)),
   });
+  const districtChanges = diffFields(
+    [
+      { field: "name", label: "Nama kecamatan", value: current.name },
+      { field: "center", label: "Titik tengah (lat, lng)", value: `${current.center.lat}, ${current.center.lng}` },
+    ],
+    [
+      { field: "name", label: "Nama kecamatan", value: input.name },
+      { field: "center", label: "Titik tengah (lat, lng)", value: `${input.center.lat}, ${input.center.lng}` },
+    ]
+  );
+  if (districtChanges.length > 0) {
+    await recordMockAudit({
+      target: masterTarget({ id, name: input.name }, "Kecamatan"),
+      action: "UPDATE",
+      summary: changeSummary(districtChanges, "Ubah kecamatan"),
+      detailKind: "diff",
+      changes: districtChanges,
+    });
+  }
 
   if (current.name !== input.name) {
     setMockDestinationStore(
@@ -531,6 +700,16 @@ export async function createFacility(input: FacilityInput): Promise<{ id: string
   for (let n = 2; facilities.some((f) => f.id === id); n++) id = `${base}-${n}`;
 
   setMockMasterDataStore({ facilities: [...facilities, { id, ...input, ...(await mockAudit()) }] });
+  await recordMockAudit({
+    target: masterTarget({ id, name: input.name }, "Fasilitas"),
+    action: "CREATE",
+    summary: "Tambah fasilitas",
+    detailKind: "snapshot",
+    fields: [
+      { field: "name", label: "Nama fasilitas", value: input.name },
+      { field: "active", label: "Dapat dipilih", value: input.active, format: "boolean" },
+    ],
+  });
   return { id };
 }
 
@@ -539,9 +718,25 @@ export async function updateFacility(id: string, input: FacilityInput): Promise<
 
   await wait(500);
   const { facilities } = getMockMasterDataStore();
-  if (!facilities.some((f) => f.id === id)) throw new Error("NOT_FOUND: Fasilitas tidak ditemukan atau sudah dihapus.");
+  const current = facilities.find((f) => f.id === id);
+  if (!current) throw new Error("NOT_FOUND: Fasilitas tidak ditemukan atau sudah dihapus.");
   const audit = await mockAudit();
   setMockMasterDataStore({ facilities: facilities.map((f) => (f.id === id ? { ...f, ...input, ...audit } : f)) });
+  const fields = (f: FacilityInput): AuditSnapshotField[] => [
+    { field: "name", label: "Nama fasilitas", value: f.name },
+    { field: "active", label: "Dapat dipilih", value: f.active, format: "boolean" },
+  ];
+  const facilityChanges = diffFields(fields(current), fields(input));
+  if (facilityChanges.length > 0) {
+    const toggleOnly = facilityChanges.length === 1 && facilityChanges[0].field === "active";
+    await recordMockAudit({
+      target: masterTarget({ id, name: input.name }, "Fasilitas"),
+      action: "UPDATE",
+      summary: toggleOnly ? (input.active ? "Aktifkan fasilitas" : "Nonaktifkan fasilitas") : changeSummary(facilityChanges, "Ubah fasilitas"),
+      detailKind: "diff",
+      changes: facilityChanges,
+    });
+  }
 }
 
 /** Hapus fasilitas yang tidak dipakai destinasi mana pun. */
@@ -554,13 +749,36 @@ export async function deleteFacility(id: string): Promise<void> {
   const used = mockFacilityUsage().get(id) ?? 0;
   if (used > 0) throw new Error(`IN_USE: Fasilitas masih dipakai ${used} destinasi. Nonaktifkan saja agar tidak bisa dipilih lagi.`);
   setMockMasterDataStore({ facilities: facilities.filter((f) => f.id !== id) });
+  const removed = facilities.find((f) => f.id === id)!;
+  await recordMockAudit({
+    target: masterTarget(removed, "Fasilitas"),
+    action: "UPDATE",
+    summary: "Hapus fasilitas",
+    detailKind: "diff",
+    changes: [{ field: "name", label: "Fasilitas", before: removed.name, after: null }],
+  });
 }
 
 export async function updateCrowdThresholds(input: CrowdThresholdsInput): Promise<void> {
   if (!USE_MOCK) return void (await sendJson(ADMIN_ENDPOINTS.masterThresholds, "PUT", input));
 
   await wait(500);
+  const { thresholds: previous } = getMockMasterDataStore();
   setMockMasterDataStore({ thresholds: { ...input, ...(await mockAudit()) } });
+  const fields = (t: CrowdThresholdsInput): AuditSnapshotField[] => [
+    { field: "quietBelow", label: "Batas sepi", value: t.quietBelow, format: "percent" },
+    { field: "busyAbove", label: "Batas ramai", value: t.busyAbove, format: "percent" },
+  ];
+  const changes = diffFields(fields(previous), fields(input));
+  if (changes.length > 0) {
+    await recordMockAudit({
+      target: masterTarget({ id: "ambang-keramaian", name: "Ambang keramaian" }, "Ambang keramaian"),
+      action: "UPDATE",
+      summary: "Ubah ambang keramaian",
+      detailKind: "diff",
+      changes,
+    });
+  }
 }
 
 /* ---------- Kelola Akun & Peran ---------- */
@@ -748,6 +966,13 @@ export async function updateAccountRole(id: string, role: UserRole): Promise<{ r
       a.id === id ? { ...a, role, assignmentIds: role === "PENGELOLA" ? a.assignmentIds : [] } : a
     )
   );
+  if (record.role !== role) {
+    const changes: AuditFieldChange[] = [{ field: "role", label: "Peran", before: record.role, after: role, format: "role" }];
+    if (removed.length > 0) {
+      changes.push({ field: "assignments", label: "Destinasi ditugaskan", before: removed.map((d) => d.name), after: [], format: "list" });
+    }
+    await recordMockAudit({ target: accountTarget(record), action: "UPDATE", summary: "Ubah peran", detailKind: "diff", changes });
+  }
   return { removed };
 }
 
@@ -765,6 +990,16 @@ export async function updateAccountStatus(id: string, isActive: boolean): Promis
     if (guard) throw new Error(`${guardPrefix[guard.reason]}: ${guard.message}`);
   }
   setMockAccountStore(store.map((a) => (a.id === id ? { ...a, isActive } : a)));
+  if (record.isActive !== isActive) {
+    const label = (active: boolean) => (active ? "Aktif" : "Nonaktif");
+    await recordMockAudit({
+      target: accountTarget(record),
+      action: "UPDATE",
+      summary: isActive ? "Aktifkan akun" : "Nonaktifkan akun",
+      detailKind: "diff",
+      changes: [{ field: "isActive", label: "Status akun", before: label(record.isActive), after: label(isActive) }],
+    });
+  }
 }
 
 /** Ganti seluruh penugasan destinasi seorang PENGELOLA. */
@@ -782,7 +1017,23 @@ export async function updateAccountAssignments(id: string, destinationIds: strin
   if (record.role !== "PENGELOLA") throw new Error("VALIDATION: Hanya PENGELOLA yang dapat ditugaskan ke destinasi.");
   const names = mockDestinationNames();
   if (!destinationIds.every((d) => names.has(d))) throw new Error("VALIDATION: Ada destinasi yang tidak ditemukan.");
-  setMockAccountStore(store.map((a) => (a.id === id ? { ...a, assignmentIds: [...destinationIds].sort() } : a)));
+  const nextIds = [...destinationIds].sort();
+  setMockAccountStore(store.map((a) => (a.id === id ? { ...a, assignmentIds: nextIds } : a)));
+
+  const added = nextIds.filter((d) => !record.assignmentIds.includes(d));
+  const released = record.assignmentIds.filter((d) => !nextIds.includes(d));
+  if (added.length > 0 || released.length > 0) {
+    const toNames = (ids: string[]) => ids.map((d) => names.get(d) ?? d);
+    await recordMockAudit({
+      target: accountTarget(record),
+      action: "ASSIGN",
+      summary: released.length === 0 ? "Tugaskan destinasi" : added.length === 0 ? "Lepas penugasan" : "Ubah penugasan",
+      detailKind: "diff",
+      changes: [
+        { field: "assignments", label: "Destinasi ditugaskan", before: toNames(record.assignmentIds), after: toNames(nextIds), format: "list" },
+      ],
+    });
+  }
 }
 
 /* ---------- Verifikasi Usaha ---------- */
@@ -951,5 +1202,99 @@ export async function decideBusinessSubmission(
       : { status: "REJECTED" as const, decidedAt: toWibIso(Date.now()), decidedBy, reason: input.reason };
 
   setMockSubmissionStore(store.map((s) => (s.id === id ? { ...s, status: decision.status, decision } : s)));
+  appendMockAuditLog(submissionDecisionDraft(record, decision, await mockCurrentActor()));
   return { status: decision.status, ownerId: record.ownerId };
+}
+
+/* ---------- Riwayat Perubahan (Audit Log) — HANYA-BACA ---------- */
+
+const toAuditListItem = ({ id, occurredAt, target, action, summary, actor, detailKind, fieldCount }: AuditLogDetail): AuditLogListItem => ({
+  id,
+  occurredAt,
+  target,
+  action,
+  summary,
+  actor,
+  detailKind,
+  fieldCount,
+});
+
+/** Tanggal WIB dari ISO (+07:00) */
+const wibDate = (iso: string) => iso.slice(0, 10);
+
+/**
+ * Catatan aktivitas (terbaru lebih dulu) dengan filter rentang waktu, entitas,
+ * aksi, pelaku (nama/surel), dan sasaran. Preset rentang dihitung dari "hari ini"
+ * sumber data; hasilnya dikembalikan di `range` agar UI menampilkan tanggal nyata.
+ */
+export async function getAuditLogs(query: AuditLogQuery = {}, simulate?: MockSimulation): Promise<AuditLogListResult> {
+  if (!USE_MOCK) return apiFetch<AuditLogListResult>(ADMIN_ENDPOINTS.auditLogs(query));
+
+  await wait(simulate === "slow" ? 2500 : 350);
+  if (simulate === "error") throw new Error("Gagal memuat riwayat perubahan (simulasi).");
+
+  const all = simulate === "empty" ? [] : getMockAuditStore();
+  const today = MOCK_AUDIT_TODAY;
+  const range = query.range ?? DEFAULT_AUDIT_RANGE;
+  const resolved = resolveAuditRange(range, today);
+  const from = resolved.from ?? (all.length ? wibDate(all[all.length - 1].occurredAt) : today);
+  const to = resolved.to ?? (all.length && wibDate(all[0].occurredAt) > today ? wibDate(all[0].occurredAt) : today);
+
+  const term = query.actor ? normalize(query.actor) : "";
+  const filtered = all.filter((log) => {
+    const date = wibDate(log.occurredAt);
+    return (
+      date >= from &&
+      date <= to &&
+      (!query.entity || query.entity === "ALL" || log.target.type === query.entity) &&
+      (!query.action || query.action === "ALL" || log.action === query.action) &&
+      (!query.targetId || log.target.id === query.targetId) &&
+      (!term || normalize(`${log.actor.name} ${log.actor.email}`).includes(term))
+    );
+  });
+
+  const pageSize = query.pageSize ?? AUDIT_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
+  // Nama sasaran terbaru (catatan pertama = terbaru), dari seluruh catatan, bukan hanya rentang aktif
+  const target: AuditTarget | undefined = query.targetId
+    ? all.find((log) => log.target.id === query.targetId)?.target
+    : undefined;
+
+  return {
+    items: filtered.slice((page - 1) * pageSize, page * pageSize).map(toAuditListItem),
+    page,
+    pageSize,
+    totalItems: filtered.length,
+    totalPages,
+    range: { preset: range.preset, from, to },
+    today,
+    scopeTotal: all.length,
+    target,
+  };
+}
+
+/** Rincian satu catatan untuk panel "Lihat rincian/perubahan"; null bila tidak ditemukan. */
+export async function getAuditLogDetail(id: string): Promise<AuditLogDetail | null> {
+  if (!USE_MOCK) {
+    try {
+      return await apiFetch<AuditLogDetail>(ADMIN_ENDPOINTS.auditLog(id));
+    } catch {
+      return null;
+    }
+  }
+  await wait(200);
+  return getMockAuditStore().find((log) => log.id === id) ?? null;
+}
+
+/** Pelaku ADMIN & PENGELOLA yang pernah tercatat (saran kolom Pelaku), urut peran lalu nama. */
+export async function getAuditActorSuggestions(): Promise<AuditActorSuggestion[]> {
+  if (!USE_MOCK) return apiFetch<AuditActorSuggestion[]>(ADMIN_ENDPOINTS.auditActors);
+
+  const actors = new Map<string, AuditActorSuggestion>();
+  for (const log of getMockAuditStore()) {
+    if (log.actor.role !== "USER" && !actors.has(log.actor.id)) actors.set(log.actor.id, log.actor);
+  }
+  const order = { ADMIN: 0, PENGELOLA: 1, USER: 2 } as const;
+  return [...actors.values()].sort((a, b) => order[a.role] - order[b.role] || a.name.localeCompare(b.name, "id"));
 }
