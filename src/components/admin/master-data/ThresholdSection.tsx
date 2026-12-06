@@ -17,7 +17,7 @@ import {
 import type { CrowdThresholds, CrowdThresholdsInput } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatDateTimeWib } from "@/utils/format";
-import MasterDataDialog from "./MasterDataDialog";
+import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataActions, Notify } from "./types";
 import { useMasterDataMutation } from "./useMasterDataMutation";
 
@@ -235,7 +235,7 @@ export default function ThresholdSection({
         </div>
       </form>
 
-      <MasterDataDialog
+      <FormDialog
         open={confirming}
         onClose={() => setConfirming(false)}
         title="Terapkan ambang keramaian baru?"
@@ -273,7 +273,7 @@ export default function ThresholdSection({
             ))}
           </tbody>
         </table>
-      </MasterDataDialog>
+      </FormDialog>
     </Card>
   );
 }

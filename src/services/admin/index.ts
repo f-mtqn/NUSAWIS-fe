@@ -29,7 +29,14 @@ import type {
   FacilityInput,
   MasterData,
   ReferenceOption,
+  AccountDetail,
+  AccountListItem,
+  AccountListQuery,
+  AccountListResult,
+  AssignableDestination,
+  AssignmentOverview,
 } from "@/types/admin";
+import type { UserRole } from "@/types/auth";
 import {
   DEFAULT_PERIOD_ID,
   MOCK_ADMIN_PROFILE,
@@ -52,6 +59,13 @@ import {
   setMockDestinationDetail,
 } from "@/mocks/admin/destination-form";
 import { getMockMasterDataStore, setMockMasterDataStore } from "@/mocks/admin/master-data";
+import {
+  buildMockAccountBusinesses,
+  getMockAccountStore,
+  setMockAccountStore,
+  type AccountRecord,
+} from "@/mocks/admin/accounts";
+import { ACCOUNT_PAGE_SIZE, buildAccountSearch, deactivateGuard, roleChangeGuard } from "@/lib/admin-accounts";
 import { DESTINATION_PAGE_SIZE, buildDestinationSearch, matchesStatusFilter } from "@/lib/admin-destinations";
 
 export const ADMIN_ENDPOINTS = {
@@ -83,6 +97,17 @@ export const ADMIN_ENDPOINTS = {
   masterFacility: (id: string) => `/admin/master-data/facilities/${encodeURIComponent(id)}`,
   /** PUT */
   masterThresholds: "/admin/master-data/crowd-thresholds",
+  /** Query mengikuti format URL halaman (q, peran, status, halaman) */
+  accounts: (query: AccountListQuery) => `/admin/accounts${buildAccountSearch({ query })}`,
+  account: (id: string) => `/admin/accounts/${encodeURIComponent(id)}`,
+  /** PATCH { role } */
+  accountRole: (id: string) => `/admin/accounts/${encodeURIComponent(id)}/role`,
+  /** PATCH { isActive } */
+  accountStatus: (id: string) => `/admin/accounts/${encodeURIComponent(id)}/status`,
+  /** PUT { destinationIds } */
+  accountAssignments: (id: string) => `/admin/accounts/${encodeURIComponent(id)}/assignments`,
+  assignmentOverview: "/admin/assignments",
+  assignableDestinations: "/admin/assignments/destinations",
 } as const;
 
 const USE_MOCK =
@@ -500,4 +525,198 @@ export async function updateCrowdThresholds(input: CrowdThresholdsInput): Promis
 
   await wait(500);
   setMockMasterDataStore({ thresholds: { ...input, ...(await mockAudit()) } });
+}
+
+/* ---------- Kelola Akun & Peran ---------- */
+
+/** id → nama destinasi (dari store destinasi, agar nama selalu terbaru) */
+function mockDestinationNames() {
+  return new Map(getMockDestinationStore().map((d) => [d.id, d.name]));
+}
+
+function toAccountItem(record: AccountRecord, names: Map<string, string>, currentUserId: string): AccountListItem {
+  return {
+    id: record.id,
+    name: record.name,
+    email: record.email,
+    role: record.role,
+    isActive: record.isActive,
+    assignments:
+      record.role === "PENGELOLA"
+        ? record.assignmentIds.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }))
+        : [],
+    businesses: record.businesses,
+    isCurrentUser: record.id === currentUserId,
+    createdAt: record.createdAt,
+    lastActiveAt: record.lastActiveAt,
+  };
+}
+
+const countActiveAdmins = (accounts: AccountRecord[]) => accounts.filter((a) => a.role === "ADMIN" && a.isActive).length;
+
+export async function getAccounts(query: AccountListQuery = {}, simulate?: MockSimulation): Promise<AccountListResult> {
+  if (!USE_MOCK) return apiFetch<AccountListResult>(ADMIN_ENDPOINTS.accounts(query));
+
+  await wait(simulate === "slow" ? 2500 : 350);
+  if (simulate === "error") throw new Error("Gagal memuat daftar akun (simulasi).");
+
+  const all = simulate === "empty" ? [] : getMockAccountStore();
+  const term = query.search ? normalize(query.search) : "";
+  const filtered = all.filter(
+    (a) =>
+      (!term || normalize(`${a.name} ${a.email}`).includes(term)) &&
+      (!query.role || a.role === query.role) &&
+      (!query.status || a.isActive === (query.status === "ACTIVE"))
+  );
+
+  const pageSize = query.pageSize ?? ACCOUNT_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
+  const names = mockDestinationNames();
+  const { id: currentUserId } = await getAdminProfile();
+
+  return {
+    items: filtered.slice((page - 1) * pageSize, page * pageSize).map((a) => toAccountItem(a, names, currentUserId)),
+    page,
+    pageSize,
+    totalItems: filtered.length,
+    totalPages,
+    scopeTotal: all.length,
+    activeAdminCount: countActiveAdmins(getMockAccountStore()),
+  };
+}
+
+/** Detail akun untuk panel "Lihat akun"; null bila tidak ditemukan. */
+export async function getAccountDetail(id: string): Promise<AccountDetail | null> {
+  if (!USE_MOCK) {
+    try {
+      return await apiFetch<AccountDetail>(ADMIN_ENDPOINTS.account(id));
+    } catch {
+      return null;
+    }
+  }
+  const record = getMockAccountStore().find((a) => a.id === id);
+  if (!record) return null;
+  const destinations = getMockDestinationStore();
+  const names = mockDestinationNames();
+  const { id: currentUserId } = await getAdminProfile();
+  return {
+    ...toAccountItem(record, names, currentUserId),
+    businessList: buildMockAccountBusinesses(record, (i) => destinations[i % destinations.length].name),
+  };
+}
+
+/** Relasi pengelola → destinasi, termasuk destinasi yang dikelola beberapa pengelola. */
+export async function getAssignmentOverview(simulate?: MockSimulation): Promise<AssignmentOverview> {
+  if (!USE_MOCK) return apiFetch<AssignmentOverview>(ADMIN_ENDPOINTS.assignmentOverview);
+  if (simulate === "empty") return { relations: [], shared: [] };
+
+  const names = mockDestinationNames();
+  const managers = getMockAccountStore().filter((a) => a.role === "PENGELOLA" && a.assignmentIds.length > 0);
+  const relations = managers.map((m) => ({
+    manager: { id: m.id, name: m.name, isActive: m.isActive },
+    destinations: m.assignmentIds.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! })),
+  }));
+
+  const byDestination = new Map<string, string[]>();
+  managers
+    .filter((m) => m.isActive)
+    .forEach((m) => m.assignmentIds.forEach((id) => byDestination.set(id, [...(byDestination.get(id) ?? []), m.name])));
+  const shared = [...byDestination]
+    .filter(([id, list]) => list.length > 1 && names.has(id))
+    .map(([id, list]) => ({ destination: { id, name: names.get(id)! }, managers: list }));
+
+  return { relations, shared };
+}
+
+/** Semua destinasi untuk pemilih "Tugaskan Destinasi" beserta pengelolanya. */
+export async function getAssignableDestinations(): Promise<AssignableDestination[]> {
+  if (!USE_MOCK) return apiFetch<AssignableDestination[]>(ADMIN_ENDPOINTS.assignableDestinations);
+
+  const managersOf = new Map<string, { id: string; name: string }[]>();
+  getMockAccountStore()
+    .filter((a) => a.role === "PENGELOLA")
+    .forEach((m) =>
+      m.assignmentIds.forEach((id) => managersOf.set(id, [...(managersOf.get(id) ?? []), { id: m.id, name: m.name }]))
+    );
+  return getMockDestinationStore()
+    .map((d) => ({ id: d.id, name: d.name, district: d.district.name, status: d.status, managers: managersOf.get(d.id) ?? [] }))
+    .sort((a, b) => a.name.localeCompare(b.name, "id"));
+}
+
+/*
+ * Mutasi akun. Server Action sudah memvalidasi; service mengecek ulang aturan
+ * (akun sendiri, ADMIN aktif terakhir) agar aman dari perubahan bersamaan.
+ * Kegagalan dilempar dengan awalan: "NOT_FOUND:", "SELF:", "LAST_ADMIN:", "VALIDATION:".
+ */
+
+function findAccountOrThrow(id: string) {
+  const store = getMockAccountStore();
+  const record = store.find((a) => a.id === id);
+  if (!record) throw new Error("NOT_FOUND: Akun tidak ditemukan.");
+  return { store, record };
+}
+
+const guardPrefix = { self: "SELF", last_admin: "LAST_ADMIN" } as const;
+
+/** Ubah peran; keluar dari PENGELOLA melepas semua penugasan. Mengembalikan destinasi yang dilepas. */
+export async function updateAccountRole(id: string, role: UserRole): Promise<{ removed: ReferenceOption[] }> {
+  if (!USE_MOCK) {
+    return apiFetch<{ removed: ReferenceOption[] }>(ADMIN_ENDPOINTS.accountRole(id), {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    });
+  }
+
+  await wait(500);
+  const { store, record } = findAccountOrThrow(id);
+  const { id: currentUserId } = await getAdminProfile();
+  const guard = roleChangeGuard({ ...record, isCurrentUser: id === currentUserId }, role, countActiveAdmins(store));
+  if (guard) throw new Error(`${guardPrefix[guard.reason]}: ${guard.message}`);
+
+  const names = mockDestinationNames();
+  const removed =
+    record.role === "PENGELOLA" && role !== "PENGELOLA"
+      ? record.assignmentIds.filter((d) => names.has(d)).map((d) => ({ id: d, name: names.get(d)! }))
+      : [];
+  setMockAccountStore(
+    store.map((a) =>
+      a.id === id ? { ...a, role, assignmentIds: role === "PENGELOLA" ? a.assignmentIds : [] } : a
+    )
+  );
+  return { removed };
+}
+
+export async function updateAccountStatus(id: string, isActive: boolean): Promise<void> {
+  if (!USE_MOCK) {
+    await apiFetch<unknown>(ADMIN_ENDPOINTS.accountStatus(id), { method: "PATCH", body: JSON.stringify({ isActive }) });
+    return;
+  }
+
+  await wait(450);
+  const { store, record } = findAccountOrThrow(id);
+  if (!isActive) {
+    const { id: currentUserId } = await getAdminProfile();
+    const guard = deactivateGuard({ ...record, isCurrentUser: id === currentUserId }, countActiveAdmins(store));
+    if (guard) throw new Error(`${guardPrefix[guard.reason]}: ${guard.message}`);
+  }
+  setMockAccountStore(store.map((a) => (a.id === id ? { ...a, isActive } : a)));
+}
+
+/** Ganti seluruh penugasan destinasi seorang PENGELOLA. */
+export async function updateAccountAssignments(id: string, destinationIds: string[]): Promise<void> {
+  if (!USE_MOCK) {
+    await apiFetch<unknown>(ADMIN_ENDPOINTS.accountAssignments(id), {
+      method: "PUT",
+      body: JSON.stringify({ destinationIds }),
+    });
+    return;
+  }
+
+  await wait(500);
+  const { store, record } = findAccountOrThrow(id);
+  if (record.role !== "PENGELOLA") throw new Error("VALIDATION: Hanya PENGELOLA yang dapat ditugaskan ke destinasi.");
+  const names = mockDestinationNames();
+  if (!destinationIds.every((d) => names.has(d))) throw new Error("VALIDATION: Ada destinasi yang tidak ditemukan.");
+  setMockAccountStore(store.map((a) => (a.id === id ? { ...a, assignmentIds: [...destinationIds].sort() } : a)));
 }
