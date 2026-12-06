@@ -30,6 +30,7 @@ export function Pagination({
   hrefForPage,
   onNavigate,
   label = "Paginasi",
+  showWhenSingle = false,
   className,
 }: {
   page: number;
@@ -37,9 +38,11 @@ export function Pagination({
   hrefForPage: (page: number) => string;
   onNavigate?: (page: number, event: MouseEvent<HTMLAnchorElement>) => void;
   label?: string;
+  /** Tetap tampilkan kontrol (dalam keadaan nonaktif) walau hanya ada satu halaman */
+  showWhenSingle?: boolean;
   className?: string;
 }) {
-  if (totalPages <= 1) return null;
+  if (totalPages <= 1 && !showWhenSingle) return null;
 
   const link = (target: number, children: ReactNode, extra: { className?: string; ariaLabel?: string; current?: boolean }) => (
     <Link

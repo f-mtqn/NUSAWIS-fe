@@ -66,3 +66,12 @@ export function niceCeil(max: number) {
   const step = 10 ** Math.floor(Math.log10(max));
   return Math.ceil(max / step) * step;
 }
+
+const fileSizeFmt = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+
+/** 1468006 → "1,4 MB" */
+export function formatFileSize(bytes: number) {
+  if (bytes >= 1024 * 1024) return `${fileSizeFmt.format(bytes / (1024 * 1024))} MB`;
+  if (bytes >= 1024) return `${fileSizeFmt.format(bytes / 1024)} KB`;
+  return `${bytes} B`;
+}

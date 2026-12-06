@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { DESTINATION_STATUS_META } from "@/components/admin/status";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -42,7 +42,7 @@ export interface DestinationRoutes {
   history: string;
 }
 
-type Feedback = { tone: "success" | "error"; text: string };
+type Feedback = { tone: "success" | "error"; text: string; action?: { label: string; href: string } };
 
 /**
  * Orkestrator halaman Kelola Destinasi (klien).
@@ -85,7 +85,16 @@ export default function DestinationsView({
   }
 
   const [bulkTarget, setBulkTarget] = useState<DestinationStatus | "">("");
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  // Datang dari Form Destinasi setelah simpan berhasil (?disimpan=dibuat|diubah)
+  const [feedback, setFeedback] = useState<Feedback | null>(() =>
+    state.saved && initialDetail
+      ? {
+          tone: "success",
+          text: `Destinasi disimpan: ${initialDetail.name} berhasil ${state.saved === "dibuat" ? "ditambahkan" : "diperbarui"} dengan status ${DESTINATION_STATUS_META[initialDetail.status].label}.`,
+          action: { label: "Ubah lagi", href: `${routes.edit}?ubah=${encodeURIComponent(initialDetail.id)}` },
+        }
+      : null
+  );
 
   /* ---------- Panel detail (sinkron dengan ?tinjau=) ---------- */
   const [detail, setDetail] = useState<DestinationListItem | null>(initialDetail);
@@ -132,6 +141,12 @@ export default function DestinationsView({
     setDetail(item);
     replaceDetailInUrl(item.id);
   };
+
+  // Hapus ?disimpan= dari URL agar pemberitahuan tidak muncul lagi saat halaman dimuat ulang/dibagikan
+  useEffect(() => {
+    if (state.saved) window.history.replaceState(null, "", `${pathname}${searchFor(query, state.detailId)}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup sekali per kedatangan
+  }, [state.saved]);
 
   const closeDetail = () => {
     setDetail(null);
@@ -259,7 +274,17 @@ export default function DestinationsView({
               )}
             >
               <AdminIcon name={feedback.tone === "success" ? "tick" : "alert"} className="mt-0.5 h-4 w-4 shrink-0" />
-              <p className="flex-1 font-medium">{feedback.text}</p>
+              <p className="flex-1 font-medium">
+                {feedback.text}
+                {feedback.action && (
+                  <>
+                    {" "}
+                    <Link href={feedback.action.href} className="whitespace-nowrap underline underline-offset-2 hover:no-underline">
+                      {feedback.action.label}
+                    </Link>
+                  </>
+                )}
+              </p>
               <button
                 type="button"
                 onClick={() => setFeedback(null)}

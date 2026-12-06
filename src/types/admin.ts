@@ -176,3 +176,203 @@ export interface BulkStatusUpdateResult {
 export type DestinationStatusActionResult =
   | ({ ok: true } & BulkStatusUpdateResult)
   | { ok: false; message: string };
+
+/* ---------- Form Destinasi ---------- */
+
+export type Weekday = "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN";
+
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface GeoBounds {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+}
+
+/** Kecamatan beserta titik tengahnya (untuk pemilih titik peta) */
+export interface DistrictOption extends ReferenceOption {
+  center: GeoPoint;
+}
+
+/** Skema satu atribut kategori; UI merender field sesuai skema dari backend. */
+export type CategoryAttributeField =
+  | { key: string; label: string; type: "select"; required?: boolean; hint?: string; options: ReferenceOption[] }
+  | {
+      key: string;
+      label: string;
+      type: "text" | "textarea";
+      required?: boolean;
+      hint?: string;
+      placeholder?: string;
+      maxLength?: number;
+    }
+  | { key: string; label: string; type: "number"; required?: boolean; hint?: string; unit?: string; min?: number };
+
+export interface PhotoRules {
+  maxFiles: number;
+  /** Ukuran maksimal per foto (byte) */
+  maxBytes: number;
+  /** MIME type yang diterima */
+  acceptedTypes: string[];
+}
+
+export interface DestinationFormOptions {
+  categories: ReferenceOption[];
+  districts: DistrictOption[];
+  facilities: ReferenceOption[];
+  weekdays: { id: Weekday; name: string; short: string }[];
+  /** Skema atribut per id kategori */
+  categoryAttributes: Record<string, CategoryAttributeField[]>;
+  /** Batas wilayah Kabupaten (untuk peta & validasi) */
+  regionBounds: GeoBounds;
+  photoRules: PhotoRules;
+}
+
+export interface DestinationPhoto {
+  id: string;
+  url: string;
+  fileName: string;
+  sizeBytes: number;
+  isCover: boolean;
+}
+
+export interface DestinationDetail extends DestinationListItem {
+  description: string;
+  location: GeoPoint;
+  /** Rupiah per orang */
+  price: { min: number; max: number };
+  operatingDays: Weekday[];
+  /** "HH:mm" WIB */
+  hours: { open: string; close: string };
+  capacity: number;
+  facilityIds: string[];
+  attributes: Record<string, string | number>;
+  photos: DestinationPhoto[];
+}
+
+/** Foto pada payload simpan: `id` = foto lama yang dipertahankan; tanpa `id` = berkas baru. */
+export interface DestinationPhotoInput {
+  id?: string;
+  fileName: string;
+  sizeBytes: number;
+  mimeType: string;
+  isCover: boolean;
+}
+
+/** Payload create/update (id destinasi dikirim terpisah). */
+export interface DestinationFormInput {
+  name: string;
+  categoryId: string;
+  description: string;
+  address: string;
+  districtId: string;
+  location: GeoPoint;
+  price: { min: number; max: number };
+  operatingDays: Weekday[];
+  hours: { open: string; close: string };
+  capacity: number;
+  facilityIds: string[];
+  attributes: Record<string, string | number>;
+  photos: DestinationPhotoInput[];
+  status: DestinationStatus;
+}
+
+/** Kunci = path field, mis. "name", "price.min", "attributes.jenis-wisata", "photos" */
+export type DestinationFormErrors = Partial<Record<string, string>>;
+
+export interface DuplicateCandidate {
+  id: string;
+  name: string;
+  address: string;
+  district: string;
+  status: DestinationStatus;
+}
+
+export type SaveDestinationResult =
+  | { ok: true; id: string; mode: "created" | "updated" }
+  | { ok: false; reason: "validation"; errors: DestinationFormErrors }
+  | { ok: false; reason: "duplicate"; candidates: DuplicateCandidate[] }
+  | { ok: false; reason: "not_found" | "error"; message: string };
+
+/* ---------- Kelola Kategori & Data Dasar ---------- */
+
+export type MasterDataTab = "kategori" | "kecamatan" | "fasilitas" | "ambang";
+
+/** Tingkat keramaian destinasi (persentase pengunjung terhadap kapasitas) */
+export type CrowdLevel = "SEPI" | "SEDANG" | "RAMAI";
+
+type MasterAudit = { updatedAt: string; updatedBy: Pick<AdminProfile, "id" | "name"> };
+
+/** Kategori destinasi. Jumlahnya tetap (tidak bisa ditambah/dihapus); hanya deskripsi yang bisa diubah. */
+export interface CategoryMaster extends ReferenceOption, MasterAudit {
+  description: string;
+  /** Jumlah destinasi yang memakai kategori ini */
+  usageCount: number;
+  /** Label atribut Form Destinasi untuk kategori ini (hanya-baca) */
+  attributeLabels: string[];
+}
+
+export interface DistrictMaster extends ReferenceOption, MasterAudit {
+  /** Kode wilayah (hanya-baca) */
+  code: string;
+  /** Titik tengah kecamatan, dipakai peta Form Destinasi */
+  center: GeoPoint;
+  usageCount: number;
+}
+
+export interface FacilityMaster extends ReferenceOption, MasterAudit {
+  /** Nonaktif = tidak bisa dipilih untuk destinasi; destinasi yang sudah memakainya tetap menyimpannya */
+  active: boolean;
+  usageCount: number;
+}
+
+/**
+ * Ambang keramaian (persen). SEPI < quietBelow ≤ SEDANG ≤ busyAbove < RAMAI.
+ * Hanya dua batas yang disimpan sehingga rentang tidak mungkin bercelah/tumpang tindih.
+ */
+export interface CrowdThresholds extends MasterAudit {
+  quietBelow: number;
+  busyAbove: number;
+}
+
+export interface MasterData {
+  categories: CategoryMaster[];
+  districts: DistrictMaster[];
+  facilities: FacilityMaster[];
+  thresholds: CrowdThresholds;
+  /** Seluruh destinasi dalam cakupan (untuk kalimat info kategori) */
+  totalDestinations: number;
+  /** Batas wilayah Kabupaten, untuk validasi & peta titik tengah kecamatan */
+  regionBounds: GeoBounds;
+}
+
+export interface CategoryUpdateInput {
+  description: string;
+}
+
+export interface DistrictUpdateInput {
+  name: string;
+  center: GeoPoint;
+}
+
+export interface FacilityInput {
+  name: string;
+  active: boolean;
+}
+
+export interface CrowdThresholdsInput {
+  quietBelow: number;
+  busyAbove: number;
+}
+
+/** Kunci = nama field, mis. "description", "center.lat", "quietBelow" */
+export type MasterDataFieldErrors = Partial<Record<string, string>>;
+
+export type MasterDataMutationResult =
+  | { ok: true; message: string }
+  | { ok: false; reason: "validation"; errors: MasterDataFieldErrors }
+  | { ok: false; reason: "not_found" | "in_use" | "error"; message: string };

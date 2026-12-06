@@ -18,6 +18,17 @@ import type {
   DestinationListQuery,
   DestinationListResult,
   DestinationStatus,
+  DestinationDetail,
+  DestinationFormInput,
+  DestinationFormOptions,
+  DestinationPhoto,
+  DuplicateCandidate,
+  CategoryUpdateInput,
+  CrowdThresholdsInput,
+  DistrictUpdateInput,
+  FacilityInput,
+  MasterData,
+  ReferenceOption,
 } from "@/types/admin";
 import {
   DEFAULT_PERIOD_ID,
@@ -26,13 +37,21 @@ import {
   buildMockAdminSummary,
 } from "@/mocks/admin/summary";
 import {
-  MOCK_CATEGORIES,
-  MOCK_DISTRICTS,
   getMockDestinationStore,
   mockEditorFrom,
   setMockDestinationStore,
   toWibIso,
 } from "@/mocks/admin/destinations";
+import {
+  MOCK_CATEGORY_ATTRIBUTES,
+  MOCK_PHOTO_RULES,
+  MOCK_REGION_BOUNDS,
+  MOCK_WEEKDAYS,
+  getMockDestinationDetail,
+  mockPhotoUrl,
+  setMockDestinationDetail,
+} from "@/mocks/admin/destination-form";
+import { getMockMasterDataStore, setMockMasterDataStore } from "@/mocks/admin/master-data";
 import { DESTINATION_PAGE_SIZE, buildDestinationSearch, matchesStatusFilter } from "@/lib/admin-destinations";
 
 export const ADMIN_ENDPOINTS = {
@@ -44,6 +63,26 @@ export const ADMIN_ENDPOINTS = {
   destination: (id: string) => `/admin/destinations/${encodeURIComponent(id)}`,
   destinationFilters: "/admin/destinations/filters",
   destinationStatus: "/admin/destinations/status",
+  destinationFormOptions: "/admin/destinations/form-options",
+  destinationDetail: (id: string) => `/admin/destinations/${encodeURIComponent(id)}/detail`,
+  /** POST = buat baru */
+  destinationCreate: "/admin/destinations",
+  /** PUT = perbarui */
+  destinationUpdate: (id: string) => `/admin/destinations/${encodeURIComponent(id)}`,
+  destinationDuplicates: (name: string, address: string, excludeId?: string) =>
+    `/admin/destinations/duplicates?${new URLSearchParams({ name, address, ...(excludeId ? { exclude: excludeId } : {}) })}`,
+  /** GET = seluruh data dasar beserta jumlah pemakaian */
+  masterData: "/admin/master-data",
+  /** PATCH */
+  masterCategory: (id: string) => `/admin/master-data/categories/${encodeURIComponent(id)}`,
+  /** PATCH */
+  masterDistrict: (id: string) => `/admin/master-data/districts/${encodeURIComponent(id)}`,
+  /** POST = tambah */
+  masterFacilities: "/admin/master-data/facilities",
+  /** PATCH = ubah · DELETE = hapus */
+  masterFacility: (id: string) => `/admin/master-data/facilities/${encodeURIComponent(id)}`,
+  /** PUT */
+  masterThresholds: "/admin/master-data/crowd-thresholds",
 } as const;
 
 const USE_MOCK =
@@ -89,6 +128,8 @@ export async function getAdminSummary(
 
 const normalize = (text: string) =>
   text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+const toOption = ({ id, name }: ReferenceOption): ReferenceOption => ({ id, name });
 
 const STATUS_KEYS: DestinationStatus[] = ["DRAFT", "VERIFIED", "PUBLISHED"];
 
@@ -138,7 +179,8 @@ export async function getDestinations(
 
 export async function getDestinationFilterOptions(): Promise<DestinationFilterOptions> {
   if (!USE_MOCK) return apiFetch<DestinationFilterOptions>(ADMIN_ENDPOINTS.destinationFilters);
-  return { categories: MOCK_CATEGORIES, districts: MOCK_DISTRICTS };
+  const master = getMockMasterDataStore();
+  return { categories: master.categories.map(toOption), districts: master.districts.map(toOption) };
 }
 
 export async function getDestinationById(id: string): Promise<DestinationListItem | null> {
@@ -178,4 +220,284 @@ export async function updateDestinationStatuses(input: BulkStatusUpdateInput): P
 
   const updated = new Set(updatedIds);
   return { updatedIds, skippedIds: input.ids.filter((id) => !updated.has(id)) };
+}
+
+/* ---------- Form Destinasi ---------- */
+
+/**
+ * Opsi Form Destinasi. Fasilitas nonaktif tidak ditawarkan, KECUALI yang sudah
+ * dipakai destinasi yang sedang diubah (`editId`) agar datanya tidak hilang.
+ */
+export async function getDestinationFormOptions(
+  simulate?: MockSimulation,
+  editId?: string
+): Promise<DestinationFormOptions> {
+  if (!USE_MOCK) {
+    const query = editId ? `?${new URLSearchParams({ destination: editId })}` : "";
+    return apiFetch<DestinationFormOptions>(`${ADMIN_ENDPOINTS.destinationFormOptions}${query}`);
+  }
+
+  await wait(simulate === "slow" ? 2500 : 250);
+  if (simulate === "error") throw new Error("Gagal memuat data referensi form (simulasi).");
+
+  const master = getMockMasterDataStore();
+  const editing = editId ? getMockDestinationStore().find((d) => d.id === editId) : undefined;
+  const kept = new Set(editing ? getMockDestinationDetail(editing).facilityIds : []);
+
+  return {
+    categories: master.categories.map(toOption),
+    districts: master.districts.map((d) => ({ id: d.id, name: d.name, center: d.center })),
+    facilities: master.facilities.filter((f) => f.active || kept.has(f.id)).map(toOption),
+    weekdays: MOCK_WEEKDAYS,
+    categoryAttributes: MOCK_CATEGORY_ATTRIBUTES,
+    regionBounds: MOCK_REGION_BOUNDS,
+    photoRules: MOCK_PHOTO_RULES,
+  };
+}
+
+/** Detail lengkap untuk mode ubah; null bila id tidak ditemukan. */
+export async function getDestinationDetail(id: string): Promise<DestinationDetail | null> {
+  if (!USE_MOCK) {
+    try {
+      return await apiFetch<DestinationDetail>(ADMIN_ENDPOINTS.destinationDetail(id));
+    } catch {
+      return null;
+    }
+  }
+  await wait(250);
+  const item = getMockDestinationStore().find((d) => d.id === id);
+  return item ? getMockDestinationDetail(item) : null;
+}
+
+/** Destinasi lain dengan nama atau alamat yang sama (abaikan huruf besar/aksen/spasi ganda). */
+export async function findDuplicateDestinations(input: {
+  name: string;
+  address: string;
+  excludeId?: string;
+}): Promise<DuplicateCandidate[]> {
+  if (!USE_MOCK) {
+    return apiFetch<DuplicateCandidate[]>(ADMIN_ENDPOINTS.destinationDuplicates(input.name, input.address, input.excludeId));
+  }
+  const key = (text: string) => normalize(text).replace(/[^a-z0-9]+/g, " ").trim();
+  const name = key(input.name);
+  const address = key(input.address);
+
+  return getMockDestinationStore()
+    .filter((d) => d.id !== input.excludeId && ((name && key(d.name) === name) || (address && key(d.address) === address)))
+    .slice(0, 5)
+    .map((d) => ({ id: d.id, name: d.name, address: d.address, district: d.district.name, status: d.status }));
+}
+
+/**
+ * Buat (tanpa id) atau perbarui destinasi. Input dianggap SUDAH divalidasi.
+ * Melempar error bila id tidak ditemukan (pesan diawali "NOT_FOUND").
+ *
+ * Catatan foto: mode mock hanya menyimpan metadata. Saat backend siap, unggah
+ * berkas baru lewat endpoint unggah terpisah (atau naikkan serverActions.bodySizeLimit)
+ * lalu kirim id hasil unggahan di payload ini.
+ */
+export async function saveDestination(
+  input: DestinationFormInput,
+  id?: string
+): Promise<{ id: string; mode: "created" | "updated" }> {
+  if (!USE_MOCK) {
+    const saved = await apiFetch<{ id: string }>(id ? ADMIN_ENDPOINTS.destinationUpdate(id) : ADMIN_ENDPOINTS.destinationCreate, {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(input),
+    });
+    return { id: saved.id, mode: id ? "updated" : "created" };
+  }
+
+  await wait(700);
+
+  const store = getMockDestinationStore();
+  const existing = id ? store.find((d) => d.id === id) : undefined;
+  if (id && !existing) throw new Error("NOT_FOUND: Destinasi tidak ditemukan atau sudah dihapus.");
+
+  const previousPhotos = existing ? getMockDestinationDetail(existing).photos : [];
+  const master = getMockMasterDataStore();
+  const category = toOption(master.categories.find((c) => c.id === input.categoryId)!);
+  const district = toOption(master.districts.find((d) => d.id === input.districtId)!);
+  const newId =
+    existing?.id ??
+    `dst-${String(Math.max(0, ...store.map((d) => Number(d.id.replace(/\D/g, "")) || 0)) + 1).padStart(3, "0")}`;
+
+  const photos: DestinationPhoto[] = input.photos.map((p, i) => {
+    const kept = p.id ? previousPhotos.find((old) => old.id === p.id) : undefined;
+    return kept
+      ? { ...kept, isCover: p.isCover }
+      : {
+          id: `${newId}-foto-${Date.now().toString(36)}-${i}`,
+          url: mockPhotoUrl(input.name, i),
+          fileName: p.fileName,
+          sizeBytes: p.sizeBytes,
+          isCover: p.isCover,
+        };
+  });
+
+  const listItem: DestinationListItem = {
+    id: newId,
+    name: input.name,
+    address: input.address,
+    category,
+    district,
+    status: input.status,
+    updatedAt: toWibIso(Date.now()),
+    updatedBy: mockEditorFrom(await getAdminProfile()),
+  };
+
+  setMockDestinationDetail({
+    ...listItem,
+    description: input.description,
+    location: input.location,
+    price: input.price,
+    operatingDays: input.operatingDays,
+    hours: input.hours,
+    capacity: input.capacity,
+    facilityIds: input.facilityIds,
+    attributes: input.attributes,
+    photos,
+  });
+  setMockDestinationStore(existing ? store.map((d) => (d.id === newId ? listItem : d)) : [listItem, ...store]);
+
+  return { id: newId, mode: existing ? "updated" : "created" };
+}
+
+/* ---------- Kelola Kategori & Data Dasar ---------- */
+
+/** Jumlah fasilitas yang dipakai seluruh destinasi (mode mock). */
+function mockFacilityUsage() {
+  const usage = new Map<string, number>();
+  for (const d of getMockDestinationStore()) {
+    for (const id of getMockDestinationDetail(d).facilityIds) usage.set(id, (usage.get(id) ?? 0) + 1);
+  }
+  return usage;
+}
+
+/** Seluruh data dasar beserta jumlah pemakaiannya (dihitung dari store destinasi). */
+export async function getMasterData(simulate?: MockSimulation): Promise<MasterData> {
+  if (!USE_MOCK) return apiFetch<MasterData>(ADMIN_ENDPOINTS.masterData);
+
+  await wait(simulate === "slow" ? 2500 : 300);
+  if (simulate === "error") throw new Error("Gagal memuat data dasar (simulasi).");
+
+  const master = getMockMasterDataStore();
+  const base = { thresholds: master.thresholds, regionBounds: MOCK_REGION_BOUNDS };
+  if (simulate === "empty") return { ...base, categories: [], districts: [], facilities: [], totalDestinations: 0 };
+
+  const destinations = getMockDestinationStore();
+  const countBy = (key: (d: DestinationListItem) => string) => {
+    const counts = new Map<string, number>();
+    destinations.forEach((d) => counts.set(key(d), (counts.get(key(d)) ?? 0) + 1));
+    return counts;
+  };
+  const byCategory = countBy((d) => d.category.id);
+  const byDistrict = countBy((d) => d.district.id);
+  const byFacility = mockFacilityUsage();
+
+  return {
+    ...base,
+    totalDestinations: destinations.length,
+    categories: master.categories.map((c) => ({
+      ...c,
+      usageCount: byCategory.get(c.id) ?? 0,
+      attributeLabels: (MOCK_CATEGORY_ATTRIBUTES[c.id] ?? []).map((f) => f.label),
+    })),
+    districts: master.districts.map((d) => ({ ...d, usageCount: byDistrict.get(d.id) ?? 0 })),
+    facilities: master.facilities.map((f) => ({ ...f, usageCount: byFacility.get(f.id) ?? 0 })),
+  };
+}
+
+/*
+ * Mutasi data dasar. Input dianggap SUDAH divalidasi oleh Server Action.
+ * Kegagalan dilempar sebagai Error dengan awalan kode: "NOT_FOUND:" atau "IN_USE:".
+ */
+
+const mockAudit = async () => ({ updatedAt: toWibIso(Date.now()), updatedBy: mockEditorFrom(await getAdminProfile()) });
+
+const sendJson = (endpoint: string, method: string, body?: unknown) =>
+  apiFetch<unknown>(endpoint, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+
+export async function updateCategory(id: string, input: CategoryUpdateInput): Promise<void> {
+  if (!USE_MOCK) return void (await sendJson(ADMIN_ENDPOINTS.masterCategory(id), "PATCH", input));
+
+  await wait(500);
+  const { categories } = getMockMasterDataStore();
+  if (!categories.some((c) => c.id === id)) throw new Error("NOT_FOUND: Kategori tidak ditemukan.");
+  const audit = await mockAudit();
+  setMockMasterDataStore({
+    categories: categories.map((c) => (c.id === id ? { ...c, description: input.description, ...audit } : c)),
+  });
+}
+
+/** Ubah nama/titik tengah kecamatan; nama baru ikut diterapkan ke destinasi di kecamatan itu. */
+export async function updateDistrict(id: string, input: DistrictUpdateInput): Promise<void> {
+  if (!USE_MOCK) return void (await sendJson(ADMIN_ENDPOINTS.masterDistrict(id), "PATCH", input));
+
+  await wait(500);
+  const { districts } = getMockMasterDataStore();
+  const current = districts.find((d) => d.id === id);
+  if (!current) throw new Error("NOT_FOUND: Kecamatan tidak ditemukan.");
+
+  const audit = await mockAudit();
+  setMockMasterDataStore({
+    districts: districts.map((d) => (d.id === id ? { ...d, name: input.name, center: input.center, ...audit } : d)),
+  });
+
+  if (current.name !== input.name) {
+    setMockDestinationStore(
+      getMockDestinationStore().map((d) =>
+        d.district.id === id
+          ? {
+              ...d,
+              district: { id, name: input.name },
+              address: d.address.replace(`Kec. ${current.name}`, `Kec. ${input.name}`),
+            }
+          : d
+      )
+    );
+  }
+}
+
+/** Tambah fasilitas; mengembalikan id baru (slug dari nama). */
+export async function createFacility(input: FacilityInput): Promise<{ id: string }> {
+  if (!USE_MOCK) return apiFetch<{ id: string }>(ADMIN_ENDPOINTS.masterFacilities, { method: "POST", body: JSON.stringify(input) });
+
+  await wait(500);
+  const { facilities } = getMockMasterDataStore();
+  const base = normalize(input.name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "fasilitas";
+  let id = base;
+  for (let n = 2; facilities.some((f) => f.id === id); n++) id = `${base}-${n}`;
+
+  setMockMasterDataStore({ facilities: [...facilities, { id, ...input, ...(await mockAudit()) }] });
+  return { id };
+}
+
+export async function updateFacility(id: string, input: FacilityInput): Promise<void> {
+  if (!USE_MOCK) return void (await sendJson(ADMIN_ENDPOINTS.masterFacility(id), "PATCH", input));
+
+  await wait(500);
+  const { facilities } = getMockMasterDataStore();
+  if (!facilities.some((f) => f.id === id)) throw new Error("NOT_FOUND: Fasilitas tidak ditemukan atau sudah dihapus.");
+  const audit = await mockAudit();
+  setMockMasterDataStore({ facilities: facilities.map((f) => (f.id === id ? { ...f, ...input, ...audit } : f)) });
+}
+
+/** Hapus fasilitas yang tidak dipakai destinasi mana pun. */
+export async function deleteFacility(id: string): Promise<void> {
+  if (!USE_MOCK) return void (await sendJson(ADMIN_ENDPOINTS.masterFacility(id), "DELETE"));
+
+  await wait(500);
+  const { facilities } = getMockMasterDataStore();
+  if (!facilities.some((f) => f.id === id)) throw new Error("NOT_FOUND: Fasilitas tidak ditemukan atau sudah dihapus.");
+  const used = mockFacilityUsage().get(id) ?? 0;
+  if (used > 0) throw new Error(`IN_USE: Fasilitas masih dipakai ${used} destinasi. Nonaktifkan saja agar tidak bisa dipilih lagi.`);
+  setMockMasterDataStore({ facilities: facilities.filter((f) => f.id !== id) });
+}
+
+export async function updateCrowdThresholds(input: CrowdThresholdsInput): Promise<void> {
+  if (!USE_MOCK) return void (await sendJson(ADMIN_ENDPOINTS.masterThresholds, "PUT", input));
+
+  await wait(500);
+  setMockMasterDataStore({ thresholds: { ...input, ...(await mockAudit()) } });
 }

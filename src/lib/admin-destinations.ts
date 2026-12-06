@@ -17,8 +17,13 @@ export const DESTINATION_PARAMS = {
   status: "status",
   page: "halaman",
   detail: "tinjau",
+  /** Diisi Form Destinasi setelah simpan berhasil (dibuat | diubah); dihapus dari URL setelah ditampilkan */
+  saved: "disimpan",
   simulate: "simulate",
 } as const;
+
+export type DestinationSavedFlag = "dibuat" | "diubah";
+const SAVED_FLAGS: DestinationSavedFlag[] = ["dibuat", "diubah"];
 
 /** Slug status di URL (huruf kecil, ramah dibagikan). */
 const STATUS_SLUGS: Record<Exclude<DestinationStatusFilter, "ALL">, string> = {
@@ -33,6 +38,8 @@ export interface DestinationPageState {
     Pick<DestinationListQuery, "search" | "categoryId" | "districtId">;
   /** id destinasi yang dibuka di panel detail */
   detailId?: string;
+  /** Destinasi baru saja disimpan dari Form Destinasi */
+  saved?: DestinationSavedFlag;
   /** Simulasi mode mock (empty | error | slow), diteruskan saat navigasi */
   simulate?: string;
 }
@@ -58,6 +65,7 @@ export function parseDestinationParams(params: RawParams): DestinationPageState 
       pageSize: DESTINATION_PAGE_SIZE,
     },
     detailId: first(params[DESTINATION_PARAMS.detail]) || undefined,
+    saved: SAVED_FLAGS.find((f) => f === first(params[DESTINATION_PARAMS.saved])),
     simulate: first(params[DESTINATION_PARAMS.simulate]) || undefined,
   };
 }
@@ -66,6 +74,7 @@ export function parseDestinationParams(params: RawParams): DestinationPageState 
 export function buildDestinationSearch(state: {
   query: DestinationListQuery;
   detailId?: string;
+  saved?: DestinationSavedFlag;
   simulate?: string;
 }) {
   const { query } = state;
@@ -76,6 +85,7 @@ export function buildDestinationSearch(state: {
   if (query.status && query.status !== "ALL") sp.set(DESTINATION_PARAMS.status, STATUS_SLUGS[query.status]);
   if (query.page && query.page > 1) sp.set(DESTINATION_PARAMS.page, String(query.page));
   if (state.detailId) sp.set(DESTINATION_PARAMS.detail, state.detailId);
+  if (state.saved) sp.set(DESTINATION_PARAMS.saved, state.saved);
   if (state.simulate) sp.set(DESTINATION_PARAMS.simulate, state.simulate);
   const qs = sp.toString();
   return qs ? `?${qs}` : "";
