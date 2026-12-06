@@ -124,30 +124,20 @@ const REVIEW_ITEMS: DestinationReviewItem[] = [
   },
 ];
 
-const BUSINESS_ITEMS: BusinessSubmissionItem[] = [
-  {
-    id: "usa-112",
-    businessName: "Kedai Tepi Aruna",
-    ownerName: "Rani",
-    destinationName: "Taman Lembah Aruna",
-    submittedAt: "2026-10-26T09:20:00+07:00",
-    status: "PENDING",
-  },
-  {
-    id: "usa-109",
-    businessName: "Kedai Seroja",
-    ownerName: "Laila",
-    destinationName: "Danau Seroja",
-    submittedAt: "2026-10-25T16:02:00+07:00",
-    status: "PENDING",
-  },
-];
-
 /* ---------- Builder ---------- */
+
+/**
+ * Antrean usaha TIDAK ditulis di sini: service menghitungnya dari store
+ * Verifikasi Usaha (mocks/admin/business-submissions.ts) lalu meneruskannya.
+ */
+export interface SummaryBusinessQueue {
+  pendingTotal: number;
+  items: BusinessSubmissionItem[];
+}
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-export function buildMockAdminSummary(periodId: string): AdminSummary | null {
+export function buildMockAdminSummary(periodId: string, business: SummaryBusinessQueue): AdminSummary | null {
   const period = MOCK_PERIODS.find((p) => p.id === periodId);
   const series = SERIES_BY_PERIOD[periodId];
   if (!period || !series) return null;
@@ -163,7 +153,7 @@ export function buildMockAdminSummary(periodId: string): AdminSummary | null {
       byStatus: { DRAFT: 18, VERIFIED: 22, PUBLISHED: 80 },
       asOf: period.end,
     },
-    pendingBusinesses: { total: 12, asOf: period.end },
+    pendingBusinesses: { total: business.pendingTotal, asOf: period.end },
     activeUsers: { total: current.activeUsers, previousTotal: previous?.activeUsers },
     visits: {
       total: sum(current.visits),
@@ -177,13 +167,13 @@ export function buildMockAdminSummary(periodId: string): AdminSummary | null {
     },
     topCategories: current.categories.map((c, i) => ({ id: `cat-${i + 1}`, ...c })),
     reviewQueue: { total: 40, items: REVIEW_ITEMS },
-    businessQueue: { pendingTotal: 12, items: BUSINESS_ITEMS },
+    businessQueue: business,
   };
 }
 
 /** Versi kosong, untuk menguji tampilan empty state (?simulate=empty). */
 export function buildEmptyAdminSummary(periodId: string): AdminSummary | null {
-  const base = buildMockAdminSummary(periodId);
+  const base = buildMockAdminSummary(periodId, { pendingTotal: 0, items: [] });
   if (!base) return null;
   return {
     ...base,

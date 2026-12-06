@@ -12,13 +12,16 @@ import { BUSINESS_STATUS_META } from "@/components/admin/status";
 export default function BusinessQueueCard({
   pendingTotal,
   items,
-  reviewHref,
+  queueHref,
+  itemHref,
   className,
 }: {
   pendingTotal: number;
   items: BusinessSubmissionItem[];
-  /** Halaman verifikasi; item ditautkan dengan ?pengajuan=<id> */
-  reviewHref: string;
+  /** Verifikasi Usaha tersaring PENDING */
+  queueHref: string;
+  /** Verifikasi Usaha dengan panel tinjau terbuka (?tinjau=<id>) */
+  itemHref: (id: string) => string;
   className?: string;
 }) {
   return (
@@ -29,7 +32,7 @@ export default function BusinessQueueCard({
       className={className}
       footer={
         pendingTotal > 0 && (
-          <Link href={reviewHref} className={buttonClasses({ size: "sm" })}>
+          <Link href={queueHref} className={buttonClasses({ size: "sm" })}>
             Tinjau pengajuan usaha
             <AdminIcon name="arrowRight" className="h-4 w-4" />
           </Link>
@@ -56,7 +59,7 @@ export default function BusinessQueueCard({
               return (
                 <li key={item.id}>
                   <Link
-                    href={`${reviewHref}?pengajuan=${encodeURIComponent(item.id)}`}
+                    href={itemHref(item.id)}
                     className="flex min-h-14 items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface"
                   >
                     <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-warning-soft text-warning">

@@ -35,6 +35,15 @@ import type {
   AccountListResult,
   AssignableDestination,
   AssignmentOverview,
+  BusinessCounts,
+  BusinessDecisionInput,
+  BusinessDestinationOption,
+  BusinessSubmissionDetail,
+  BusinessSubmissionItem,
+  BusinessSubmissionListItem,
+  BusinessSubmissionListResult,
+  BusinessSubmissionQuery,
+  BusinessSubmissionStatus,
 } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 import {
@@ -59,14 +68,15 @@ import {
   setMockDestinationDetail,
 } from "@/mocks/admin/destination-form";
 import { getMockMasterDataStore, setMockMasterDataStore } from "@/mocks/admin/master-data";
+import { getMockAccountStore, setMockAccountStore, type AccountRecord } from "@/mocks/admin/accounts";
 import {
-  buildMockAccountBusinesses,
-  getMockAccountStore,
-  setMockAccountStore,
-  type AccountRecord,
-} from "@/mocks/admin/accounts";
+  getMockSubmissionStore,
+  setMockSubmissionStore,
+  type BusinessSubmissionRecord,
+} from "@/mocks/admin/business-submissions";
 import { ACCOUNT_PAGE_SIZE, buildAccountSearch, deactivateGuard, roleChangeGuard } from "@/lib/admin-accounts";
 import { DESTINATION_PAGE_SIZE, buildDestinationSearch, matchesStatusFilter } from "@/lib/admin-destinations";
+import { BUSINESS_PAGE_SIZE, buildBusinessSearch, matchesBusinessStatus } from "@/lib/admin-business-verification";
 
 export const ADMIN_ENDPOINTS = {
   profile: "/admin/me",
@@ -108,6 +118,13 @@ export const ADMIN_ENDPOINTS = {
   accountAssignments: (id: string) => `/admin/accounts/${encodeURIComponent(id)}/assignments`,
   assignmentOverview: "/admin/assignments",
   assignableDestinations: "/admin/assignments/destinations",
+  /** Query mengikuti format URL halaman (q, destinasi, status, pemilik, halaman) */
+  businessSubmissions: (query: BusinessSubmissionQuery) => `/admin/business-submissions${buildBusinessSearch({ query })}`,
+  businessSubmission: (id: string) => `/admin/business-submissions/${encodeURIComponent(id)}`,
+  /** Destinasi yang memiliki pengajuan (dropdown "Destinasi terkait") */
+  businessDestinations: "/admin/business-submissions/destinations",
+  /** POST { decision: "APPROVED", checklist } | { decision: "REJECTED", reason } */
+  businessDecision: (id: string) => `/admin/business-submissions/${encodeURIComponent(id)}/decision`,
 } as const;
 
 const USE_MOCK =
@@ -144,9 +161,28 @@ export async function getAdminSummary(
   }
 
   const periodId = query.periodId ?? DEFAULT_PERIOD_ID;
-  const build = simulate === "empty" ? buildEmptyAdminSummary : buildMockAdminSummary;
   // Periode tidak dikenal → kembali ke periode bawaan
-  return (build(periodId) ?? build(DEFAULT_PERIOD_ID))!;
+  if (simulate === "empty") return (buildEmptyAdminSummary(periodId) ?? buildEmptyAdminSummary(DEFAULT_PERIOD_ID))!;
+  const business = mockSummaryBusinessQueue();
+  return (buildMockAdminSummary(periodId, business) ?? buildMockAdminSummary(DEFAULT_PERIOD_ID, business))!;
+}
+
+/** Antrean usaha Ringkasan dari store Verifikasi Usaha: jumlah PENDING + dua pengajuan terbaru. */
+function mockSummaryBusinessQueue(): { pendingTotal: number; items: BusinessSubmissionItem[] } {
+  const pending = mockSubmissionItems()
+    .filter((s) => s.status === "PENDING")
+    .sort((a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt));
+  return {
+    pendingTotal: pending.length,
+    items: pending.slice(0, 2).map((s) => ({
+      id: s.id,
+      businessName: s.businessName,
+      ownerName: s.owner.name,
+      destinationName: s.destination.name,
+      submittedAt: s.submittedAt,
+      status: s.status,
+    })),
+  };
 }
 
 /* ---------- Kelola Destinasi ---------- */
@@ -534,7 +570,26 @@ function mockDestinationNames() {
   return new Map(getMockDestinationStore().map((d) => [d.id, d.name]));
 }
 
-function toAccountItem(record: AccountRecord, names: Map<string, string>, currentUserId: string): AccountListItem {
+const NO_BUSINESS: BusinessCounts = { approved: 0, pending: 0, rejected: 0 };
+const COUNT_KEY = { APPROVED: "approved", PENDING: "pending", REJECTED: "rejected" } as const;
+
+/** id pemilik → jumlah pengajuan per status (dari store Verifikasi Usaha) */
+function mockBusinessCountsByOwner() {
+  const counts = new Map<string, BusinessCounts>();
+  for (const s of getMockSubmissionStore()) {
+    const current = counts.get(s.ownerId) ?? { ...NO_BUSINESS };
+    current[COUNT_KEY[s.status]]++;
+    counts.set(s.ownerId, current);
+  }
+  return counts;
+}
+
+function toAccountItem(
+  record: AccountRecord,
+  names: Map<string, string>,
+  currentUserId: string,
+  businessCounts: Map<string, BusinessCounts>
+): AccountListItem {
   return {
     id: record.id,
     name: record.name,
@@ -545,7 +600,7 @@ function toAccountItem(record: AccountRecord, names: Map<string, string>, curren
       record.role === "PENGELOLA"
         ? record.assignmentIds.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }))
         : [],
-    businesses: record.businesses,
+    businesses: businessCounts.get(record.id) ?? NO_BUSINESS,
     isCurrentUser: record.id === currentUserId,
     createdAt: record.createdAt,
     lastActiveAt: record.lastActiveAt,
@@ -574,9 +629,12 @@ export async function getAccounts(query: AccountListQuery = {}, simulate?: MockS
   const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
   const names = mockDestinationNames();
   const { id: currentUserId } = await getAdminProfile();
+  const businessCounts = mockBusinessCountsByOwner();
 
   return {
-    items: filtered.slice((page - 1) * pageSize, page * pageSize).map((a) => toAccountItem(a, names, currentUserId)),
+    items: filtered
+      .slice((page - 1) * pageSize, page * pageSize)
+      .map((a) => toAccountItem(a, names, currentUserId, businessCounts)),
     page,
     pageSize,
     totalItems: filtered.length,
@@ -597,13 +655,19 @@ export async function getAccountDetail(id: string): Promise<AccountDetail | null
   }
   const record = getMockAccountStore().find((a) => a.id === id);
   if (!record) return null;
-  const destinations = getMockDestinationStore();
   const names = mockDestinationNames();
   const { id: currentUserId } = await getAdminProfile();
-  return {
-    ...toAccountItem(record, names, currentUserId),
-    businessList: buildMockAccountBusinesses(record, (i) => destinations[i % destinations.length].name),
-  };
+  const businessList = mockSubmissionItems()
+    .filter((s) => s.owner.id === id)
+    .sort((a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt))
+    .map((s) => ({
+      id: s.id,
+      name: s.businessName,
+      destinationName: s.destination.name,
+      status: s.status,
+      submittedAt: s.submittedAt,
+    }));
+  return { ...toAccountItem(record, names, currentUserId, mockBusinessCountsByOwner()), businessList };
 }
 
 /** Relasi pengelola → destinasi, termasuk destinasi yang dikelola beberapa pengelola. */
@@ -719,4 +783,173 @@ export async function updateAccountAssignments(id: string, destinationIds: strin
   const names = mockDestinationNames();
   if (!destinationIds.every((d) => names.has(d))) throw new Error("VALIDATION: Ada destinasi yang tidak ditemukan.");
   setMockAccountStore(store.map((a) => (a.id === id ? { ...a, assignmentIds: [...destinationIds].sort() } : a)));
+}
+
+/* ---------- Verifikasi Usaha ---------- */
+
+/** Pemilik & destinasi dibaca dari store masing-masing agar nama selalu terbaru. */
+function mockSubmissionLookups() {
+  return {
+    owners: new Map(getMockAccountStore().map((a) => [a.id, a])),
+    destinations: new Map(getMockDestinationStore().map((d) => [d.id, d])),
+    categories: new Map(getMockMasterDataStore().categories.map((c) => [c.id, c.name])),
+  };
+}
+
+type SubmissionLookups = ReturnType<typeof mockSubmissionLookups>;
+
+function toSubmissionItem(record: BusinessSubmissionRecord, lookups: SubmissionLookups): BusinessSubmissionListItem {
+  return {
+    id: record.id,
+    businessName: record.businessName,
+    category: { id: record.categoryId, name: lookups.categories.get(record.categoryId) ?? record.categoryId },
+    owner: { id: record.ownerId, name: lookups.owners.get(record.ownerId)?.name ?? "Akun dihapus" },
+    destination: { id: record.destinationId, name: lookups.destinations.get(record.destinationId)?.name ?? "Destinasi dihapus" },
+    submittedAt: record.submittedAt,
+    status: record.status,
+    decidedAt: record.decision?.decidedAt,
+  };
+}
+
+function mockSubmissionItems(): BusinessSubmissionListItem[] {
+  const lookups = mockSubmissionLookups();
+  return getMockSubmissionStore().map((r) => toSubmissionItem(r, lookups));
+}
+
+/** Aktivitas terakhir: waktu diputus, atau waktu diajukan selama PENDING */
+const lastActivity = (s: BusinessSubmissionListItem) => Date.parse(s.decidedAt ?? s.submittedAt);
+
+/**
+ * Daftar pengajuan usaha (urut aktivitas terbaru). Hitungan per status dihitung
+ * setelah filter pencarian/destinasi/pemilik agar penghitung tetap informatif.
+ */
+export async function getBusinessSubmissions(
+  query: BusinessSubmissionQuery = {},
+  simulate?: MockSimulation
+): Promise<BusinessSubmissionListResult> {
+  if (!USE_MOCK) return apiFetch<BusinessSubmissionListResult>(ADMIN_ENDPOINTS.businessSubmissions(query));
+
+  await wait(simulate === "slow" ? 2500 : 350);
+  if (simulate === "error") throw new Error("Gagal memuat pengajuan usaha (simulasi).");
+
+  const all = simulate === "empty" ? [] : mockSubmissionItems();
+  const term = query.search ? normalize(query.search) : "";
+  const scoped = all.filter(
+    (s) =>
+      (!term || normalize(`${s.businessName} ${s.owner.name}`).includes(term)) &&
+      (!query.destinationId || s.destination.id === query.destinationId) &&
+      (!query.ownerId || s.owner.id === query.ownerId)
+  );
+
+  const statusCounts: BusinessSubmissionListResult["statusCounts"] = { ALL: scoped.length, PENDING: 0, APPROVED: 0, REJECTED: 0 };
+  scoped.forEach((s) => statusCounts[s.status]++);
+
+  const filtered = scoped
+    .filter((s) => matchesBusinessStatus(s.status, query.status))
+    .sort((a, b) => lastActivity(b) - lastActivity(a));
+
+  const pageSize = query.pageSize ?? BUSINESS_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
+  const owner = query.ownerId ? getMockAccountStore().find((a) => a.id === query.ownerId) : undefined;
+
+  return {
+    items: filtered.slice((page - 1) * pageSize, page * pageSize),
+    page,
+    pageSize,
+    totalItems: filtered.length,
+    totalPages,
+    statusCounts,
+    scopeTotal: all.length,
+    owner: owner ? { id: owner.id, name: owner.name } : undefined,
+  };
+}
+
+/** Destinasi yang memiliki pengajuan, urut nama, beserta jumlah pengajuannya. */
+export async function getBusinessDestinationOptions(): Promise<BusinessDestinationOption[]> {
+  if (!USE_MOCK) return apiFetch<BusinessDestinationOption[]>(ADMIN_ENDPOINTS.businessDestinations);
+
+  const counts = new Map<string, number>();
+  getMockSubmissionStore().forEach((s) => counts.set(s.destinationId, (counts.get(s.destinationId) ?? 0) + 1));
+  return getMockDestinationStore()
+    .filter((d) => counts.has(d.id))
+    .map((d) => ({ id: d.id, name: d.name, submissionCount: counts.get(d.id)! }))
+    .sort((a, b) => a.name.localeCompare(b.name, "id"));
+}
+
+/** Detail untuk panel tinjau; null bila id tidak ditemukan. */
+export async function getBusinessSubmissionDetail(id: string): Promise<BusinessSubmissionDetail | null> {
+  if (!USE_MOCK) {
+    try {
+      return await apiFetch<BusinessSubmissionDetail>(ADMIN_ENDPOINTS.businessSubmission(id));
+    } catch {
+      return null;
+    }
+  }
+
+  await wait(250);
+  const record = getMockSubmissionStore().find((s) => s.id === id);
+  if (!record) return null;
+
+  const lookups = mockSubmissionLookups();
+  const item = toSubmissionItem(record, lookups);
+  const owner = lookups.owners.get(record.ownerId);
+  const destination = lookups.destinations.get(record.destinationId);
+
+  return {
+    ...item,
+    description: record.description,
+    address: record.address,
+    phone: record.phone,
+    photos: record.photos,
+    owner: {
+      ...item.owner,
+      email: owner?.email ?? "-",
+      isActive: owner?.isActive ?? false,
+      joinedAt: owner?.createdAt ?? record.submittedAt,
+      identityNumber: record.identityNumber,
+      approvedCount: mockBusinessCountsByOwner().get(record.ownerId)?.approved ?? 0,
+    },
+    destination: {
+      ...item.destination,
+      address: destination?.address ?? "-",
+      district: destination?.district.name ?? "-",
+      status: destination?.status ?? "DRAFT",
+    },
+    decision: record.decision,
+  };
+}
+
+/**
+ * Setujui atau tolak pengajuan PENDING. Input dianggap SUDAH divalidasi Server Action.
+ * Pengajuan yang sudah diputus bersifat hanya-baca.
+ * Kegagalan dilempar dengan awalan: "NOT_FOUND:" atau "CONFLICT:".
+ */
+export async function decideBusinessSubmission(
+  id: string,
+  input: BusinessDecisionInput
+): Promise<{ status: Exclude<BusinessSubmissionStatus, "PENDING">; ownerId: string }> {
+  if (!USE_MOCK) {
+    return apiFetch<{ status: Exclude<BusinessSubmissionStatus, "PENDING">; ownerId: string }>(
+      ADMIN_ENDPOINTS.businessDecision(id),
+      { method: "POST", body: JSON.stringify(input) }
+    );
+  }
+
+  await wait(600);
+  const store = getMockSubmissionStore();
+  const record = store.find((s) => s.id === id);
+  if (!record) throw new Error("NOT_FOUND: Pengajuan tidak ditemukan atau sudah dihapus.");
+  if (record.status !== "PENDING") {
+    throw new Error("CONFLICT: Pengajuan ini sudah diputus sebelumnya. Muat ulang untuk melihat keputusan terbaru.");
+  }
+
+  const decidedBy = mockEditorFrom(await getAdminProfile());
+  const decision =
+    input.decision === "APPROVED"
+      ? { status: "APPROVED" as const, decidedAt: toWibIso(Date.now()), decidedBy }
+      : { status: "REJECTED" as const, decidedAt: toWibIso(Date.now()), decidedBy, reason: input.reason };
+
+  setMockSubmissionStore(store.map((s) => (s.id === id ? { ...s, status: decision.status, decision } : s)));
+  return { status: decision.status, ownerId: record.ownerId };
 }
