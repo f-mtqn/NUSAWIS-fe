@@ -24,7 +24,7 @@ export default function AdminPageHeader({
         <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
           {trail.map((c) => (
             <li key={c.href} className="flex items-center gap-1.5">
-              <Link href={c.href} className="-mx-1 inline-flex min-h-8 items-center rounded px-1 hover:text-primary hover:underline">
+              <Link href={c.href} className="-mx-1 -my-1.5 inline-flex min-h-11 items-center rounded px-1 hover:text-primary hover:underline lg:my-0 lg:min-h-8">
                 {c.label}
               </Link>
               <span aria-hidden="true">/</span>

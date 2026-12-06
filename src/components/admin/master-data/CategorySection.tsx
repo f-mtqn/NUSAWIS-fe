@@ -5,7 +5,7 @@ import type { CategoryMaster } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
 import CategoryEditDialog from "./CategoryEditDialog";
 import MasterDataListCard from "./MasterDataListCard";
-import { useDialogTarget } from "./MasterDataDialog";
+import { useDialogTarget } from "@/components/ui/FormDialog";
 import type { MasterDataColumn } from "./MasterDataTable";
 import { RowAction, RuleTag, UsageCount, numberWord } from "./shared";
 import type { ListControls, MasterDataActions, MasterDataRoutes } from "./types";

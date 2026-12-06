@@ -7,7 +7,7 @@ import { formatCoordinate, parseDecimal } from "@/lib/admin-destination-form";
 import { validateDistrictInput } from "@/lib/admin-master-data";
 import type { DistrictMaster, GeoBounds, GeoPoint } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
-import MasterDataDialog from "./MasterDataDialog";
+import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataActions } from "./types";
 import { useMasterDataMutation } from "./useMasterDataMutation";
 
@@ -100,7 +100,7 @@ export default function DistrictEditDialog({
   );
 
   return (
-    <MasterDataDialog
+    <FormDialog
       open={open}
       onClose={onClose}
       title={`Ubah kecamatan · ${district.name}`}
@@ -166,6 +166,6 @@ export default function DistrictEditDialog({
           </button>
         )}
       </fieldset>
-    </MasterDataDialog>
+    </FormDialog>
   );
 }
