@@ -9,6 +9,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/States";
+import { auditHistoryHref } from "@/lib/admin-audit-log";
 import {
   buildDestinationSearch,
   destinationFilterKey,
@@ -373,7 +374,7 @@ export default function DestinationsView({
       <DestinationDetailDrawer
         destination={detailItem}
         editHref={detailItem ? `${routes.edit}?ubah=${encodeURIComponent(detailItem.id)}` : routes.edit}
-        historyHref={routes.history}
+        historyHref={detailItem ? auditHistoryHref(routes.history, "DESTINATION", detailItem.id) : routes.history}
         pending={isSaving}
         onClose={closeDetail}
         onRequestStatusChange={(item, target) => requestChange({ items: [item], target, origin: "detail" })}

@@ -1,6 +1,7 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
+import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
   ROLE_META,
   coerceDestinationIds,
@@ -58,6 +59,7 @@ export async function changeAccountRoleAction(request: { id: unknown; role: unkn
     if (guard) return { ok: false, ...guard };
 
     const { removed } = await updateAccountRole(account.id, role);
+    revalidatePath(ADMIN_ROUTES.history);
     refresh();
     const released = removed.length ? ` Penugasan dilepas: ${listNames(removed.map((d) => d.name))}.` : "";
     return {
@@ -86,6 +88,7 @@ export async function changeAccountStatusAction(request: { id: unknown; isActive
     }
 
     await updateAccountStatus(account.id, isActive);
+    revalidatePath(ADMIN_ROUTES.history);
     refresh();
     return {
       ok: true,
@@ -111,6 +114,7 @@ export async function saveAssignmentsAction(request: { id: unknown; destinationI
     }
 
     await updateAccountAssignments(account.id, destinationIds);
+    revalidatePath(ADMIN_ROUTES.history);
     refresh();
     return {
       ok: true,

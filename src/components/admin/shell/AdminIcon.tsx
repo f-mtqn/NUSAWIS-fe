@@ -29,6 +29,8 @@ const PATHS = {
   map: "M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5",
   search: "M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14",
   logo: "M4 4h16v16H4z",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
 } as const;
 
 export type AdminIconName = keyof typeof PATHS;

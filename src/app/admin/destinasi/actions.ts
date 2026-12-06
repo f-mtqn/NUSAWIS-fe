@@ -1,6 +1,7 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
+import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import { updateDestinationStatuses } from "@/services/admin";
 import type { DestinationStatus, DestinationStatusActionResult } from "@/types/admin";
 
@@ -31,6 +32,8 @@ export async function updateDestinationStatusesAction(input: {
 
   try {
     const result = await updateDestinationStatuses({ ids: [...new Set(ids)], status: status as DestinationStatus });
+    // Perubahan status tercatat di Riwayat Perubahan
+    revalidatePath(ADMIN_ROUTES.history);
     refresh();
     return { ok: true, ...result };
   } catch (error) {

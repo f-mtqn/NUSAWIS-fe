@@ -41,6 +41,10 @@ export const formatDateTimeWib = (value: string) => {
   return `${formatDateLong(value)}, ${time} WIB`;
 };
 
+/** 10.15 (jam WIB, tanpa akhiran) */
+export const formatTimeWib = (value: string) =>
+  toDate(value).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+
 /** 20–26 Okt 2026 (ringkas bila bulan & tahun sama) */
 export function formatRangeShort(start: string, end: string) {
   const s = toDate(start);
