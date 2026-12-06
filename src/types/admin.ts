@@ -382,7 +382,10 @@ export type MasterDataMutationResult =
 
 export type AccountStatusFilter = "ACTIVE" | "INACTIVE";
 
-/** Jumlah pengajuan usaha per status. "Pelaku Usaha" = USER dengan approved ≥ 1 (bukan peran). */
+/**
+ * Jumlah pengajuan usaha per status, dihitung dari data Verifikasi Usaha.
+ * "Pelaku Usaha" = USER dengan approved ≥ 1 (bukan peran).
+ */
 export interface BusinessCounts {
   approved: number;
   pending: number;
@@ -458,3 +461,94 @@ export interface AssignableDestination extends ReferenceOption {
 export type AccountMutationResult =
   | { ok: true; message: string }
   | { ok: false; reason: "self" | "last_admin" | "not_found" | "validation" | "error"; message: string };
+
+/* ---------- Verifikasi Usaha ---------- */
+
+export type BusinessStatusFilter = "ALL" | BusinessSubmissionStatus;
+
+/** Pemeriksaan wajib sebelum menyetujui (id stabil, dikirim ke server saat menyetujui) */
+export type BusinessReviewCheckId = "identitas" | "alamat" | "foto" | "relasi";
+
+export interface BusinessSubmissionListItem {
+  id: string;
+  businessName: string;
+  /** Kategori usaha (dari data dasar kategori) */
+  category: ReferenceOption;
+  owner: ReferenceOption;
+  destination: ReferenceOption;
+  submittedAt: string;
+  status: BusinessSubmissionStatus;
+  /** Waktu diputus; kosong selama PENDING */
+  decidedAt?: string;
+}
+
+export interface BusinessSubmissionQuery {
+  /** Nama usaha atau nama pemilik */
+  search?: string;
+  destinationId?: string;
+  /** Dari tautan "Buka di Verifikasi Usaha" (Kelola Akun & Peran) */
+  ownerId?: string;
+  status?: BusinessStatusFilter;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface BusinessSubmissionListResult extends Paginated<BusinessSubmissionListItem> {
+  /** Jumlah per status setelah filter pencarian/destinasi/pemilik, sebelum filter status */
+  statusCounts: Record<BusinessSubmissionStatus, number> & { ALL: number };
+  /** Seluruh pengajuan dalam cakupan, tanpa filter */
+  scopeTotal: number;
+  /** Pemilik yang sedang disaring (?pemilik=), untuk label chip filter */
+  owner?: ReferenceOption;
+}
+
+/** Opsi dropdown "Destinasi terkait": destinasi yang memiliki pengajuan */
+export interface BusinessDestinationOption extends ReferenceOption {
+  submissionCount: number;
+}
+
+export interface BusinessSubmissionPhoto {
+  id: string;
+  url: string;
+  caption: string;
+}
+
+export interface BusinessSubmissionDecision {
+  status: Exclude<BusinessSubmissionStatus, "PENDING">;
+  decidedAt: string;
+  decidedBy: Pick<AdminProfile, "id" | "name">;
+  /** Wajib untuk REJECTED; dikirim kepada pemilik */
+  reason?: string;
+}
+
+export interface BusinessSubmissionDetail extends BusinessSubmissionListItem {
+  description: string;
+  address: string;
+  phone: string;
+  photos: BusinessSubmissionPhoto[];
+  owner: ReferenceOption & {
+    email: string;
+    isActive: boolean;
+    joinedAt: string;
+    /** Nomor identitas tersamar, mis. "3302 •••• •••• 0012" */
+    identityNumber: string;
+    /** Usaha APPROVED milik pemilik ini (termasuk pengajuan ini bila sudah disetujui) */
+    approvedCount: number;
+  };
+  destination: ReferenceOption & {
+    address: string;
+    district: string;
+    status: DestinationStatus;
+  };
+  decision?: BusinessSubmissionDecision;
+}
+
+export type BusinessDecisionInput =
+  | { decision: "APPROVED"; checklist: BusinessReviewCheckId[] }
+  | { decision: "REJECTED"; reason: string };
+
+export type BusinessDecisionResult =
+  | { ok: true; message: string; status: Exclude<BusinessSubmissionStatus, "PENDING"> }
+  | { ok: false; reason: "validation"; message: string; field?: "reason" | "checklist" }
+  /** conflict = pengajuan sudah diputus sebelumnya (hanya-baca) */
+  | { ok: false; reason: "not_found" | "conflict" | "error"; message: string };
