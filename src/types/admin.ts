@@ -4,6 +4,7 @@
  * sehingga komponen UI tidak perlu berubah saat backend sudah siap.
  * Semua tanggal berupa string ISO 8601.
  */
+import type { UserRole } from "./auth";
 
 /* ---------- Umum ---------- */
 
@@ -376,3 +377,84 @@ export type MasterDataMutationResult =
   | { ok: true; message: string }
   | { ok: false; reason: "validation"; errors: MasterDataFieldErrors }
   | { ok: false; reason: "not_found" | "in_use" | "error"; message: string };
+
+/* ---------- Kelola Akun & Peran ---------- */
+
+export type AccountStatusFilter = "ACTIVE" | "INACTIVE";
+
+/** Jumlah pengajuan usaha per status. "Pelaku Usaha" = USER dengan approved ≥ 1 (bukan peran). */
+export interface BusinessCounts {
+  approved: number;
+  pending: number;
+  rejected: number;
+}
+
+export interface AccountListItem {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  isActive: boolean;
+  /** Destinasi yang ditugaskan (hanya bermakna untuk PENGELOLA) */
+  assignments: ReferenceOption[];
+  businesses: BusinessCounts;
+  /** Akun admin yang sedang login (tidak boleh mengubah peran/status sendiri) */
+  isCurrentUser: boolean;
+  createdAt: string;
+  lastActiveAt?: string;
+}
+
+export interface AccountListQuery {
+  search?: string;
+  role?: UserRole;
+  status?: AccountStatusFilter;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AccountListResult {
+  items: AccountListItem[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+  /** Seluruh akun tanpa filter */
+  scopeTotal: number;
+  /** ADMIN aktif tersisa (aturan: minimal satu) */
+  activeAdminCount: number;
+}
+
+export interface AccountBusiness {
+  id: string;
+  name: string;
+  destinationName: string;
+  status: BusinessSubmissionStatus;
+  submittedAt: string;
+}
+
+export interface AccountDetail extends AccountListItem {
+  businessList: AccountBusiness[];
+}
+
+export interface AssignmentRelation {
+  manager: ReferenceOption & { isActive: boolean };
+  destinations: ReferenceOption[];
+}
+
+export interface AssignmentOverview {
+  relations: AssignmentRelation[];
+  /** Destinasi yang dikelola lebih dari satu pengelola */
+  shared: { destination: ReferenceOption; managers: string[] }[];
+}
+
+/** Opsi pemilih "Tugaskan Destinasi" */
+export interface AssignableDestination extends ReferenceOption {
+  district: string;
+  status: DestinationStatus;
+  /** Nama pengelola lain yang sudah ditugaskan */
+  managers: { id: string; name: string }[];
+}
+
+export type AccountMutationResult =
+  | { ok: true; message: string }
+  | { ok: false; reason: "self" | "last_admin" | "not_found" | "validation" | "error"; message: string };

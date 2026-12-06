@@ -6,7 +6,7 @@ import { MASTER_LIMITS, validateCategoryInput } from "@/lib/admin-master-data";
 import type { CategoryMaster } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
-import MasterDataDialog from "./MasterDataDialog";
+import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataActions } from "./types";
 import { useMasterDataMutation } from "./useMasterDataMutation";
 
@@ -49,7 +49,7 @@ export default function CategoryEditDialog({
   };
 
   return (
-    <MasterDataDialog
+    <FormDialog
       open={open}
       onClose={onClose}
       title={`Ubah deskripsi · ${category.name}`}
@@ -103,6 +103,6 @@ export default function CategoryEditDialog({
           <p className="mt-3 text-sm text-muted">Kategori ini belum memiliki atribut khusus.</p>
         )}
       </section>
-    </MasterDataDialog>
+    </FormDialog>
   );
 }

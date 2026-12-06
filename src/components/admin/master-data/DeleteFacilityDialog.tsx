@@ -1,7 +1,7 @@
 "use client";
 
 import type { FacilityMaster } from "@/types/admin";
-import MasterDataDialog from "./MasterDataDialog";
+import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataActions } from "./types";
 import { useMasterDataMutation } from "./useMasterDataMutation";
 
@@ -25,7 +25,7 @@ export default function DeleteFacilityDialog({
   });
 
   return (
-    <MasterDataDialog
+    <FormDialog
       open={open}
       onClose={onClose}
       title={`Hapus fasilitas ${facility.name}?`}
