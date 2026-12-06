@@ -1,10 +1,11 @@
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { buildBusinessSearch } from "@/lib/admin-business-verification";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
+import { buildStatisticsSearch } from "@/lib/admin-statistics";
 import type { AdminSummary } from "@/types/admin";
 import { formatDateShort, formatRangeLong, formatRangeShort, percentChange } from "@/utils/format";
 import BusinessQueueCard from "./BusinessQueueCard";
-import CategoryBars from "./CategoryBars";
+import CategoryBars from "@/components/admin/charts/CategoryBars";
 import DestinationReviewTable from "./DestinationReviewTable";
 import DestinationStatusCard from "./DestinationStatusCard";
 import { KpiGrid, type KpiCardProps } from "./KpiCard";
@@ -53,7 +54,8 @@ export default function SummaryView({ summary }: { summary: AdminSummary }) {
       value: searches.total,
       caption: rangeShort,
       icon: "search",
-      href: ADMIN_ROUTES.statistics,
+      // Periode Ringkasan ikut dibawa agar Statistik & KPI membuka periode yang sama
+      href: `${ADMIN_ROUTES.statistics}${buildStatisticsSearch({ period: { from: period.start, to: period.end } })}`,
       change: percentChange(searches.total, searches.previousTotal),
     },
   ];

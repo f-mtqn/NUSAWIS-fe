@@ -25,19 +25,22 @@ export default function TrendChart({
   points,
   unit,
   ariaLabel,
+  reference,
   className,
 }: {
   points: TrendPoint[];
   /** Satuan untuk tooltip, mis. "kunjungan" */
   unit: string;
   ariaLabel: string;
+  /** Garis acuan putus-putus opsional, mis. rata-rata harian */
+  reference?: { value: number; label: string };
   className?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const tableId = useId();
 
   const n = points.length;
-  const max = niceCeil(Math.max(...points.map((p) => p.value), 0));
+  const max = niceCeil(Math.max(...points.map((p) => p.value), reference?.value ?? 0, 0));
   const ticks = [max, max / 2, 0];
 
   const x = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
@@ -115,6 +118,18 @@ export default function TrendChart({
                 />
               ))}
               <path d={areaPath} className="fill-primary/10" />
+              {reference && (
+                <line
+                  x1="0"
+                  x2="100"
+                  y1={y(reference.value)}
+                  y2={y(reference.value)}
+                  vectorEffect="non-scaling-stroke"
+                  strokeWidth={1.25}
+                  strokeDasharray="6 4"
+                  className="stroke-primary/50"
+                />
+              )}
               <path
                 d={linePath}
                 fill="none"
@@ -136,6 +151,16 @@ export default function TrendChart({
                 />
               )}
             </svg>
+
+            {reference && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1 -translate-y-[calc(100%+2px)] rounded bg-white/85 px-1 text-[10px] font-medium text-primary-strong sm:text-[11px]"
+                style={{ top: `${y(reference.value)}%` }}
+              >
+                {reference.label}
+              </span>
+            )}
 
             {/* Titik data */}
             {points.map((p, i) => (

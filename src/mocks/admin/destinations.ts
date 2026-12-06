@@ -203,8 +203,22 @@ export function buildMockDestinations(): DestinationListItem[] {
     };
   });
 
+  // "Warung Rasa Desa" (peringkat 3 di Statistik & KPI) menggantikan satu destinasi Kuliner
+  // PUBLISHED bangkitan di Kec. Aruna: id, status, kategori, dan kecamatan tetap sama sehingga
+  // total 120, sebaran kategori, dan jumlah per kecamatan tidak berubah.
+  const replaced = generated.findIndex((d) => d.category.id === "kuliner" && d.status === "PUBLISHED" && d.district.id === "aruna");
+  if (replaced < 0) throw new Error("Mock destinasi: tidak ada destinasi Kuliner PUBLISHED di Aruna untuk Warung Rasa Desa.");
+  generated[replaced] = {
+    ...generated[replaced],
+    name: MOCK_WARUNG_RASA_DESA_NAME,
+    address: "Jl. Lembah Indah No. 20, Kec. Aruna",
+  };
+
   return [...FEATURED, ...generated];
 }
+
+/** Nama destinasi peringkat 3 pada desain Statistik & KPI */
+export const MOCK_WARUNG_RASA_DESA_NAME = "Warung Rasa Desa";
 
 /** ISO 8601 dengan offset +07:00 (bukan Z) agar mudah dibaca saat debugging. */
 export function toWibIso(epochMs: number) {

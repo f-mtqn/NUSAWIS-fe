@@ -93,6 +93,7 @@ const IMPLEMENTED_ADMIN_PAGES: string[] = [
   ADMIN_ROUTES.accounts,
   ADMIN_ROUTES.businessVerification,
   ADMIN_ROUTES.history,
+  ADMIN_ROUTES.statistics,
 ];
 
 /** Halaman admin yang belum dibangun → ditangani oleh route placeholder. */
