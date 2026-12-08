@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Container from "@/components/layouts/Container";
 import RegisterCard from "@/components/auth/RegisterCard";
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <>
+    <Container>
       {/* Background tetap viewport-sized, tidak terpengaruh tinggi konten */}
       <div className="fixed inset-0 -z-10">
         <Image
@@ -26,6 +27,6 @@ export default function RegisterPage() {
           <RegisterCard />
         </div>
       </section>
-    </>
+    </Container>
   );
 }

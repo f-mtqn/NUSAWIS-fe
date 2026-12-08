@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
 export type BadgeTone = "neutral" | "primary" | "success" | "warning" | "danger";
@@ -22,10 +23,13 @@ const DOTS: Record<BadgeTone, string> = {
 export function StatusBadge({
   label,
   tone = "neutral",
+  icon,
   className,
 }: {
   label: string;
   tone?: BadgeTone;
+  /** Pengganti titik bawaan (mis. simbol keramaian). Harus dekoratif (aria-hidden). */
+  icon?: ReactNode;
   className?: string;
 }) {
   return (
@@ -36,7 +40,7 @@ export function StatusBadge({
         className
       )}
     >
-      <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", DOTS[tone])} />
+      {icon ?? <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", DOTS[tone])} />}
       {label}
     </span>
   );

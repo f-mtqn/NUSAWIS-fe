@@ -1,9 +1,5 @@
-import React from 'react'
+import Container from "@/components/layouts/Container";
 
 export default function page() {
-  return (
-    <>
-      hai ini tes
-      </>
-  )
+  return <Container>hai ini tes</Container>;
 }

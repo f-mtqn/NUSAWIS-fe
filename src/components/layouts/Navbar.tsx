@@ -2,31 +2,29 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NAV_LINKS } from "@/lib/navigation";
 import Container from "./Container";
-// import Logo from "./Logo";
+import Logo from "./Logo";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-
-  // Tutup menu mobile setiap pindah halaman
-  useEffect(() => setOpen(false), [pathname]);
+  // Menu mobile menyimpan path saat dibuka; pindah halaman otomatis menutupnya (tanpa effect)
+  const [openOnPath, setOpenOnPath] = useState<string | null>(null);
+  const open = openOnPath === pathname;
 
   const linkClass = (href: string) =>
-    `block rounded-md px-1 py-2 text-[15px] transition-colors hover:text-brand md:py-1 ${
-      pathname === href ? "font-semibold text-brand" : "text-ink"
+    `flex min-h-11 items-center rounded-lg px-3 text-[15px] transition-colors hover:bg-slate-50 hover:text-primary md:min-h-9 md:px-2 md:hover:bg-transparent ${
+      pathname === href ? "font-semibold text-primary" : "text-ink"
     }`;
 
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-white">
-      <Container className="flex h-20 items-center justify-between">
+      <Container className="flex h-16 items-center justify-between gap-4 md:h-20">
         <nav aria-label="Navigasi utama" className="flex w-full items-center gap-10 justify-between">
-          <h1>NUSAWIS LOGO</h1>
-          {/* <Logo /> */}
+          <Logo />
 
-          <ul className="hidden items-center gap-8 md:flex">
+          <ul className="hidden items-center gap-4 md:flex lg:gap-6">
             {NAV_LINKS.map((item) => (
               <li key={item.href}>
                 <Link
@@ -43,11 +41,11 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink hover:bg-slate-100 md:hidden"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-slate-100 md:hidden"
           aria-expanded={open}
           aria-controls="menu-mobile"
           aria-label={open ? "Tutup menu" : "Buka menu"}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setOpenOnPath(open ? null : pathname)}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -56,7 +54,7 @@ export default function Navbar() {
       </Container>
 
       {open && (
-        <ul id="menu-mobile" className="border-t border-line/60 bg-white px-4 pb-3 pt-1 sm:px-6 md:hidden">
+        <ul id="menu-mobile" className="border-t border-line/60 bg-white px-2 pb-3 pt-2 shadow-[0_12px_24px_-16px_rgba(15,23,42,0.25)] sm:px-4 md:hidden">
           {NAV_LINKS.map((item) => (
             <li key={item.href}>
               <Link

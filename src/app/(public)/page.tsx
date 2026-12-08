@@ -1,26 +1,40 @@
-import Image from "next/image";
-import LoginCard from "@/components/auth/LoginCard";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import HomeErrorState from "@/components/public/home/HomeErrorState";
+import HomeSkeleton from "@/components/public/home/HomeSkeleton";
+import HomeView from "@/components/public/home/HomeView";
+import { getHomeData, type MockSimulation } from "@/services/public";
+import type { HomeData } from "@/types/public";
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: "Beranda | Nusawis",
+  description:
+    "Jelajahi wisata, kuliner, dan akomodasi lokal Kabupaten ABC. Lihat informasi tempat serta tingkat keramaian sebelum berangkat.",
+};
+
+const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
+
+/** Beranda publik. Data bergantung pada request (?simulate=), jadi di-stream di dalam Suspense. */
+export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
-    <>
-      {/* Background tetap viewport-sized, tidak terpengaruh tinggi konten */}
-      <div className="fixed inset-0 -z-10">
-        <Image
-          src="/assets/bg-1.jpg"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-left"
-        />
-      </div>
-
-      <section className="flex min-h-screen items-start justify-center px-4 py-8 sm:px-6 lg:justify-end lg:px-[5%]">
-        <div className="flex w-full justify-center lg:justify-end">
-          <LoginCard />
-        </div>
-      </section>
-    </>
+    <Suspense fallback={<HomeSkeleton />}>
+      <HomeContent searchParams={searchParams} />
+    </Suspense>
   );
+}
+
+async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const params = await searchParams;
+  const simulate = SIMULATIONS.find((s) => s === params.simulate);
+
+  let data: HomeData;
+  try {
+    data = await getHomeData(simulate);
+  } catch (error) {
+    // Di production pesan error server disamarkan, jadi hanya ditampilkan saat development
+    const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
+    return <HomeErrorState message={message} />;
+  }
+
+  return <HomeView data={data} />;
 }
