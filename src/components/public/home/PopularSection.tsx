@@ -3,9 +3,9 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { EmptyState } from "@/components/ui/States";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 import type { DestinationCardItem } from "@/types/public";
-import DestinationCard from "./DestinationCard";
+import DestinationCard from "@/components/public/destination/DestinationCard";
 import SectionHeader from "./SectionHeader";
-import { outlinePillClasses } from "./shared";
+import { outlinePillClasses } from "@/components/public/styles";
 
 /** Rekomendasi Populer: grid 1 / 2 / 3 kolom (mobile / tablet / desktop). */
 export default function PopularSection({ destinations }: { destinations: DestinationCardItem[] }) {

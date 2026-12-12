@@ -1,23 +1,19 @@
 import type { BadgeTone } from "@/components/ui/StatusBadge";
 import type { CrowdLevel, PriceRange, PublicCategoryId } from "@/types/public";
+import { EXPLORE_PATH, buildExploreHref } from "./public-explore";
 
 /** Rute situs publik. Satu tempat agar tautan Beranda, Navbar, dan Footer konsisten. */
 export const PUBLIC_ROUTES = {
   home: "/",
-  explore: "/jelajahi",
+  explore: EXPLORE_PATH,
   recommendations: "/rekomendasi",
   login: "/login",
   register: "/register",
 } as const;
 
-/** /jelajahi?q=...&kategori=... (parameter kosong diabaikan) */
+/** /jelajahi?q=...&kategori=... (deep link dari Beranda; parameter kosong diabaikan) */
 export function exploreHref(params: { q?: string; kategori?: PublicCategoryId } = {}) {
-  const search = new URLSearchParams();
-  const q = params.q?.trim();
-  if (q) search.set("q", q);
-  if (params.kategori) search.set("kategori", params.kategori);
-  const qs = search.toString();
-  return qs ? `${PUBLIC_ROUTES.explore}?${qs}` : PUBLIC_ROUTES.explore;
+  return buildExploreHref({ search: params.q, categoryIds: params.kategori ? [params.kategori] : [] });
 }
 
 export const destinationHref = (slug: string) => `/destinasi/${encodeURIComponent(slug)}`;

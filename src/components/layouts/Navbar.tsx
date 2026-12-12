@@ -13,9 +13,13 @@ export default function Navbar() {
   const [openOnPath, setOpenOnPath] = useState<string | null>(null);
   const open = openOnPath === pathname;
 
+  // Halaman detail destinasi masih bagian dari alur Jelajahi
+  const isActive = (href: string) =>
+    pathname === href || (href === "/jelajahi" && pathname.startsWith("/destinasi/"));
+
   const linkClass = (href: string) =>
     `flex min-h-11 items-center rounded-lg px-3 text-[15px] transition-colors hover:bg-slate-50 hover:text-primary md:min-h-9 md:px-2 md:hover:bg-transparent ${
-      pathname === href ? "font-semibold text-primary" : "text-ink"
+      isActive(href) ? "font-semibold text-primary" : "text-ink"
     }`;
 
   return (
@@ -30,7 +34,7 @@ export default function Navbar() {
                 <Link
                   href={item.href}
                   className={linkClass(item.href)}
-                  aria-current={pathname === item.href ? "page" : undefined}
+                  aria-current={isActive(item.href) ? "page" : undefined}
                 >
                   {item.label}
                 </Link>
@@ -60,7 +64,7 @@ export default function Navbar() {
               <Link
                 href={item.href}
                 className={linkClass(item.href)}
-                aria-current={pathname === item.href ? "page" : undefined}
+                aria-current={isActive(item.href) ? "page" : undefined}
               >
                 {item.label}
               </Link>

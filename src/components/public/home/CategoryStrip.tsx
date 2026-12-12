@@ -2,7 +2,7 @@ import Link from "next/link";
 import { exploreHref } from "@/lib/public-routes";
 import type { PublicCategory, PublicCategoryId } from "@/types/public";
 import { cn } from "@/utils/cn";
-import CategoryIcon from "./CategoryIcon";
+import CategoryIcon from "@/components/public/destination/CategoryIcon";
 
 /**
  * Strip kategori bergaya filter bar. Mobile: geser horizontal (scroll-snap) di

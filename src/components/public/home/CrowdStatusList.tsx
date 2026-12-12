@@ -12,7 +12,7 @@ import {
 import { formatNumber } from "@/utils/format";
 import type { CrowdStatusItem } from "@/types/public";
 import SectionHeader from "./SectionHeader";
-import { outlinePillClasses } from "./shared";
+import { outlinePillClasses } from "@/components/public/styles";
 
 /** Tingkat Keramaian Saat Ini: baris status + legenda simbol + CTA jelajahi. */
 export default function CrowdStatusList({ items, generatedAt }: { items: CrowdStatusItem[]; generatedAt: string }) {

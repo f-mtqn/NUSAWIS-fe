@@ -3,19 +3,10 @@
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import { cn } from "@/utils/cn";
+import { pageWindow } from "@/utils/pagination";
 
-/** Nomor halaman dengan elipsis: 1 … 4 5 6 … 12 */
-export function pageWindow(page: number, totalPages: number, siblings = 1): (number | "gap")[] {
-  const pages = new Set([1, totalPages]);
-  for (let p = page - siblings; p <= page + siblings; p++) if (p >= 1 && p <= totalPages) pages.add(p);
-  const sorted = [...pages].sort((a, b) => a - b);
-  return sorted.flatMap((p, i) => {
-    const prev = sorted[i - 1];
-    if (prev === undefined || p - prev === 1) return [p];
-    // Celah satu nomor ditampilkan langsung, bukan elipsis
-    return p - prev === 2 ? [p - 1, p] : (["gap", p] as const);
-  });
-}
+// Fungsi murni dipindah ke utils agar bisa dipakai Server Component; diekspor ulang untuk kompatibilitas
+export { pageWindow };
 
 const itemBase =
   "inline-flex h-11 min-w-11 lg:h-10 lg:min-w-10 items-center justify-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors";

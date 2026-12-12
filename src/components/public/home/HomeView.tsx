@@ -4,7 +4,7 @@ import CategoryStrip from "./CategoryStrip";
 import CrowdStatusList from "./CrowdStatusList";
 import HeroBanner from "./HeroBanner";
 import HomeTopBand from "./HomeTopBand";
-import HomeSearchBar from "./HomeSearchBar";
+import SearchBar from "@/components/public/SearchBar";
 import PopularSection from "./PopularSection";
 
 /** Beranda publik. Murni presentasional: seluruh data datang dari props. */
@@ -12,7 +12,7 @@ export default function HomeView({ data }: { data: HomeData }) {
   return (
     <div className="overflow-x-hidden">
       <HomeTopBand>
-        <HomeSearchBar />
+        <SearchBar />
         <HeroBanner hero={data.hero} promo={data.promo} />
         <CategoryStrip categories={data.categories} />
       </HomeTopBand>

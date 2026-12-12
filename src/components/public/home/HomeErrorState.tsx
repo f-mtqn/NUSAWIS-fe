@@ -6,7 +6,7 @@ import Container from "@/components/layouts/Container";
 import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
-import HomeSearchBar from "./HomeSearchBar";
+import SearchBar from "@/components/public/SearchBar";
 import HomeTopBand from "./HomeTopBand";
 
 /** Data Beranda gagal dimuat: pencarian tetap bisa dipakai, ada tombol coba lagi. */
@@ -18,7 +18,7 @@ export default function HomeErrorState({ message }: { message?: string }) {
     <div className="overflow-x-hidden">
       <h1 className="sr-only">Beranda NUSAWIS</h1>
       <HomeTopBand>
-        <HomeSearchBar />
+        <SearchBar />
       </HomeTopBand>
       <Container className="py-12 sm:py-16">
         <ErrorState

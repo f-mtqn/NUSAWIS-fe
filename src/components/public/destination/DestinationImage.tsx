@@ -16,6 +16,7 @@ export default function DestinationImage({
   sizes,
   className,
   imageClassName,
+  priority = false,
 }: {
   src?: string;
   alt: string;
@@ -23,6 +24,8 @@ export default function DestinationImage({
   sizes: string;
   className?: string;
   imageClassName?: string;
+  /** Prioritaskan gambar utama (LCP) di halaman detail. */
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const showFallback = !src || failed;
@@ -43,6 +46,7 @@ export default function DestinationImage({
           alt={alt}
           fill
           sizes={sizes}
+          priority={priority}
           onError={() => setFailed(true)}
           className={cn("object-cover", imageClassName)}
         />

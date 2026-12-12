@@ -6,7 +6,14 @@ import type { DestinationCardItem } from "@/types/public";
 import DestinationImage from "./DestinationImage";
 
 /** Kartu destinasi bergaya listing: seluruh kartu dapat diklik ke halaman detail. */
-export default function DestinationCard({ destination }: { destination: DestinationCardItem }) {
+export default function DestinationCard({
+  destination,
+  sizes = "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw",
+}: {
+  destination: DestinationCardItem;
+  /** Petunjuk lebar gambar untuk next/image (sesuaikan dengan grid pemakai) */
+  sizes?: string;
+}) {
   const { name, slug, category, district, rating, reviewCount, price, crowdLevel } = destination;
   const ratingText = formatRating(rating);
 
@@ -16,7 +23,7 @@ export default function DestinationCard({ destination }: { destination: Destinat
         src={destination.imageUrl}
         alt={destination.imageAlt}
         categoryId={category.id}
-        sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+        sizes={sizes}
         className="aspect-[16/10] rounded-xl"
         imageClassName="transition-transform duration-500 ease-out group-hover:scale-105"
       />

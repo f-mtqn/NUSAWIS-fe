@@ -12,6 +12,13 @@ const PATHS = {
   refresh: "M20 11a8 8 0 0 0-14.9-3.9L4 9M4 4v5h5M4 13a8 8 0 0 0 14.9 3.9L20 15M20 20v-5h-5",
   inbox: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01",
+  heart:
+    "M12 20.4s-7.6-4.5-7.6-10.1A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.6 3.2c0 5.6-7.6 10.1-7.6 10.1",
+  check: "M4 12.5l5 5L20 6.5",
+  phone:
+    "M6.5 3h3l1.5 4.5-2 1.5a12 12 0 0 0 5 5l1.5-2L20 13.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3 5.2 2 2 0 0 1 5 3z",
+  mail: "M3 6h18v12H3zM3 7l9 7 9-7",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
 } as const;
 
 export type PublicIconName = keyof typeof PATHS;

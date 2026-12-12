@@ -1,37 +1,51 @@
 "use client";
 
 import Form from "next/form";
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import PublicIcon from "@/components/public/PublicIcon";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 import { cn } from "@/utils/cn";
 
 /**
- * Pencarian pill bergaya "mengambang". Memakai <Form action="/jelajahi"> (GET),
- * jadi tetap berfungsi tanpa JavaScript: hasilnya /jelajahi?q=...
- * Kueri kosong/spasi saja tidak dikirim; fokus dikembalikan ke input.
+ * Pencarian pill bergaya "mengambang" (Beranda & Jelajahi). Memakai
+ * <Form action="/jelajahi"> (GET), jadi tetap berfungsi tanpa JavaScript.
+ * - Beranda: kueri kosong tidak dikirim (fokus kembali ke input).
+ * - Jelajahi: `allowEmpty` agar kueri bisa dihapus; `hiddenFields` membawa
+ *   filter aktif sehingga pencarian baru tidak menghapus filter (halaman → 1).
+ * Isi awal dari `defaultValue`; beri `key` dari induk agar ikut berubah saat URL berubah.
  */
-export default function HomeSearchBar({
+export default function SearchBar({
   placeholder = "Cari wisata, kuliner, penginapan...",
   defaultValue = "",
+  allowEmpty = false,
+  hiddenFields = [],
   className,
 }: {
   placeholder?: string;
   defaultValue?: string;
+  allowEmpty?: boolean;
+  /** Pasangan [nama, nilai] yang ikut dikirim (mis. ["kategori", "kuliner"]) */
+  hiddenFields?: [string, string][];
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
   const [value, setValue] = useState(defaultValue);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const trimmed = value.trim();
-    if (!trimmed) {
+    if (!trimmed && !allowEmpty) {
       event.preventDefault();
       inputRef.current?.focus();
       return;
     }
-    // Kirim versi yang sudah dirapikan
-    if (inputRef.current) inputRef.current.value = trimmed;
+    // Kirim versi yang sudah dirapikan; kueri kosong tidak ditulis ke URL
+    if (inputRef.current) {
+      inputRef.current.value = trimmed;
+      inputRef.current.disabled = !trimmed;
+      // Aktifkan lagi setelah data form dibaca (navigasi klien tidak me-reload halaman)
+      queueMicrotask(() => inputRef.current && (inputRef.current.disabled = false));
+    }
   }
 
   return (
@@ -48,13 +62,16 @@ export default function HomeSearchBar({
         className
       )}
     >
+      {hiddenFields.map(([name, fieldValue], i) => (
+        <input key={`${name}-${fieldValue}-${i}`} type="hidden" name={name} value={fieldValue} />
+      ))}
       <PublicIcon name="search" className="h-5 w-5 shrink-0 text-muted transition-colors group-focus-within:text-primary" />
-      <label htmlFor="home-search" className="sr-only">
+      <label htmlFor={inputId} className="sr-only">
         Kata kunci pencarian
       </label>
       <input
         ref={inputRef}
-        id="home-search"
+        id={inputId}
         name="q"
         type="search"
         enterKeyHint="search"
