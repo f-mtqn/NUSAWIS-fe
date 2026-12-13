@@ -14,6 +14,7 @@ import type {
   ExploreFilters,
   ExploreQuery,
   ExploreResult,
+  GeneralRecommendationsData,
   HomeData,
   Itinerary,
   ItineraryBuilderData,
@@ -22,6 +23,7 @@ import type {
   ItineraryListData,
   ItineraryListItem,
   ItinerarySaveInput,
+  PersonalRecommendationsData,
   PublicDestination,
   PublicDestinationDetail,
 } from "@/types/public";
@@ -41,6 +43,11 @@ import { MOCK_CROWD_SEED, MOCK_HERO, MOCK_HOME_CATEGORIES, MOCK_PROMO } from "@/
 import { getMockDestinationDetail } from "@/mocks/public/destination-detail";
 import { getMockItineraryStore, setMockItineraryStore } from "@/mocks/public/itineraries";
 import { getMockRelatedDestinations, getMockSimilarDestinations } from "@/mocks/public/relations";
+import {
+  getMockGeneralRecommendations,
+  getMockPersonalRecommendations,
+  MOCK_PERSONALIZATION_PROFILE,
+} from "@/mocks/public/recommendations";
 import { getMockDestinationReviews, summarizeReviews } from "@/mocks/public/reviews";
 import {
   MOCK_FEATURED_SLUGS,
@@ -70,6 +77,8 @@ export const PUBLIC_ENDPOINTS = {
   itinerary: (id: string) => `/public/itineraries/${encodeURIComponent(id)}`,
   itinerarySlugs: "/public/itineraries/slugs",
   itineraryDestinations: "/public/itineraries/destinations",
+  recommendations: "/public/recommendations",
+  recommendationsPersonal: "/public/recommendations/personal",
 } as const;
 
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false" || !process.env.NEXT_PUBLIC_API_URL;
@@ -476,4 +485,43 @@ export async function deletePublicItinerary(idOrSlug: string): Promise<void> {
   const existing = findMockItinerary(idOrSlug);
   if (!existing) throw new Error("NOT_FOUND: Itinerary tidak ditemukan.");
   setMockItineraryStore(store.filter((item) => item.id !== existing.id));
+}
+
+/* ---------- Rekomendasi ---------- */
+
+/** 12 pilihan umum untuk tamu + jumlah katalog untuk CTA Jelajahi. */
+export async function getGeneralRecommendations(
+  simulate?: MockSimulation
+): Promise<GeneralRecommendationsData> {
+  if (!USE_MOCK) return apiFetch<GeneralRecommendationsData>(PUBLIC_ENDPOINTS.recommendations);
+
+  await wait(simulate === "slow" ? 2500 : 300);
+  if (simulate === "error") throw new Error("Gagal memuat rekomendasi (simulasi).");
+
+  return {
+    items: simulate === "empty" ? [] : getMockGeneralRecommendations(),
+    catalogSize: getMockPublicDestinations().length,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+/** 10 rekomendasi personal + profil favorit/rating pengunjung contoh. */
+export async function getPersonalRecommendations(
+  simulate?: MockSimulation
+): Promise<PersonalRecommendationsData> {
+  if (!USE_MOCK) return apiFetch<PersonalRecommendationsData>(PUBLIC_ENDPOINTS.recommendationsPersonal);
+
+  await wait(simulate === "slow" ? 2500 : 300);
+  if (simulate === "error") throw new Error("Gagal memuat rekomendasi personal (simulasi).");
+
+  const data = getMockPersonalRecommendations();
+  return {
+    profile:
+      simulate === "empty"
+        ? { ...MOCK_PERSONALIZATION_PROFILE, favoriteSlugs: [], ratings: [] }
+        : data.profile,
+    items: simulate === "empty" ? [] : data.items,
+    categories: simulate === "empty" ? [] : data.categories,
+    generatedAt: new Date().toISOString(),
+  };
 }

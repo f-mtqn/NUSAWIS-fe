@@ -10,8 +10,8 @@ import { cn } from "@/utils/cn";
 import Container from "./Container";
 import Logo from "./Logo";
 
-/** Menu pengguna demo untuk halaman itinerary (mock sesi Rani). */
-function ItineraryUserMenu() {
+/** Menu pengguna demo untuk halaman sesi masuk (mock sesi Rani). */
+function DemoUserMenu() {
   return (
     <Dropdown
       label={`Menu pengguna ${AUTH_DEMO_NAME}`}
@@ -52,17 +52,22 @@ export default function Navbar() {
   const open = openOnPath === pathname;
 
   const isItineraryRoute = pathname === "/itinerary" || pathname.startsWith("/itinerary/");
-  const links = isItineraryRoute ? AUTH_NAV_LINKS : NAV_LINKS;
+  const isPersonalRecommendationsRoute =
+    pathname === "/rekomendasi/personal" || pathname.startsWith("/rekomendasi/personal/");
+  const isAuthRoute = isItineraryRoute || isPersonalRecommendationsRoute;
+  const links = isAuthRoute ? AUTH_NAV_LINKS : NAV_LINKS;
   // Navigasi sesi punya lebih banyak item; di tablet pakai menu hamburger.
-  const desktopNavClass = isItineraryRoute
+  const desktopNavClass = isAuthRoute
     ? "hidden items-center gap-3 lg:flex lg:gap-5"
     : "hidden items-center gap-3 md:flex lg:gap-5";
-  const collapsibleClass = isItineraryRoute ? "lg:hidden" : "md:hidden";
+  const collapsibleClass = isAuthRoute ? "lg:hidden" : "md:hidden";
 
   const isActive = (href: string) =>
     pathname === href ||
     (href === "/jelajahi" && pathname.startsWith("/destinasi/")) ||
-    (href === "/itinerary" && pathname.startsWith("/itinerary/"));
+    (href === "/itinerary" && pathname.startsWith("/itinerary/")) ||
+    (href === "/rekomendasi" && pathname === "/rekomendasi") ||
+    (href === "/rekomendasi/personal" && pathname.startsWith("/rekomendasi/personal"));
 
   const linkClass = (href: string) =>
     `flex min-h-11 items-center rounded-lg px-3 text-[15px] transition-colors hover:bg-slate-50 hover:text-primary md:min-h-9 md:px-2 md:hover:bg-transparent ${
@@ -99,7 +104,7 @@ export default function Navbar() {
               ))}
             </ul>
 
-            {isItineraryRoute && <ItineraryUserMenu />}
+            {isAuthRoute && <DemoUserMenu />}
           </div>
         </nav>
 
@@ -147,7 +152,7 @@ export default function Navbar() {
             </li>
           ))}
 
-          {isItineraryRoute && (
+          {isAuthRoute && (
             <li className="mt-2 border-t border-slate-100 pt-2">
               <div className="flex min-h-11 items-center gap-2.5 px-3 text-sm">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong">

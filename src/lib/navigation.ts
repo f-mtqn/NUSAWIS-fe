@@ -12,7 +12,7 @@ export const NAV_LINKS: NavLink[] = [
 export const AUTH_NAV_LINKS: NavLink[] = [
   { label: "Beranda", href: "/" },
   { label: "Jelajahi", href: "/jelajahi" },
-  { label: "Rekomendasi", href: "/rekomendasi" },
+  { label: "Rekomendasi", href: "/rekomendasi/personal" },
   { label: "Favorit", href: "/favorit", soon: true },
   { label: "Itinerary", href: "/itinerary" },
   { label: "Usaha Saya", href: "/usaha-saya", soon: true },

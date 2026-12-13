@@ -379,3 +379,56 @@ export interface ItineraryMutationFailure {
 }
 
 export type ItineraryMutationResult = ItineraryMutationSuccess | ItineraryMutationFailure;
+
+/* ---------- Rekomendasi ---------- */
+
+export interface GeneralRecommendationsData {
+  items: DestinationCardItem[];
+  /** Jumlah seluruh destinasi publik untuk CTA "Jelajahi semua N hasil". */
+  catalogSize: number;
+  generatedAt: string;
+}
+
+export type GeneralRecommendationFilter = "all" | "alam" | "kuliner";
+
+export interface PersonalizationProfile {
+  viewer: PublicViewer;
+  /** Slug favorit yang dimiliki pengunjung contoh. */
+  favoriteSlugs: string[];
+  /** Rating yang pernah diberikan pengunjung contoh. */
+  ratings: { destinationSlug: string; rating: ReviewRating }[];
+}
+
+export type RecommendationReasonKind = "favorite" | "rating" | "diversity" | "quality";
+
+export interface RecommendationReason {
+  kind: RecommendationReasonKind;
+  title: string;
+  description: string;
+}
+
+export interface PersonalRecommendation {
+  /** 1–10, urutan personal (bukan skor kualitas). */
+  rank: number;
+  destination: DestinationCardItem;
+  /** 0–100. */
+  qualityScore: number;
+  /** Slot kategori saat ini, mis. objek wisata ke-1 dari maksimal 3. */
+  categorySlot: number;
+  categoryQuota: number;
+  reasons: RecommendationReason[];
+}
+
+export interface RecommendationCategorySummary {
+  category: PublicCategory;
+  count: number;
+  /** Selalu 3 pada desain ini. */
+  quota: number;
+}
+
+export interface PersonalRecommendationsData {
+  profile: PersonalizationProfile;
+  items: PersonalRecommendation[];
+  categories: RecommendationCategorySummary[];
+  generatedAt: string;
+}

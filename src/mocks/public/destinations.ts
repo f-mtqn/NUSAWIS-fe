@@ -10,7 +10,7 @@
  *   dengan Kelola Destinasi. Destinasi lain hanya ada di data publik sehingga
  *   jumlah di admin tidak berubah.
  *
- * 63 destinasi = 9 destinasi desain + 54 bangkitan deterministik (seed tetap),
+ * 66 destinasi = 12 destinasi desain + 54 bangkitan deterministik (seed tetap),
  * dengan sebaran kategori 24/15/9/5/3/4 (setengah dari sebaran admin).
  */
 import type {
@@ -234,7 +234,7 @@ const EXTRA_SEED: Seed[] = [
     categoryId: "akomodasi",
     districtId: "aruna",
     rating: 4.3,
-    reviewCount: 7,
+    reviewCount: 17,
     price: { min: 150_000, max: 240_000 },
     crowdLevel: "RAMAI",
     photo: PHOTO_POOL.akomodasi[3],
@@ -247,7 +247,7 @@ const EXTRA_SEED: Seed[] = [
     name: "Kebun Wana Asri",
     categoryId: "objek-wisata",
     districtId: "lestari",
-    rating: 4.7,
+    rating: 4.4,
     reviewCount: 15,
     price: { min: 12_000, max: 20_000 },
     crowdLevel: "SEPI",
@@ -260,14 +260,56 @@ const EXTRA_SEED: Seed[] = [
     slug: "lokakarya-anyaman",
     name: "Lokakarya Anyaman",
     categoryId: "kegiatan-layanan",
-    districtId: "aruna",
-    rating: 4.8,
-    reviewCount: 11,
-    price: { min: 40_000, max: 40_000 },
-    crowdLevel: "SEDANG",
+    districtId: "seroja",
+    rating: 4.6,
+    reviewCount: 20,
+    price: { min: 40_000, max: 75_000 },
+    crowdLevel: "RAMAI",
     photo: PHOTO_POOL["jasa-pemandu"][2],
     facilityIds: ["parkir", "toilet", "musala"],
     keywords: ["lokakarya", "anyaman", "kerajinan", "kelas", "budaya"],
+  },
+  {
+    id: "pub-angkutan-jelajah-abc",
+    slug: "angkutan-jelajah-abc",
+    name: "Angkutan Jelajah ABC",
+    categoryId: "transportasi",
+    districtId: "aruna",
+    rating: 4.2,
+    reviewCount: 10,
+    price: { min: 50_000, max: 150_000 },
+    crowdLevel: "SEPI",
+    photo: PHOTO_POOL.transportasi[0],
+    facilityIds: [],
+    keywords: ["angkutan", "transportasi", "shuttle", "antar jemput"],
+  },
+  {
+    id: "pub-pemandu-sahabat-alam",
+    slug: "pemandu-sahabat-alam",
+    name: "Pemandu Sahabat Alam",
+    categoryId: "jasa-pemandu",
+    districtId: "lestari",
+    rating: 4.8,
+    reviewCount: 14,
+    price: { min: 100_000, max: 250_000 },
+    crowdLevel: "SEDANG",
+    photo: PHOTO_POOL["jasa-pemandu"][0],
+    facilityIds: [],
+    keywords: ["pemandu", "guide", "tur", "alam", "lestari"],
+  },
+  {
+    id: "pub-dapur-seroja",
+    slug: "dapur-seroja",
+    name: "Dapur Seroja",
+    categoryId: "kuliner",
+    districtId: "seroja",
+    rating: 4.5,
+    reviewCount: 21,
+    price: { min: 25_000, max: 50_000 },
+    crowdLevel: "SEDANG",
+    photo: PHOTO_POOL.kuliner[3],
+    facilityIds: ["parkir", "toilet", "musala"],
+    keywords: ["dapur", "masakan rumahan", "kuliner", "seroja", "makan"],
   },
 ];
 
@@ -438,7 +480,7 @@ function toDestination(seed: Seed): PublicDestination {
 const globalStore = globalThis as typeof globalThis & { __nusawisMockPublicDestinations?: PublicDestination[] };
 
 /**
- * 63 destinasi publik. Urutan bawaan: 6 destinasi desain Beranda lebih dulu,
+ * 66 destinasi publik. Urutan bawaan: 6 destinasi desain Beranda lebih dulu,
  * lalu rating tertinggi (sesuai "Rekomendasi Populer" & halaman 1 Jelajahi).
  */
 export function getMockPublicDestinations(): PublicDestination[] {

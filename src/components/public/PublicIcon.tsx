@@ -29,6 +29,7 @@ const PATHS = {
   chevronDown: "M6 9l6 6 6-6",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2",
   wallet: "M4 7h16v12H4zM4 7l2-3h12l2 3M16 13h2",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5M12 8h.01",
 } as const;
 
 export type PublicIconName = keyof typeof PATHS;

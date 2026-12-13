@@ -7,6 +7,7 @@ export const PUBLIC_ROUTES = {
   home: "/",
   explore: EXPLORE_PATH,
   recommendations: "/rekomendasi",
+  personalRecommendations: "/rekomendasi/personal",
   login: "/login",
   register: "/register",
 } as const;
