@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import NoticeToast from "@/components/public/NoticeToast";
 import PublicIcon, { StarIcon } from "@/components/public/PublicIcon";
 import { outlinePillClasses } from "@/components/public/styles";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -11,7 +12,6 @@ import { formatRating } from "@/lib/public-routes";
 import type { DestinationRatingInput } from "@/types/public";
 import { formatNumber } from "@/utils/format";
 import AllReviewsDialog from "./AllReviewsDialog";
-import DestinationToast from "./DestinationToast";
 import RatingDialog from "./RatingDialog";
 import ReviewCard from "./ReviewCard";
 import { useDestinationReviews } from "./ReviewsProvider";
@@ -151,7 +151,7 @@ export default function ReviewsSection({
         />
       )}
 
-      <DestinationToast message={toast} onDismiss={() => setToast(null)} />
+      <NoticeToast message={toast} onDismiss={() => setToast(null)} />
     </section>
   );
 }

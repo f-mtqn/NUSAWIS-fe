@@ -19,6 +19,16 @@ const PATHS = {
     "M6.5 3h3l1.5 4.5-2 1.5a12 12 0 0 0 5 5l1.5-2L20 13.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3 5.2 2 2 0 0 1 5 3z",
   mail: "M3 6h18v12H3zM3 7l9 7 9-7",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  calendar: "M4 6h16v14H4zM8 3v4M16 3v4M4 10h16M8 14h3M8 17h6",
+  pencil: "M4 20l4.5-1 10-10a2.12 2.12 0 0 0-3-3l-10 10zM13.5 6.5l3 3",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
+  plus: "M12 5v14M5 12h14",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  arrowUp: "M12 19V5M6 11l6-6 6 6",
+  arrowDown: "M12 5v14M6 13l6 6 6-6",
+  chevronDown: "M6 9l6 6 6-6",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2",
+  wallet: "M4 7h16v12H4zM4 7l2-3h12l2 3M16 13h2",
 } as const;
 
 export type PublicIconName = keyof typeof PATHS;

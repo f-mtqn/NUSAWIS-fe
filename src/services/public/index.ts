@@ -15,6 +15,13 @@ import type {
   ExploreQuery,
   ExploreResult,
   HomeData,
+  Itinerary,
+  ItineraryBuilderData,
+  ItineraryCreateInput,
+  ItineraryDestinationOption,
+  ItineraryListData,
+  ItineraryListItem,
+  ItinerarySaveInput,
   PublicDestination,
   PublicDestinationDetail,
 } from "@/types/public";
@@ -24,8 +31,15 @@ import {
   buildExploreSearch,
   matchesExploreFilters,
 } from "@/lib/public-explore";
+import {
+  toDestinationOption,
+  buildItineraryDays,
+  sortItineraries,
+  withItinerarySummary,
+} from "@/lib/public-itinerary";
 import { MOCK_CROWD_SEED, MOCK_HERO, MOCK_HOME_CATEGORIES, MOCK_PROMO } from "@/mocks/public/home";
 import { getMockDestinationDetail } from "@/mocks/public/destination-detail";
+import { getMockItineraryStore, setMockItineraryStore } from "@/mocks/public/itineraries";
 import { getMockRelatedDestinations, getMockSimilarDestinations } from "@/mocks/public/relations";
 import { getMockDestinationReviews, summarizeReviews } from "@/mocks/public/reviews";
 import {
@@ -52,6 +66,10 @@ export const PUBLIC_ENDPOINTS = {
     return `/public/destinations${qs}${qs ? "&" : "?"}per_page=${query.pageSize}`;
   },
   exploreOptions: "/public/destinations/filters",
+  itineraries: "/public/itineraries",
+  itinerary: (id: string) => `/public/itineraries/${encodeURIComponent(id)}`,
+  itinerarySlugs: "/public/itineraries/slugs",
+  itineraryDestinations: "/public/itineraries/destinations",
 } as const;
 
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false" || !process.env.NEXT_PUBLIC_API_URL;
@@ -62,6 +80,16 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function apiFetch<T>(endpoint: string): Promise<T> {
   const { fetcher } = await import("@/services/api");
   return fetcher<T>(endpoint, { cache: "no-store" });
+}
+
+/** Mutasi (POST/PATCH/DELETE) dengan body JSON opsional. */
+async function apiSend<T>(endpoint: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
+  const { fetcher } = await import("@/services/api");
+  return fetcher<T>(endpoint, {
+    method,
+    cache: "no-store",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 }
 
 const findMockPublicDestination = (slug: string) =>
@@ -272,4 +300,180 @@ export async function getPublicSimilarDestinations(
   const destination = findMockPublicDestination(slug);
   if (!destination) return [];
   return getMockSimilarDestinations(destination, getMockPublicDestinations()).map(toCard);
+}
+
+/* ---------- Itinerary ---------- */
+
+const findMockItinerary = (idOrSlug: string) =>
+  getMockItineraryStore().find((itinerary) => itinerary.id === idOrSlug || itinerary.slug === idOrSlug) ?? null;
+
+/** "08.00" / "08:00" → "08:00"; nilai tak dikenal memakai fallback. */
+function toTimeValue(value: string, fallback: string) {
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return value;
+  if (/^([01]\d|2[0-3])\.([0-5]\d)$/.test(value)) return value.replace(".", ":");
+  return fallback;
+}
+
+/** Opsi picker dibangun dari detail destinasi yang sudah ada. */
+function buildMockDestinationOptions(now: number): ItineraryDestinationOption[] {
+  return getMockPublicDestinations().map((destination) => {
+    const detail = getMockDestinationDetail(destination, now);
+    const crowdUpdatedAt = detail.crowd?.updatedAt;
+    return toDestinationOption(
+      destination,
+      {
+        open: toTimeValue(detail.visit.open, "08:00"),
+        close: toTimeValue(detail.visit.close, "23:59"),
+      },
+      detail.visit.price.min,
+      detail.visit.priceUnit,
+      crowdUpdatedAt
+    ) as ItineraryDestinationOption;
+  });
+}
+
+const slugifyTitle = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "itinerary";
+
+function nextItineraryId(items: Itinerary[]) {
+  const highest = items.reduce((max, item) => {
+    const match = /^itn-(\d+)$/.exec(item.id);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  return `itn-${highest + 1}`;
+}
+
+function uniqueItinerarySlug(title: string, items: Itinerary[]) {
+  const base = slugifyTitle(title);
+  const used = new Set(items.map((item) => item.slug));
+  if (!used.has(base)) return base;
+  let suffix = 2;
+  while (used.has(`${base}-${suffix}`)) suffix++;
+  return `${base}-${suffix}`;
+}
+
+/** Daftar itinerary pengunjung. */
+export async function getPublicItineraries(simulate?: MockSimulation): Promise<ItineraryListData> {
+  if (!USE_MOCK) return apiFetch<ItineraryListData>(PUBLIC_ENDPOINTS.itineraries);
+
+  await wait(simulate === "slow" ? 2500 : 300);
+  if (simulate === "error") throw new Error("Gagal memuat itinerary (simulasi).");
+
+  const items = simulate === "empty" ? [] : sortItineraries(getMockItineraryStore().map(withItinerarySummary));
+  return { items, generatedAt: new Date().toISOString() };
+}
+
+/** Detail itinerary + pilihan destinasi untuk Builder. */
+export async function getPublicItinerary(
+  idOrSlug: string,
+  simulate?: MockSimulation
+): Promise<ItineraryBuilderData | null> {
+  if (!USE_MOCK) return apiFetch<ItineraryBuilderData | null>(PUBLIC_ENDPOINTS.itinerary(idOrSlug));
+
+  await wait(simulate === "slow" ? 2500 : 300);
+  if (simulate === "error") throw new Error("Gagal memuat itinerary (simulasi).");
+
+  const found = findMockItinerary(idOrSlug);
+  if (!found) return null;
+
+  const now = Date.now();
+  // Peringatan keramaian memakai acuan waktu request agar "10 menit lalu" konsisten.
+  const itinerary =
+    simulate === "empty"
+      ? { ...found, days: found.days.map((day) => ({ ...day, stops: [] })) }
+      : {
+          ...found,
+          days: found.days.map((day) => ({
+            ...day,
+            stops: day.stops.map((stop) =>
+              stop.crowdLevel === "RAMAI"
+                ? { ...stop, crowdUpdatedAt: new Date(now - 10 * 60_000).toISOString() }
+                : stop
+            ),
+          })),
+        };
+
+  return {
+    itinerary: withItinerarySummary(itinerary),
+    destinations: simulate === "empty" ? [] : buildMockDestinationOptions(now),
+    generatedAt: new Date(now).toISOString(),
+  };
+}
+
+/** Slug itinerary awal untuk generateStaticParams. */
+export async function getPublicItinerarySlugs(): Promise<string[]> {
+  if (!USE_MOCK) return apiFetch<string[]>(PUBLIC_ENDPOINTS.itinerarySlugs);
+  return getMockItineraryStore().map((itinerary) => itinerary.slug);
+}
+
+export async function createPublicItinerary(input: ItineraryCreateInput): Promise<ItineraryListItem> {
+  if (!USE_MOCK) return apiSend<ItineraryListItem>(PUBLIC_ENDPOINTS.itineraries, "POST", input);
+
+  await wait(300);
+  const store = getMockItineraryStore();
+  const itinerary: Itinerary = {
+    id: nextItineraryId(store),
+    slug: uniqueItinerarySlug(input.title, store),
+    title: input.title,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    participants: input.participants,
+    budget: input.budget,
+    days: buildItineraryDays(input.startDate, input.endDate),
+    updatedAt: new Date().toISOString(),
+  };
+  setMockItineraryStore([...store, itinerary]);
+  return withItinerarySummary(itinerary);
+}
+
+export async function updatePublicItinerary(
+  idOrSlug: string,
+  input: ItinerarySaveInput
+): Promise<ItineraryListItem> {
+  if (!USE_MOCK) return apiSend<ItineraryListItem>(PUBLIC_ENDPOINTS.itinerary(idOrSlug), "PATCH", input);
+
+  await wait(300);
+  const store = getMockItineraryStore();
+  const existing = findMockItinerary(idOrSlug);
+  if (!existing) throw new Error("NOT_FOUND: Itinerary tidak ditemukan.");
+
+  const updated: Itinerary = {
+    ...existing,
+    ...input,
+    days: buildItineraryDays(input.startDate, input.endDate, input.days),
+    updatedAt: new Date().toISOString(),
+  };
+  setMockItineraryStore(store.map((item) => (item.id === existing.id ? updated : item)));
+  return withItinerarySummary(updated);
+}
+
+export async function renamePublicItinerary(idOrSlug: string, title: string): Promise<ItineraryListItem> {
+  if (!USE_MOCK) return apiSend<ItineraryListItem>(PUBLIC_ENDPOINTS.itinerary(idOrSlug), "PATCH", { title });
+
+  await wait(300);
+  const store = getMockItineraryStore();
+  const existing = findMockItinerary(idOrSlug);
+  if (!existing) throw new Error("NOT_FOUND: Itinerary tidak ditemukan.");
+
+  const updated: Itinerary = { ...existing, title, updatedAt: new Date().toISOString() };
+  setMockItineraryStore(store.map((item) => (item.id === existing.id ? updated : item)));
+  return withItinerarySummary(updated);
+}
+
+export async function deletePublicItinerary(idOrSlug: string): Promise<void> {
+  if (!USE_MOCK) {
+    await apiSend<void>(PUBLIC_ENDPOINTS.itinerary(idOrSlug), "DELETE");
+    return;
+  }
+
+  await wait(300);
+  const store = getMockItineraryStore();
+  const existing = findMockItinerary(idOrSlug);
+  if (!existing) throw new Error("NOT_FOUND: Itinerary tidak ditemukan.");
+  setMockItineraryStore(store.filter((item) => item.id !== existing.id));
 }

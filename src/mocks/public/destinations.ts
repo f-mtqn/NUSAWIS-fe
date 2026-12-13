@@ -10,7 +10,7 @@
  *   dengan Kelola Destinasi. Destinasi lain hanya ada di data publik sehingga
  *   jumlah di admin tidak berubah.
  *
- * 62 destinasi = 8 destinasi desain + 54 bangkitan deterministik (seed tetap),
+ * 63 destinasi = 9 destinasi desain + 54 bangkitan deterministik (seed tetap),
  * dengan sebaran kategori 24/15/9/5/3/4 (setengah dari sebaran admin).
  */
 import type {
@@ -255,6 +255,20 @@ const EXTRA_SEED: Seed[] = [
     facilityIds: ["parkir", "toilet", "tempat-sampah"],
     keywords: ["kebun", "taman", "alam", "asri"],
   },
+  {
+    id: "pub-lokakarya-anyaman",
+    slug: "lokakarya-anyaman",
+    name: "Lokakarya Anyaman",
+    categoryId: "kegiatan-layanan",
+    districtId: "aruna",
+    rating: 4.8,
+    reviewCount: 11,
+    price: { min: 40_000, max: 40_000 },
+    crowdLevel: "SEDANG",
+    photo: PHOTO_POOL["jasa-pemandu"][2],
+    facilityIds: ["parkir", "toilet", "musala"],
+    keywords: ["lokakarya", "anyaman", "kerajinan", "kelas", "budaya"],
+  },
 ];
 
 /** Slug 6 destinasi desain, berurutan seperti di Beranda & halaman 1 Jelajahi. */
@@ -424,7 +438,7 @@ function toDestination(seed: Seed): PublicDestination {
 const globalStore = globalThis as typeof globalThis & { __nusawisMockPublicDestinations?: PublicDestination[] };
 
 /**
- * 62 destinasi publik. Urutan bawaan: 6 destinasi desain Beranda lebih dulu,
+ * 63 destinasi publik. Urutan bawaan: 6 destinasi desain Beranda lebih dulu,
  * lalu rating tertinggi (sesuai "Rekomendasi Populer" & halaman 1 Jelajahi).
  */
 export function getMockPublicDestinations(): PublicDestination[] {

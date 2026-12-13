@@ -246,3 +246,136 @@ export interface PublicDestinationDetail extends PublicDestination {
   location: DestinationLocation;
   reviewSummary: ReviewSummary;
 }
+
+/* ---------- Itinerary ---------- */
+
+export type ItineraryStatus = "OK" | "OVER";
+
+/** Satu pemberhentian dalam satu hari itinerary. */
+export interface ItineraryStop {
+  id: string;
+  destinationId: string;
+  destinationSlug: string;
+  destinationName: string;
+  category: PublicCategory;
+  district: PublicDistrict;
+  /** Jam buka destinasi (format "HH:MM"), untuk informasi saja. */
+  openingHours: { open: string; close: string };
+  /** Jam kunjungan itinerary (format "HH:MM"). */
+  startTime: string;
+  endTime: string;
+  /** Estimasi biaya per orang (Rupiah). */
+  costPerPerson: number;
+  crowdLevel: CrowdLevel;
+  /** ISO 8601; acuan peringatan keramaian. */
+  crowdUpdatedAt?: string;
+}
+
+export interface ItineraryDay {
+  /** "YYYY-MM-DD" */
+  date: string;
+  stops: ItineraryStop[];
+}
+
+export interface Itinerary {
+  id: string;
+  slug: string;
+  title: string;
+  /** "YYYY-MM-DD" */
+  startDate: string;
+  /** "YYYY-MM-DD" */
+  endDate: string;
+  participants: number;
+  /** Batas budget total (Rupiah). */
+  budget: number;
+  days: ItineraryDay[];
+  /** ISO 8601 */
+  updatedAt: string;
+}
+
+export interface ItineraryDayCost {
+  date: string;
+  dayNumber: number;
+  stopCount: number;
+  /** Total estimasi per orang untuk hari ini. */
+  perPerson: number;
+  /** perPerson × participants. */
+  total: number;
+}
+
+export interface ItinerarySummary {
+  dayCount: number;
+  stopCount: number;
+  /** Jumlah seluruh estimasi per orang. */
+  perPersonTotal: number;
+  /** perPersonTotal × participants. */
+  total: number;
+  /** Batas budget total (Rupiah). */
+  budget: number;
+  status: ItineraryStatus;
+  /** Persentase budget terpakai (dibulatkan). */
+  percentUsed: number;
+  /** Positif = sisa budget; negatif = melebihi budget. */
+  difference: number;
+  /** true bila belum ada destinasi sama sekali. */
+  isDraft: boolean;
+  days: ItineraryDayCost[];
+}
+
+export interface ItineraryListItem extends Itinerary {
+  summary: ItinerarySummary;
+}
+
+/** Pilihan destinasi untuk picker di Builder. */
+export interface ItineraryDestinationOption {
+  id: string;
+  slug: string;
+  name: string;
+  category: PublicCategory;
+  district: PublicDistrict;
+  openingHours: { open: string; close: string };
+  estimatedCostPerPerson: number;
+  priceUnit: string;
+  crowdLevel: CrowdLevel;
+  crowdUpdatedAt?: string;
+  imageUrl?: string;
+  imageAlt: string;
+}
+
+export interface ItineraryCreateInput {
+  title: string;
+  startDate: string;
+  endDate: string;
+  participants: number;
+  budget: number;
+}
+
+export interface ItinerarySaveInput extends ItineraryCreateInput {
+  days: ItineraryDay[];
+}
+
+export interface ItineraryListData {
+  items: ItineraryListItem[];
+  /** Waktu data dibuat (ISO); acuan teks relatif. */
+  generatedAt: string;
+}
+
+export interface ItineraryBuilderData {
+  itinerary: ItineraryListItem;
+  destinations: ItineraryDestinationOption[];
+  generatedAt: string;
+}
+
+export interface ItineraryMutationSuccess {
+  ok: true;
+  message: string;
+  itinerary?: ItineraryListItem;
+}
+
+export interface ItineraryMutationFailure {
+  ok: false;
+  message: string;
+  fieldErrors?: Record<string, string>;
+}
+
+export type ItineraryMutationResult = ItineraryMutationSuccess | ItineraryMutationFailure;

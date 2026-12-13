@@ -271,8 +271,30 @@ function buildPhotos(destination: PublicDestination): DestinationPhoto[] {
 
 /* ---------- Override destinasi desain ---------- */
 
+/** Jam buka yang ditulis tangan untuk destinasi pada desain itinerary. */
+const HOURS_OVERRIDES: Record<string, { open: string; close: string }> = {
+  "warung-rasa-desa": { open: "10.00", close: "20.00" },
+  "lokakarya-anyaman": { open: "09.00", close: "16.00" },
+};
+
 /** Override yang bergantung pada waktu (keramaian) dibangun saat dipanggil. */
 function featuredOverrides(slug: string, now: number): Partial<PublicDestinationDetail> {
+  if (slug === "lokakarya-anyaman") {
+    return {
+      description:
+        "Lokakarya anyaman bersama perajin lokal di Kecamatan Aruna. Peserta belajar teknik dasar menganyam, mengenal bahan alami, dan membawa pulang karya sendiri.",
+      characteristics: {
+        title: "Karakteristik Kegiatan & Layanan",
+        items: [
+          { label: "Jenis kegiatan", value: "kelas/lokakarya" },
+          { label: "Durasi", value: "120 menit" },
+          { label: "Minimal peserta", value: "4 orang" },
+        ],
+        note: "Peralatan dan bahan disediakan pengelola. Hubungi pengelola untuk kebutuhan kelompok.",
+      },
+    };
+  }
+
   if (slug !== "taman-lembah-aruna") return {};
 
   return {
@@ -326,7 +348,7 @@ function featuredOverrides(slug: string, now: number): Partial<PublicDestination
 export function getMockDestinationDetail(destination: PublicDestination, now = Date.now()): PublicDestinationDetail {
   const seed = hash(destination.id);
 
-  return {
+  const detail: PublicDestinationDetail = {
     ...destination,
     description: DESCRIPTION[destination.category.id](destination),
     photos: buildPhotos(destination),
@@ -338,4 +360,7 @@ export function getMockDestinationDetail(destination: PublicDestination, now = D
     reviewSummary: { average: destination.rating, count: destination.reviewCount },
     ...featuredOverrides(destination.slug, now),
   };
+
+  const hours = HOURS_OVERRIDES[destination.slug];
+  return hours ? { ...detail, visit: { ...detail.visit, ...hours } } : detail;
 }

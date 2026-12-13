@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import PublicIcon from "@/components/public/PublicIcon";
 
-/** Notifikasi ringkas yang muncul setelah rating/favorit berubah. */
-export default function DestinationToast({
+/** Notifikasi ringkas yang muncul setelah aksi berhasil. */
+export default function NoticeToast({
   message,
   onDismiss,
 }: {
