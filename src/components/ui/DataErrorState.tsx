@@ -7,12 +7,14 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 
-/** Kegagalan memuat data pengelola; header/skeleton halaman tetap terkendali. */
-export default function PengelolaErrorState({
+/** Kegagalan memuat data pada area kerja; header/shell halaman tetap terkendali. */
+export default function DataErrorState({
+  title = "Data gagal dimuat",
   message,
   resetHref,
   resetLabel = "Kembali ke Ringkasan",
 }: {
+  title?: string;
   message?: string;
   resetHref: string;
   resetLabel?: string;
@@ -23,7 +25,7 @@ export default function PengelolaErrorState({
     <ErrorState
       className="rounded-2xl"
       icon={<AdminIcon name="alert" className="h-8 w-8" />}
-      title="Data gagal dimuat"
+      title={title}
       description={message ?? "Periksa koneksi Anda lalu coba lagi."}
       action={
         <div className="flex flex-wrap justify-center gap-2">

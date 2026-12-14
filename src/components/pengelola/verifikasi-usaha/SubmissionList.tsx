@@ -4,7 +4,7 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
-import BusinessStatusBadge from "@/components/pengelola/shared/BusinessStatusBadge";
+import BusinessStatusBadge from "@/components/shared/BusinessStatusBadge";
 import type { BusinessSubmissionRow } from "@/types/pengelola";
 import { formatDateLong } from "@/utils/format";
 

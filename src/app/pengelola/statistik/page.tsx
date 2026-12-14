@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import DestinationContextCard from "@/components/pengelola/shared/DestinationContextCard";
 import NoDestinationState from "@/components/pengelola/shared/NoDestinationState";
-import PengelolaErrorState from "@/components/pengelola/shared/PengelolaErrorState";
+import DataErrorState from "@/components/ui/DataErrorState";
 import { StatisticsSkeleton } from "@/components/pengelola/shared/PengelolaSkeleton";
 import PengelolaPageHeader from "@/components/pengelola/shell/PengelolaPageHeader";
 import StatisticsView from "@/components/pengelola/statistik/StatisticsView";
@@ -49,7 +49,7 @@ async function StatisticsContent({
     context = await getPengelolaContext(requestedId);
   } catch (error) {
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
-    return <PengelolaErrorState message={message} resetHref={PENGELOLA_ROUTES.statistics} />;
+    return <DataErrorState message={message} resetHref={PENGELOLA_ROUTES.statistics} />;
   }
 
   if (!context.destination) {
@@ -87,7 +87,7 @@ async function StatisticsContent({
         {header}
         {contextCard}
         <div className="mt-5">
-          <PengelolaErrorState
+          <DataErrorState
             message={errorMessage}
             resetHref={pengelolaHref(PENGELOLA_ROUTES.statistics, { destinationId: destination.id })}
             resetLabel="Kembali ke 7 hari terakhir"

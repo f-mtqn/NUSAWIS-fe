@@ -1,4 +1,5 @@
-import type { AdminIconName } from "@/components/admin/shell/AdminIcon";
+import type { WorkspaceNavItem } from "./workspace-navigation";
+import { findActiveWorkspaceNavHref } from "./workspace-navigation";
 
 /** Rute area Pengelola Wisata — satu tempat agar tautan sidebar & kartu konsisten. */
 export const PENGELOLA_HOME = "/pengelola";
@@ -14,11 +15,8 @@ export const PENGELOLA_ROUTES = {
   logout: "/login",
 } as const;
 
-export interface PengelolaNavItem {
-  label: string;
-  href: string;
-  icon: AdminIconName;
-}
+/** Item navigasi area pengelola (bentuk sama dengan area kerja lain). */
+export type PengelolaNavItem = WorkspaceNavItem;
 
 /** Menu utama sidebar pengelola. */
 export const PENGELOLA_NAV: PengelolaNavItem[] = [
@@ -38,8 +36,5 @@ export const PENGELOLA_SECONDARY_NAV: PengelolaNavItem[] = [
 
 /** Item aktif = kecocokan terpanjang (root /pengelola tidak ikut aktif di subhalaman). */
 export function findActivePengelolaNavHref(pathname: string, items: PengelolaNavItem[] = PENGELOLA_NAV) {
-  const matches = items.filter(
-    (item) => pathname === item.href || (item.href !== PENGELOLA_HOME && pathname.startsWith(`${item.href}/`))
-  );
-  return matches.sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  return findActiveWorkspaceNavHref(pathname, items, PENGELOLA_HOME);
 }

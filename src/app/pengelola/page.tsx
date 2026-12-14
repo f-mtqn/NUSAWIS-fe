@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import RingkasanView from "@/components/pengelola/ringkasan/RingkasanView";
 import DestinationContextCard from "@/components/pengelola/shared/DestinationContextCard";
 import NoDestinationState from "@/components/pengelola/shared/NoDestinationState";
-import PengelolaErrorState from "@/components/pengelola/shared/PengelolaErrorState";
+import DataErrorState from "@/components/ui/DataErrorState";
 import { RingkasanSkeleton } from "@/components/pengelola/shared/PengelolaSkeleton";
 import PengelolaPageHeader from "@/components/pengelola/shell/PengelolaPageHeader";
 import {
@@ -47,7 +47,7 @@ async function RingkasanContent({
     context = await getPengelolaContext(requestedId);
   } catch (error) {
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
-    return <PengelolaErrorState message={message} resetHref={PENGELOLA_ROUTES.summary} />;
+    return <DataErrorState message={message} resetHref={PENGELOLA_ROUTES.summary} />;
   }
 
   if (!context.destination) {
@@ -85,7 +85,7 @@ async function RingkasanContent({
         {header}
         {contextCard}
         <div className="mt-5">
-          <PengelolaErrorState
+          <DataErrorState
             message={errorMessage}
             resetHref={pengelolaHref(PENGELOLA_ROUTES.summary, { destinationId: destination.id })}
           />

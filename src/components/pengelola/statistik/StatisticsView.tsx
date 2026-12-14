@@ -1,5 +1,5 @@
-import InfoBanner from "@/components/pengelola/shared/InfoBanner";
-import MetricTile from "@/components/pengelola/shared/MetricTile";
+import InfoBanner from "@/components/ui/InfoBanner";
+import MetricTile from "@/components/ui/MetricTile";
 import VisitorTrendCard from "@/components/pengelola/shared/VisitorTrendCard";
 import { describePeriod, describePeriodNoYear, formatDateNoYear } from "@/lib/pengelola-statistics";
 import type { ManagedDestination, PengelolaStatistics } from "@/types/pengelola";

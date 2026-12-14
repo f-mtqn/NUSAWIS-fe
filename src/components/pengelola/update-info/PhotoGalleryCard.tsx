@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import PhotoTile from "@/components/pengelola/shared/PhotoTile";
+import PhotoTile from "@/components/ui/PhotoTile";
 import type { DestinationPhotoSlot } from "@/types/pengelola";
 import { cn } from "@/utils/cn";
 import { formatFileSize } from "@/utils/format";

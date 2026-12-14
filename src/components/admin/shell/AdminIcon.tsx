@@ -39,6 +39,10 @@ const PATHS = {
   upload: "M12 16V4M7 9l5-5 5 5M5 20h14",
   edit: "M4 20h4L18 10l-4-4L4 16zM14 6l4 4",
   minus: "M5 12h14",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  arrowUp: "M12 19V5M6 11l6-6 6 6",
+  arrowDown: "M12 5v14M6 13l6 6 6-6",
 } as const;
 
 export type AdminIconName = keyof typeof PATHS;

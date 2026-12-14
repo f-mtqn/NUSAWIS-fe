@@ -1,4 +1,5 @@
 import type { BadgeTone } from "@/components/ui/StatusBadge";
+import { formatRupiah } from "@/utils/format";
 import type { CrowdLevel, PriceRange, PublicCategoryId } from "@/types/public";
 import { EXPLORE_PATH, buildExploreHref } from "./public-explore";
 
@@ -34,11 +35,10 @@ export const CROWD_LEVEL_ORDER: CrowdLevel[] = ["SEPI", "SEDANG", "RAMAI"];
 
 /* ---------- Format tampilan publik ---------- */
 
-const rupiah = new Intl.NumberFormat("id-ID");
 const ratingFmt = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** Rp15.000 */
-export const formatRupiah = (n: number) => `Rp${rupiah.format(n)}`;
+/** Rp15.000 — sumber tunggal ada di utils/format, diekspor ulang untuk pemanggil lama. */
+export { formatRupiah };
 
 /** Rp15.000–Rp25.000 (atau satu harga bila min = max, "Gratis" bila 0) */
 export function formatPriceRange({ min, max }: PriceRange) {

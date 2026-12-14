@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import BusinessStatusBadge from "@/components/pengelola/shared/BusinessStatusBadge";
+import BusinessStatusBadge from "@/components/shared/BusinessStatusBadge";
 import CrowdLevelBadge from "@/components/pengelola/shared/CrowdLevelBadge";
-import InfoBanner from "@/components/pengelola/shared/InfoBanner";
-import MetricTile from "@/components/pengelola/shared/MetricTile";
+import InfoBanner from "@/components/ui/InfoBanner";
+import MetricTile from "@/components/ui/MetricTile";
 import VisitorTrendCard from "@/components/pengelola/shared/VisitorTrendCard";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 import { pengelolaHref } from "@/lib/pengelola";

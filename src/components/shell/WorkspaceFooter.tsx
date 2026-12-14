@@ -1,5 +1,5 @@
-/** Footer bersama area Pengelola Wisata (sama dengan footer situs publik). */
-export default function PengelolaFooter() {
+/** Footer bersama area Pengelola Wisata & Dashboard Usaha. */
+export default function WorkspaceFooter() {
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="px-4 py-8 sm:px-6 lg:px-8">

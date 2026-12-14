@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
-import ListMeta, { NoNextPage } from "@/components/pengelola/shared/ListMeta";
+import ListMeta, { NoNextPage } from "@/components/ui/ListMeta";
 import ReviewDialog from "./ReviewDialog";
 import StatusTabs from "./StatusTabs";
 import SubmissionList from "./SubmissionList";

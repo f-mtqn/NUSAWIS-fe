@@ -15,7 +15,7 @@ export const AUTH_NAV_LINKS: NavLink[] = [
   { label: "Rekomendasi", href: "/rekomendasi/personal" },
   { label: "Favorit", href: "/favorit", soon: true },
   { label: "Itinerary", href: "/itinerary" },
-  { label: "Usaha Saya", href: "/usaha-saya", soon: true },
+  { label: "Usaha Saya", href: "/usaha-saya" },
 ];
 
 export const AUTH_DEMO_NAME = "Rani";

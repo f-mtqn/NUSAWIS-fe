@@ -4,24 +4,37 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
-import {
-  PENGELOLA_NAV,
-  PENGELOLA_SECONDARY_NAV,
-  findActivePengelolaNavHref,
-} from "@/lib/pengelola-navigation";
+import { findActiveWorkspaceNavHref, type WorkspaceNavItem } from "@/lib/workspace-navigation";
 import { cn } from "@/utils/cn";
 
-export default function PengelolaSidebar({
+/** Sidebar area kerja: menempel di desktop, drawer di mobile/tablet. */
+export default function WorkspaceSidebar({
   open,
   onClose,
   header,
+  nav,
+  secondaryNav,
+  homeHref,
+  sidebarId,
+  drawerTitle,
+  ariaLabel,
+  primaryNavLabel,
+  secondaryNavLabel,
 }: {
   open: boolean;
   onClose: () => void;
   header: ReactNode;
+  nav: WorkspaceNavItem[];
+  secondaryNav: WorkspaceNavItem[];
+  homeHref: string;
+  sidebarId: string;
+  drawerTitle: string;
+  ariaLabel: string;
+  primaryNavLabel: string;
+  secondaryNavLabel: string;
 }) {
   const pathname = usePathname();
-  const activeHref = findActivePengelolaNavHref(pathname);
+  const activeHref = findActiveWorkspaceNavHref(pathname, nav, homeHref);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -30,8 +43,8 @@ export default function PengelolaSidebar({
 
   return (
     <aside
-      id="pengelola-sidebar"
-      aria-label="Navigasi pengelola wisata"
+      id={sidebarId}
+      aria-label={ariaLabel}
       className={cn(
         "fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col border-r border-slate-200 bg-white shadow-xl transition-[transform,visibility] duration-200 ease-out",
         open ? "translate-x-0" : "invisible -translate-x-full",
@@ -39,7 +52,7 @@ export default function PengelolaSidebar({
       )}
     >
       <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4 lg:hidden">
-        <span className="text-base font-bold tracking-tight">Menu pengelola</span>
+        <span className="text-base font-bold tracking-tight">{drawerTitle}</span>
         <button
           ref={closeButtonRef}
           type="button"
@@ -54,9 +67,9 @@ export default function PengelolaSidebar({
       <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-5">
         <div className="px-3">{header}</div>
 
-        <nav aria-label="Menu utama pengelola" className="mt-6">
+        <nav aria-label={primaryNavLabel} className="mt-6">
           <ul className="space-y-1">
-            {PENGELOLA_NAV.map((item) => {
+            {nav.map((item) => {
               const active = item.href === activeHref;
               return (
                 <li key={item.href}>
@@ -89,9 +102,9 @@ export default function PengelolaSidebar({
           </ul>
         </nav>
 
-        <nav aria-label="Tautan akun pengelola" className="mt-6 border-t border-slate-200 pt-4">
+        <nav aria-label={secondaryNavLabel} className="mt-6 border-t border-slate-200 pt-4">
           <ul className="space-y-0.5">
-            {PENGELOLA_SECONDARY_NAV.map((item) => {
+            {secondaryNav.map((item) => {
               const active = pathname === item.href;
               return (
                 <li key={item.href}>

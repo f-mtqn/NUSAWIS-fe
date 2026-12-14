@@ -26,6 +26,9 @@ export const formatDecimal1 = (n: number) =>
 export const formatThousands = (digits: string) =>
   digits ? numberFmt.format(Number(digits)) : "";
 
+/** Rp15.000 */
+export const formatRupiah = (n: number) => `Rp${numberFmt.format(n)}`;
+
 /** 26 Oktober 2026 */
 export const formatDateLong = (value: string) =>
   toDate(value).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });

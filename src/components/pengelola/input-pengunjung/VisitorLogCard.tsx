@@ -1,8 +1,8 @@
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { SectionCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
-import ListMeta, { NoNextPage } from "@/components/pengelola/shared/ListMeta";
-import TablePager from "@/components/pengelola/shared/TablePager";
+import ListMeta, { NoNextPage } from "@/components/ui/ListMeta";
+import TablePager from "@/components/ui/TablePager";
 import type { VisitorLogEntry, VisitorLogTotals } from "@/types/pengelola";
 import { formatDateLong, formatNumber, formatTimeWib } from "@/utils/format";
 
