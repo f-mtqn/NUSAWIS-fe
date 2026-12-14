@@ -87,7 +87,7 @@ export function Dialog({
         if (dismissible && e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        "overflow-hidden bg-white p-0 text-ink shadow-2xl backdrop:bg-slate-900/40 backdrop:backdrop-blur-[1px] open:flex open:flex-col",
+        "overflow-hidden bg-white p-0 text-ink shadow-2xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm open:flex open:flex-col",
         VARIANTS[variant],
         className
       )}

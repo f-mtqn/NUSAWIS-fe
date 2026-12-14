@@ -26,6 +26,8 @@ export default function TrendChart({
   unit,
   ariaLabel,
   reference,
+  domain,
+  valueFormat,
   className,
 }: {
   points: TrendPoint[];
@@ -34,17 +36,30 @@ export default function TrendChart({
   ariaLabel: string;
   /** Garis acuan putus-putus opsional, mis. rata-rata harian */
   reference?: { value: number; label: string };
+  /**
+   * Batas sumbu Y opsional. Tanpa `domain`, sumbu dimulai dari 0 dan berakhir di
+   * angka bulat di atas nilai tertinggi (perilaku lama). `max` dipakai apa adanya,
+   * mis. tren rating 4,0–5,0.
+   */
+  domain?: { min?: number; max?: number };
+  /** Format label sumbu, tooltip, dan tabel pembaca layar. Bawaan: formatNumber. */
+  valueFormat?: (value: number) => string;
   className?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const tableId = useId();
 
   const n = points.length;
-  const max = niceCeil(Math.max(...points.map((p) => p.value), reference?.value ?? 0, 0));
-  const ticks = [max, max / 2, 0];
+  const domainMin = domain?.min ?? 0;
+  const max =
+    domain?.max ??
+    niceCeil(Math.max(...points.map((p) => p.value), reference?.value ?? 0, 0));
+  const span = Math.max(max - domainMin, Number.EPSILON);
+  const ticks = [max, domainMin + (max - domainMin) / 2, domainMin];
+  const formatValue = valueFormat ?? formatNumber;
 
   const x = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
-  const y = (v: number) => 100 - (v / max) * 100;
+  const y = (v: number) => Math.min(100, Math.max(0, 100 - ((v - domainMin) / span) * 100));
 
   const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(p.value)}`).join(" ");
   const areaPath = `${linePath} L${x(n - 1)},100 L${x(0)},100 Z`;
@@ -79,7 +94,7 @@ export default function TrendChart({
         <div aria-hidden="true" className="relative h-44 w-10 shrink-0 text-right text-[11px] text-muted sm:h-56 sm:w-12">
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2 tabular-nums" style={{ top: `${y(t)}%` }}>
-              {formatNumber(t)}
+              {formatValue(t)}
             </span>
           ))}
         </div>
@@ -188,7 +203,7 @@ export default function TrendChart({
               >
                 <p className="text-white/70">{activePoint.fullLabel}</p>
                 <p className="font-semibold tabular-nums">
-                  {formatNumber(activePoint.value)} {unit}
+                  {formatValue(activePoint.value)} {unit}
                 </p>
               </div>
             )}
@@ -230,7 +245,7 @@ export default function TrendChart({
             {points.map((p) => (
               <tr key={p.fullLabel}>
                 <th scope="row">{p.fullLabel}</th>
-                <td>{formatNumber(p.value)}</td>
+                <td>{formatValue(p.value)}</td>
               </tr>
             ))}
           </tbody>

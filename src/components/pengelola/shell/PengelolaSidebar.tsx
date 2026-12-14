@@ -1,0 +1,118 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, type ReactNode } from "react";
+import AdminIcon from "@/components/admin/shell/AdminIcon";
+import {
+  PENGELOLA_NAV,
+  PENGELOLA_SECONDARY_NAV,
+  findActivePengelolaNavHref,
+} from "@/lib/pengelola-navigation";
+import { cn } from "@/utils/cn";
+
+export default function PengelolaSidebar({
+  open,
+  onClose,
+  header,
+}: {
+  open: boolean;
+  onClose: () => void;
+  header: ReactNode;
+}) {
+  const pathname = usePathname();
+  const activeHref = findActivePengelolaNavHref(pathname);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open) closeButtonRef.current?.focus();
+  }, [open]);
+
+  return (
+    <aside
+      id="pengelola-sidebar"
+      aria-label="Navigasi pengelola wisata"
+      className={cn(
+        "fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col border-r border-slate-200 bg-white shadow-xl transition-[transform,visibility] duration-200 ease-out",
+        open ? "translate-x-0" : "invisible -translate-x-full",
+        "lg:visible lg:sticky lg:top-16 lg:bottom-auto lg:z-auto lg:h-[calc(100dvh-4rem)] lg:w-64 lg:shrink-0 lg:translate-x-0 lg:bg-white/70 lg:shadow-none"
+      )}
+    >
+      <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4 lg:hidden">
+        <span className="text-base font-bold tracking-tight">Menu pengelola</span>
+        <button
+          ref={closeButtonRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup menu navigasi"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100"
+        >
+          <AdminIcon name="close" className="h-6 w-6" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-5">
+        <div className="px-3">{header}</div>
+
+        <nav aria-label="Menu utama pengelola" className="mt-6">
+          <ul className="space-y-1">
+            {PENGELOLA_NAV.map((item) => {
+              const active = item.href === activeHref;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onClose}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                      active
+                        ? "bg-primary-soft font-semibold text-primary-strong"
+                        : "text-slate-700 hover:bg-slate-100 hover:text-ink"
+                    )}
+                  >
+                    {active && (
+                      <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary" />
+                    )}
+                    <AdminIcon
+                      name={item.icon}
+                      className={cn(
+                        "h-5 w-5 shrink-0",
+                        active ? "text-primary" : "text-slate-400 group-hover:text-slate-600"
+                      )}
+                    />
+                    <span className="leading-snug">{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <nav aria-label="Tautan akun pengelola" className="mt-6 border-t border-slate-200 pt-4">
+          <ul className="space-y-0.5">
+            {PENGELOLA_SECONDARY_NAV.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onClose}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-primary-soft",
+                      active ? "font-semibold text-primary-strong" : "text-primary"
+                    )}
+                  >
+                    <AdminIcon name={item.icon} className="h-4 w-4 shrink-0" />
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+    </aside>
+  );
+}

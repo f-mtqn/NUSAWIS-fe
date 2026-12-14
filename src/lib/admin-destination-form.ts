@@ -109,9 +109,8 @@ export function parseInteger(value: string): number {
 
 export const formatCoordinate = (n: number) => n.toFixed(6);
 
-/** 15000 → "15.000" (untuk tampilan input Rupiah) */
-export const formatThousands = (digits: string) =>
-  digits ? new Intl.NumberFormat("id-ID").format(Number(digits)) : "";
+/** 15000 → "15.000" (untuk tampilan input Rupiah). Sumber tunggal ada di utils/format. */
+export { formatThousands } from "@/utils/format";
 
 /** Nilai form + foto → payload API. Angka yang tidak valid menjadi NaN dan ditangkap validasi. */
 export function toFormInput(values: DestinationFormValues, photos: DestinationPhotoInput[]): DestinationFormInput {

@@ -137,6 +137,10 @@ const FEATURED: BusinessSubmissionRecord[] = [
 
 /* ---------- Generator deterministik ---------- */
 
+/** Id pengajuan yang tampil di desain (dipakai juga oleh Verifikasi Pengelola). */
+export const MOCK_FEATURED_SUBMISSION_IDS = FEATURED.map((s) => s.id);
+
+
 function createRandom(seed: number) {
   let a = seed;
   return () => {

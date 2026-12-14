@@ -35,6 +35,10 @@ const PATHS = {
   printer: "M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z",
   star: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z",
   file: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6",
+  image: "M4 5h16v14H4zM8.5 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M4 16l5-4 4 3 3-2 4 3",
+  upload: "M12 16V4M7 9l5-5 5 5M5 20h14",
+  edit: "M4 20h4L18 10l-4-4L4 16zM14 6l4 4",
+  minus: "M5 12h14",
 } as const;
 
 export type AdminIconName = keyof typeof PATHS;

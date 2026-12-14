@@ -14,6 +14,18 @@ export const formatNumber = (n: number) => numberFmt.format(n);
 
 export const formatPercent = (n: number) => `${percentFmt.format(n)}%`;
 
+/** 43.75 → "43,8%" */
+export const formatPercentDecimal = (n: number) =>
+  `${new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)}%`;
+
+/** 4.6 → "4,6" */
+export const formatDecimal1 = (n: number) =>
+  new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
+
+/** "15000" → "15.000" (digit saja; kosong tetap kosong) */
+export const formatThousands = (digits: string) =>
+  digits ? numberFmt.format(Number(digits)) : "";
+
 /** 26 Oktober 2026 */
 export const formatDateLong = (value: string) =>
   toDate(value).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: TZ });
