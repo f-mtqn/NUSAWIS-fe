@@ -27,7 +27,7 @@ export default function ReviewsSection({
   destinationName: string;
   destinationSlug: string;
 }) {
-  const { reviews, summary, viewer, myReview, submitRating } = useDestinationReviews();
+  const { reviews, summary, viewer, canRate, myReview, submitRating } = useDestinationReviews();
   const [ratingOpen, setRatingOpen] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -35,11 +35,15 @@ export default function ReviewsSection({
   const loginHref = `/login?redirect=${encodeURIComponent(`/destinasi/${destinationSlug}`)}`;
   const previewHref = `/destinasi/${encodeURIComponent(destinationSlug)}?${DEMO_SESSION_PARAM}=1`;
 
-  function handleSubmit(input: DestinationRatingInput) {
+  async function handleSubmit(input: DestinationRatingInput) {
     const isUpdate = Boolean(myReview);
-    submitRating(input);
-    setRatingOpen(false);
-    setToast(isUpdate ? "Rating Anda diperbarui." : "Terima kasih! Rating Anda tersimpan.");
+    try {
+      await submitRating(input);
+      setRatingOpen(false);
+      setToast(isUpdate ? "Rating Anda diperbarui." : "Terima kasih! Rating Anda tersimpan.");
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : "Gagal menyimpan rating.");
+    }
   }
 
   return (
@@ -68,7 +72,7 @@ export default function ReviewsSection({
         )}
 
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-          {viewer ? (
+          {canRate ? (
             <Button
               type="button"
               onClick={() => setRatingOpen(true)}
@@ -76,14 +80,14 @@ export default function ReviewsSection({
             >
               {myReview ? "Ubah rating" : "Beri rating"}
             </Button>
-          ) : (
+          ) : !viewer ? (
             <Link
               href={loginHref}
               className={buttonClasses({ className: "h-11 w-full rounded-xl px-5 sm:w-auto" })}
             >
               Masuk untuk memberi rating
             </Link>
-          )}
+          ) : null}
         </div>
       </div>
 

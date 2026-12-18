@@ -3,64 +3,78 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import PublicIcon from "@/components/public/PublicIcon";
 import { Dropdown, dropdownItemClass } from "@/components/ui/Dropdown";
-import { AUTH_DEMO_NAME, AUTH_NAV_LINKS, NAV_LINKS } from "@/lib/navigation";
+import { AUTH_NAV_LINKS, NAV_LINKS } from "@/lib/navigation";
 import { cn } from "@/utils/cn";
 import Container from "./Container";
 import Logo from "./Logo";
 
-/** Menu pengguna demo untuk halaman sesi masuk (mock sesi Rani). */
-function DemoUserMenu() {
+function UserMenu() {
+  const { user, logout } = useAuth();
+  if (!user) return null;
+
   return (
     <Dropdown
-      label={`Menu pengguna ${AUTH_DEMO_NAME}`}
+      label={`Menu pengguna ${user.name}`}
       align="end"
       triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm font-medium text-ink transition-colors hover:border-primary hover:text-primary md:min-h-9"
       trigger={
         <>
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong">
-            {AUTH_DEMO_NAME.charAt(0)}
+            {user.name.charAt(0).toUpperCase()}
           </span>
-          <span>{AUTH_DEMO_NAME}</span>
+          <span className="max-w-[120px] truncate">{user.name}</span>
           <PublicIcon name="chevronDown" className="h-4 w-4 text-muted" />
         </>
       }
     >
-      <span
-        role="menuitem"
-        aria-disabled="true"
-        className={cn(dropdownItemClass, "cursor-not-allowed opacity-50")}
-      >
+      <Link href="/profil" role="menuitem" className={dropdownItemClass}>
         <PublicIcon name="user" className="h-4 w-4" />
         Profil saya
-        <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide">Soon</span>
-      </span>
-      <span className="my-1 block h-px bg-slate-100" aria-hidden="true" />
-      <Link href="/" role="menuitem" className={dropdownItemClass}>
-        <PublicIcon name="arrowRight" className="h-4 w-4 rotate-180" />
-        Keluar dari pratinjau
       </Link>
+      {user.role === "ADMIN" && (
+        <Link href="/admin" role="menuitem" className={dropdownItemClass}>
+          <PublicIcon name="users" className="h-4 w-4" />
+          Dashboard Admin
+        </Link>
+      )}
+      {user.role === "PENGELOLA" && (
+        <Link href="/pengelola" role="menuitem" className={dropdownItemClass}>
+          <PublicIcon name="users" className="h-4 w-4" />
+          Dashboard Pengelola
+        </Link>
+      )}
+      <span className="my-1 block h-px bg-slate-100" aria-hidden="true" />
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => void logout()}
+        className={cn(dropdownItemClass, "w-full text-left text-danger hover:text-danger")}
+      >
+        <PublicIcon name="arrowRight" className="h-4 w-4 rotate-180" />
+        Keluar
+      </button>
     </Dropdown>
   );
 }
 
 export default function Navbar() {
   const pathname = usePathname();
-  // Menu mobile menyimpan path saat dibuka; pindah halaman otomatis menutupnya (tanpa effect)
+  const { user, logout } = useAuth();
   const [openOnPath, setOpenOnPath] = useState<string | null>(null);
   const open = openOnPath === pathname;
 
   const isItineraryRoute = pathname === "/itinerary" || pathname.startsWith("/itinerary/");
   const isPersonalRecommendationsRoute =
     pathname === "/rekomendasi/personal" || pathname.startsWith("/rekomendasi/personal/");
-  const isAuthRoute = isItineraryRoute || isPersonalRecommendationsRoute;
-  const links = isAuthRoute ? AUTH_NAV_LINKS : NAV_LINKS;
-  // Navigasi sesi punya lebih banyak item; di tablet pakai menu hamburger.
-  const desktopNavClass = isAuthRoute
+  const showAuthNav = Boolean(user) || isItineraryRoute || isPersonalRecommendationsRoute;
+  const links = showAuthNav ? AUTH_NAV_LINKS : NAV_LINKS;
+  const desktopNavClass = showAuthNav
     ? "hidden items-center gap-3 lg:flex lg:gap-5"
     : "hidden items-center gap-3 md:flex lg:gap-5";
-  const collapsibleClass = isAuthRoute ? "lg:hidden" : "md:hidden";
+  const collapsibleClass = showAuthNav ? "lg:hidden" : "md:hidden";
 
   const isActive = (href: string) =>
     pathname === href ||
@@ -104,7 +118,7 @@ export default function Navbar() {
               ))}
             </ul>
 
-            {isAuthRoute && <DemoUserMenu />}
+            {user && <UserMenu />}
           </div>
         </nav>
 
@@ -138,7 +152,6 @@ export default function Navbar() {
               {item.soon ? (
                 <span title="Segera hadir" aria-disabled="true" className={soonItemClass}>
                   {item.label}
-                  <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide">Soon</span>
                 </span>
               ) : (
                 <Link
@@ -152,20 +165,37 @@ export default function Navbar() {
             </li>
           ))}
 
-          {isAuthRoute && (
+          {user && (
             <li className="mt-2 border-t border-slate-100 pt-2">
               <div className="flex min-h-11 items-center gap-2.5 px-3 text-sm">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong">
-                  {AUTH_DEMO_NAME.charAt(0)}
+                  {user.name.charAt(0).toUpperCase()}
                 </span>
                 <div>
-                  <p className="font-semibold text-ink">{AUTH_DEMO_NAME}</p>
-                  <p className="text-xs text-muted">Mode pratinjau</p>
+                  <p className="font-semibold text-ink">{user.name}</p>
+                  <p className="text-xs text-muted">{user.role}</p>
                 </div>
               </div>
-              <Link href="/" className={linkClass("/")}>
-                Keluar dari pratinjau
+              <Link href="/profil" className={linkClass("/profil")}>
+                Profil saya
               </Link>
+              {user.role === "ADMIN" && (
+                <Link href="/admin" className={linkClass("/admin")}>
+                  Dashboard Admin
+                </Link>
+              )}
+              {user.role === "PENGELOLA" && (
+                <Link href="/pengelola" className={linkClass("/pengelola")}>
+                  Dashboard Pengelola
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className={cn(linkClass("/"), "w-full text-left text-danger")}
+              >
+                Keluar
+              </button>
             </li>
           )}
         </ul>

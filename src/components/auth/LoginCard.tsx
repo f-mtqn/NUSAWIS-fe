@@ -1,21 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ROLES, type RoleId } from "@/lib/roles";
 import TextField from "@/components/ui/TextField";
 import PasswordField from "./PasswordField";
 import RoleSelector from "./RoleSelector";
+import { ApiError } from "@/services/api";
 import { login } from "@/services/auth";
+import { useAuth } from "./AuthProvider";
 
 export default function LoginCard() {
   const router = useRouter();
+  const { setUser } = useAuth();
   const [role, setRole] = useState<RoleId>("wisatawan");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [registeredNotice, setRegisteredNotice] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("registered") === "1") {
+      setRegisteredNotice(true);
+    }
+  }, []);
 
   const activeRole = ROLES.find((r) => r.id === role)!;
 
@@ -23,11 +35,36 @@ export default function LoginCard() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setFieldErrors({});
     try {
-      await login({ email, password });
-      router.push("/");
+      const user = await login({ email, password });
+      setUser(user);
+
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get("redirect");
+      if (redirect && redirect.startsWith("/")) {
+        router.push(redirect);
+      } else if (user.role === "ADMIN") {
+        router.push("/admin");
+      } else if (user.role === "PENGELOLA") {
+        router.push("/pengelola");
+      } else {
+        router.push("/");
+      }
+      router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login gagal");
+      if (err instanceof ApiError) {
+        if (err.status === 422 && Object.keys(err.details).length > 0) {
+          setFieldErrors(err.details);
+          setError(err.message);
+        } else if (err.status === 429 && err.retryAfter) {
+          setError(`${err.message} Coba lagi dalam ${err.retryAfter} detik.`);
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError(err instanceof Error ? err.message : "Login gagal");
+      }
     } finally {
       setLoading(false);
     }
@@ -46,21 +83,37 @@ export default function LoginCard() {
         Selamat datang kembali. Pilih peran sesuai akun Anda.
       </p>
 
+      {registeredNotice && (
+        <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          Akun berhasil dibuat. Silakan masuk dengan email dan kata sandi Anda.
+        </p>
+      )}
+
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
         <RoleSelector value={role} onChange={setRole} />
 
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="nama@contoh.id"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <div>
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@contoh.id"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          {fieldErrors.email && (
+            <p className="mt-1.5 text-xs text-red-600">{fieldErrors.email}</p>
+          )}
+        </div>
 
-        <PasswordField value={password} onChange={setPassword} />
+        <div>
+          <PasswordField value={password} onChange={setPassword} />
+          {fieldErrors.password && (
+            <p className="mt-1.5 text-xs text-red-600">{fieldErrors.password}</p>
+          )}
+        </div>
 
         {error && (
           <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">

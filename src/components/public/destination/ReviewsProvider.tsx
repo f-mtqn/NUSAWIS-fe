@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { summarizeReviewList } from "@/lib/public-destination";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { rateDestination } from "@/services/public";
 import type {
   DestinationRatingInput,
   PublicReview,
@@ -20,22 +21,23 @@ type DestinationReviewsValue = {
   reviews: PublicReview[];
   summary: ReviewSummary;
   viewer: PublicViewer | null;
+  canRate: boolean;
   /** Ulasan milik pengunjung saat ini (hasil submit di sesi ini). */
   myReview: PublicReview | null;
-  submitRating: (input: DestinationRatingInput) => void;
+  submitRating: (input: DestinationRatingInput) => Promise<void>;
 };
 
 const DestinationReviewsContext = createContext<DestinationReviewsValue | null>(null);
 
 /**
  * Sumber state ulasan untuk satu halaman detail. Header, banner ringkasan, dan
- * daftar ulasan membaca state yang sama agar rating optimistis tetap konsisten.
+ * daftar ulasan membaca state yang sama agar rating langsung konsisten.
  */
 export function DestinationReviewsProvider({
   destinationId,
   initialReviews,
   initialSummary,
-  viewer,
+  viewer: propViewer,
   children,
 }: {
   destinationId: string;
@@ -44,12 +46,22 @@ export function DestinationReviewsProvider({
   viewer: PublicViewer | null;
   children: ReactNode;
 }) {
+  const { user } = useAuth();
   const [reviews, setReviews] = useState<PublicReview[]>(initialReviews);
   const [summary, setSummary] = useState<ReviewSummary>(initialSummary);
   const [myReviewId, setMyReviewId] = useState<string | null>(null);
 
+  const viewer: PublicViewer | null = useMemo(() => {
+    if (user) return { id: user.id, name: user.name };
+    return propViewer;
+  }, [user, propViewer]);
+
+  // Sesuai SDD 9.1 (bagian 4 Fe-Be.pdf): hanya role USER yang boleh memberi rating.
+  const canRate = user ? user.role === "USER" : Boolean(propViewer);
+
   const submitRating = useCallback(
-    (input: DestinationRatingInput) => {
+    async (input: DestinationRatingInput) => {
+      const res = await rateDestination(destinationId, input);
       const id = myReviewId ?? `rev-lokal-${Date.now()}`;
       const next = myReviewId
         ? reviews.map((review) =>
@@ -64,13 +76,16 @@ export function DestinationReviewsProvider({
               authorName: viewer?.name ?? "Anda",
               rating: input.rating,
               comment: input.comment,
-              createdAt: new Date().toISOString(),
+              createdAt: res.rating.created_at ?? new Date().toISOString(),
             },
             ...reviews,
           ];
 
       setReviews(next);
-      setSummary(summarizeReviewList(next));
+      setSummary({
+        average: res.destination.avg_rating,
+        count: res.destination.rating_count,
+      });
       setMyReviewId(id);
     },
     [destinationId, myReviewId, reviews, viewer]
@@ -82,8 +97,8 @@ export function DestinationReviewsProvider({
   );
 
   const value = useMemo(
-    () => ({ reviews, summary, viewer, myReview, submitRating }),
-    [reviews, summary, viewer, myReview, submitRating]
+    () => ({ reviews, summary, viewer, canRate, myReview, submitRating }),
+    [reviews, summary, viewer, canRate, myReview, submitRating]
   );
 
   return (

@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import PublicIcon from "@/components/public/PublicIcon";
 import { formatRating, PUBLIC_ROUTES } from "@/lib/public-routes";
+import { setDestinationFavorite } from "@/services/public";
 import type { PublicDestinationDetail } from "@/types/public";
 import { cn } from "@/utils/cn";
 import { useDestinationReviews } from "./ReviewsProvider";
@@ -11,12 +14,18 @@ import { StarRatingDisplay } from "./StarRating";
 
 /** Judul + metadata destinasi, tombol kembali, dan toggle Favorit. */
 export default function DestinationHeader({ destination }: { destination: PublicDestinationDetail }) {
+  const router = useRouter();
+  const { user } = useAuth();
   const { summary } = useDestinationReviews();
-  const { name, category, district, location } = destination;
+  const { id, slug, name, category, district, location } = destination;
 
   const [favorite, setFavorite] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const noticeTimer = useRef<number | null>(null);
+
+  // Sesuai SDD 9.1 (bagian 4 Fe-Be.pdf): sembunyikan tombol favorit untuk PENGELOLA / ADMIN
+  const hideFavorite = user?.role === "PENGELOLA" || user?.role === "ADMIN";
 
   useEffect(
     () => () => {
@@ -25,12 +34,31 @@ export default function DestinationHeader({ destination }: { destination: Public
     []
   );
 
-  function toggleFavorite() {
-    const next = !favorite;
-    setFavorite(next);
-    setNotice(next ? "Ditambahkan ke favorit." : "Dihapus dari favorit.");
+  function showNotice(text: string) {
+    setNotice(text);
     if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNotice(""), 3000);
+  }
+
+  async function toggleFavorite() {
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(`/destinasi/${slug}`)}`);
+      return;
+    }
+    if (busy) return;
+    const next = !favorite;
+    setFavorite(next);
+    setBusy(true);
+    try {
+      const res = await setDestinationFavorite(id, next);
+      setFavorite(res.is_favorite);
+      showNotice(res.is_favorite ? "Ditambahkan ke favorit." : "Dihapus dari favorit.");
+    } catch (err) {
+      setFavorite(!next);
+      showNotice(err instanceof Error ? err.message : "Gagal memperbarui favorit.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -72,30 +100,33 @@ export default function DestinationHeader({ destination }: { destination: Public
           </p>
         </div>
 
-        <div className="shrink-0 sm:pt-4">
-          <button
-            type="button"
-            onClick={toggleFavorite}
-            aria-pressed={favorite}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors",
-              favorite
-                ? "border-primary bg-primary-soft text-primary-strong"
-                : "border-slate-300 bg-white text-ink hover:border-primary hover:bg-primary-soft hover:text-primary-strong"
-            )}
-          >
-            <PublicIcon
-              name="heart"
-              className="h-4 w-4"
-              fill={favorite ? "currentColor" : "none"}
-              strokeWidth={1.9}
-            />
-            Favorit
-          </button>
-          <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-muted">
-            {notice}
-          </p>
-        </div>
+        {!hideFavorite && (
+          <div className="shrink-0 sm:pt-4">
+            <button
+              type="button"
+              onClick={() => void toggleFavorite()}
+              disabled={busy}
+              aria-pressed={favorite}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors disabled:opacity-60",
+                favorite
+                  ? "border-primary bg-primary-soft text-primary-strong"
+                  : "border-slate-300 bg-white text-ink hover:border-primary hover:bg-primary-soft hover:text-primary-strong"
+              )}
+            >
+              <PublicIcon
+                name="heart"
+                className="h-4 w-4"
+                fill={favorite ? "currentColor" : "none"}
+                strokeWidth={1.9}
+              />
+              Favorit
+            </button>
+            <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-muted">
+              {notice}
+            </p>
+          </div>
+        )}
       </div>
     </header>
   );

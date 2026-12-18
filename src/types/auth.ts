@@ -21,10 +21,39 @@ export interface RegisterPayload {
   password: string;
 }
 
-export interface AuthResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
-  expires_in: number;
-  user: UserOut;
+export interface UpdateProfilePayload {
+  name: string;
+}
+
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+}
+
+export type BusinessStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface BusinessSubmissionPayload {
+  name: string;
+  category_id: number;
+  description?: string;
+  address?: string;
+  contact?: string;
+}
+
+export interface BusinessSubmissionOut {
+  id: string;
+  name: string;
+  category: {
+    id: number;
+    name: string;
+    slug: string;
+  };
+  description: string | null;
+  address: string | null;
+  contact: string | null;
+  status: BusinessStatus;
+  reject_reason: string | null;
+  reviewed_at: string | null;
+  destination_id: string | null;
+  created_at: string;
 }

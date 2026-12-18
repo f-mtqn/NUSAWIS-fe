@@ -1,0 +1,81 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import { setUnauthorizedHandler } from "@/services/api";
+import { getMe, logout as apiLogout } from "@/services/auth";
+import type { UserOut } from "@/types/auth";
+
+interface AuthContextValue {
+  user: UserOut | null;
+  loading: boolean;
+  setUser: (user: UserOut | null) => void;
+  refreshUser: () => Promise<UserOut | null>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [user, setUser] = useState<UserOut | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const me = await getMe();
+      setUser(me);
+      return me;
+    } catch {
+      setUser(null);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshUser();
+  }, [refreshUser]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null);
+      router.push("/login");
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [router]);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiLogout();
+    } finally {
+      setUser(null);
+      router.push("/");
+      router.refresh();
+    }
+  }, [router]);
+
+  const value = useMemo(
+    () => ({ user, loading, setUser, refreshUser, logout }),
+    [user, loading, refreshUser, logout]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth harus dipakai di dalam AuthProvider.");
+  }
+  return ctx;
+}

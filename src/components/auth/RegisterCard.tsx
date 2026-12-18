@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import TextField from "@/components/ui/TextField";
 import PasswordField from "./PasswordField";
+import { ApiError } from "@/services/api";
 import { register } from "@/services/auth";
 
 export default function RegisterCard() {
@@ -14,16 +15,27 @@ export default function RegisterCard() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setFieldErrors({});
     try {
       await register({ name, email, password });
-      router.push("/login");
+      router.push("/login?registered=1");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Pendaftaran gagal");
+      if (err instanceof ApiError) {
+        if (err.status === 422 && Object.keys(err.details).length > 0) {
+          setFieldErrors(err.details);
+          setError(err.message);
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError(err instanceof Error ? err.message : "Pendaftaran gagal");
+      }
     } finally {
       setLoading(false);
     }
@@ -43,29 +55,47 @@ export default function RegisterCard() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-        <TextField
-          label="Nama Lengkap"
-          name="name"
-          type="text"
-          autoComplete="name"
-          placeholder="Nama lengkap Anda"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+        <div>
+          <TextField
+            label="Nama Lengkap"
+            name="name"
+            type="text"
+            autoComplete="name"
+            placeholder="Nama lengkap Anda"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          {fieldErrors.name && (
+            <p className="mt-1.5 text-xs text-red-600">{fieldErrors.name}</p>
+          )}
+        </div>
 
-        <TextField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="nama@contoh.id"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <div>
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="nama@contoh.id"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          {fieldErrors.email && (
+            <p className="mt-1.5 text-xs text-red-600">{fieldErrors.email}</p>
+          )}
+        </div>
 
-        <PasswordField value={password} onChange={setPassword} />
+        <div>
+          <PasswordField value={password} onChange={setPassword} />
+          <p className="mt-1.5 text-xs text-muted">
+            Minimal 8 karakter, wajib ada huruf kecil, huruf besar, angka, dan simbol.
+          </p>
+          {fieldErrors.password && (
+            <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
+          )}
+        </div>
 
         {error && (
           <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">

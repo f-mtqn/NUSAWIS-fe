@@ -1,14 +1,19 @@
 /**
  * Service layer situs publik — SATU-SATUNYA tempat yang tahu sumber data publik.
  *
- * Memakai data mock selama NEXT_PUBLIC_USE_MOCK !== "false" atau
- * NEXT_PUBLIC_API_URL belum diisi (sama dengan service admin). Untuk beralih ke
- * backend cukup sesuaikan PUBLIC_ENDPOINTS; halaman & komponen tidak berubah.
+ * Terintegrasi dengan NUSAWIS API (Fe-Be.pdf):
+ * - Endpoint yang sudah tersedia di backend: GET /destinations, GET /destinations/{slug},
+ *   POST /destinations/{id}/ratings, PUT/DELETE /me/favorites/{id}.
+ * - Endpoint yang belum tersedia di backend (SDD 8.2 / bagian 8 PDF): ulasan publik,
+ *   itinerary, rekomendasi -> tetap memakai data mock sampai backend siap.
  */
 import type { MockSimulation } from "@/services/admin";
+import { ApiError } from "@/services/api";
 import type {
+  CrowdLevel,
   CrowdStatusItem,
   DestinationCardItem,
+  DestinationRatingInput,
   DestinationReviewsData,
   ExploreFilterOptions,
   ExploreFilters,
@@ -24,13 +29,15 @@ import type {
   ItineraryListItem,
   ItinerarySaveInput,
   PersonalRecommendationsData,
+  PublicCategoryId,
   PublicDestination,
   PublicDestinationDetail,
+  PublicDistrict,
+  PublicFacility,
 } from "@/types/public";
 import {
   EXPLORE_PRICE_SCALE,
   MIN_RATING_OPTIONS,
-  buildExploreSearch,
   matchesExploreFilters,
 } from "@/lib/public-explore";
 import {
@@ -61,44 +68,230 @@ import {
 export type { MockSimulation };
 
 export const PUBLIC_ENDPOINTS = {
-  home: "/public/home",
-  destination: (slug: string) => `/public/destinations/${encodeURIComponent(slug)}`,
-  destinationSlugs: "/public/destinations/slugs",
-  destinationReviews: (slug: string) => `/public/destinations/${encodeURIComponent(slug)}/reviews`,
-  destinationRelated: (slug: string) => `/public/destinations/${encodeURIComponent(slug)}/related`,
-  destinationSimilar: (slug: string) => `/public/destinations/${encodeURIComponent(slug)}/similar`,
-  /** Query mengikuti format URL halaman Jelajahi; sesuaikan bila backend berbeda */
-  search: (query: ExploreQuery) => {
-    const qs = buildExploreSearch(query, { page: query.page });
-    return `/public/destinations${qs}${qs ? "&" : "?"}per_page=${query.pageSize}`;
-  },
-  exploreOptions: "/public/destinations/filters",
-  itineraries: "/public/itineraries",
-  itinerary: (id: string) => `/public/itineraries/${encodeURIComponent(id)}`,
-  itinerarySlugs: "/public/itineraries/slugs",
-  itineraryDestinations: "/public/itineraries/destinations",
-  recommendations: "/public/recommendations",
-  recommendationsPersonal: "/public/recommendations/personal",
+  destinations: "/api/v1/destinations",
+  destination: (slug: string) => `/api/v1/destinations/${encodeURIComponent(slug)}`,
+  rateDestination: (id: string) => `/api/v1/destinations/${encodeURIComponent(id)}/ratings`,
+  favorite: (id: string) => `/api/v1/me/favorites/${encodeURIComponent(id)}`,
 } as const;
 
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false" || !process.env.NEXT_PUBLIC_API_URL;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** api.ts melempar error saat diimpor jika env belum ada, jadi diimpor secara lazy. */
-async function apiFetch<T>(endpoint: string): Promise<T> {
+async function apiFetch<T>(
+  endpoint: string,
+  query?: Record<string, string | number | boolean | Array<string | number> | undefined | null>
+): Promise<T> {
   const { fetcher } = await import("@/services/api");
-  return fetcher<T>(endpoint, { cache: "no-store" });
+  return fetcher<T>(endpoint, { cache: "no-store", query });
 }
 
-/** Mutasi (POST/PATCH/DELETE) dengan body JSON opsional. */
-async function apiSend<T>(endpoint: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<T> {
+async function apiSend<T>(
+  endpoint: string,
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
+  body?: unknown
+): Promise<T> {
   const { fetcher } = await import("@/services/api");
   return fetcher<T>(endpoint, {
     method,
     cache: "no-store",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+/* ---------- Mapping Backend <-> Frontend ---------- */
+
+interface BackendDestinationItem {
+  id: string;
+  name: string;
+  slug: string;
+  address?: string | null;
+  category: { id: number; name: string; slug: string };
+  district: { id: number; name: string };
+  price_min: number | null;
+  price_max: number | null;
+  avg_rating: number | null;
+  rating_count: number | null;
+  cover_photo_url: string | null;
+  crowd?: {
+    level: CrowdLevel | null;
+    updated_at?: string | null;
+    current_visitors?: number | null;
+  } | null;
+}
+
+interface BackendDestinationDetail extends BackendDestinationItem {
+  description?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  contact?: string | null;
+  open_hours?: Record<string, string> | null;
+  facilities?: string[] | null;
+  attributes?: Record<string, unknown> | null;
+  capacity?: number | null;
+  quality_score?: number | null;
+  photos?: Array<{ url: string; caption?: string | null }> | null;
+  updated_at?: string | null;
+}
+
+interface BackendDestinationListResponse {
+  data: BackendDestinationItem[];
+  meta: { page: number; per_page: number; total: number };
+}
+
+export interface BackendRatingResponse {
+  rating: { score: number; comment: string; created_at: string };
+  destination: {
+    id: string;
+    avg_rating: number;
+    rating_count: number;
+    quality_score: number;
+  };
+}
+
+const CATEGORY_ID_BY_NUMBER: Record<number, PublicCategoryId> = {
+  1: "objek-wisata",
+  2: "kuliner",
+  3: "akomodasi",
+  4: "transportasi",
+  5: "jasa-pemandu",
+  6: "kegiatan-layanan",
+};
+
+const CATEGORY_NUMBER_BY_ID: Record<PublicCategoryId, number> = {
+  "objek-wisata": 1,
+  kuliner: 2,
+  akomodasi: 3,
+  transportasi: 4,
+  "jasa-pemandu": 5,
+  "kegiatan-layanan": 6,
+};
+
+function mapCategoryId(cat: { id: number; slug: string }): PublicCategoryId {
+  if (CATEGORY_ID_BY_NUMBER[cat.id]) return CATEGORY_ID_BY_NUMBER[cat.id];
+  if (cat.slug in CATEGORY_NUMBER_BY_ID) return cat.slug as PublicCategoryId;
+  if (cat.slug.includes("kegiatan")) return "kegiatan-layanan";
+  return "objek-wisata";
+}
+
+function mapBackendItemToCard(item: BackendDestinationItem): DestinationCardItem {
+  const minPrice = item.price_min ?? 0;
+  const maxPrice = item.price_max ?? minPrice;
+  return {
+    id: item.id,
+    slug: item.slug,
+    name: item.name,
+    category: {
+      id: mapCategoryId(item.category),
+      name: item.category.name,
+    },
+    district: {
+      id: String(item.district.id),
+      name: item.district.name,
+    },
+    rating: item.avg_rating ?? 0,
+    reviewCount: item.rating_count ?? 0,
+    price: { min: minPrice, max: maxPrice },
+    crowdLevel: item.crowd?.level ?? "SEPI",
+    imageUrl: item.cover_photo_url ?? undefined,
+    imageAlt: item.name,
+  };
+}
+
+function parseOpenHours(openHours?: Record<string, string> | null): {
+  days: string;
+  open: string;
+  close: string;
+} {
+  if (!openHours || Object.keys(openHours).length === 0) {
+    return { days: "Setiap hari", open: "08.00", close: "17.00" };
+  }
+  const entries = Object.entries(openHours);
+  if (openHours.setiap_hari) {
+    const [open = "08:00", close = "17:00"] = openHours.setiap_hari.split("-").map((s) => s.trim());
+    return {
+      days: "Setiap hari",
+      open: open.replace(":", "."),
+      close: close.replace(":", "."),
+    };
+  }
+  if (openHours.check_in || openHours.check_out) {
+    return {
+      days: "Check-in / Check-out",
+      open: (openHours.check_in ?? "14:00").replace(":", "."),
+      close: (openHours.check_out ?? "12:00").replace(":", "."),
+    };
+  }
+  const [firstKey, firstVal] = entries[0];
+  const [open = "08:00", close = "17:00"] = String(firstVal).split("-").map((s) => s.trim());
+  return {
+    days: firstKey.replace(/_/g, " "),
+    open: open.replace(":", "."),
+    close: close.replace(":", "."),
+  };
+}
+
+function mapBackendDetailToPublicDetail(d: BackendDestinationDetail): PublicDestinationDetail {
+  const card = mapBackendItemToCard(d);
+  const facilities = (d.facilities ?? []).map((name) => ({
+    id: name.toLowerCase().replace(/\s+/g, "-"),
+    name,
+  }));
+  const photos = (d.photos ?? []).map((p) => ({
+    url: p.url,
+    alt: p.caption || d.name,
+  }));
+  if (photos.length === 0 && d.cover_photo_url) {
+    photos.push({ url: d.cover_photo_url, alt: d.name });
+  }
+  const hours = parseOpenHours(d.open_hours);
+  const attributes = Object.entries(d.attributes ?? {}).map(([key, value]) => ({
+    label: key.replace(/_/g, " "),
+    value: Array.isArray(value) ? value.join(", ") : String(value),
+  }));
+
+  return {
+    ...card,
+    facilityIds: facilities.map((f) => f.id),
+    keywords: [],
+    description: d.description ?? "",
+    photos,
+    visit: {
+      days: hours.days,
+      open: hours.open,
+      close: hours.close,
+      price: card.price,
+      priceUnit: "per orang",
+      priceBreakdown: [],
+      contact: {
+        phone: d.contact ?? "-",
+        email: "",
+      },
+    },
+    facilities,
+    characteristics: {
+      title: `Karakteristik ${card.category.name}`,
+      items: attributes,
+    },
+    crowd: d.crowd?.level
+      ? {
+          visitorCount: d.crowd.current_visitors ?? 0,
+          capacity: d.capacity ?? 0,
+          level: d.crowd.level,
+          updatedAt: d.crowd.updated_at ?? new Date().toISOString(),
+        }
+      : undefined,
+    location: {
+      address: d.address ?? "",
+      shortAddress: d.address ?? "",
+      lat: d.lat ?? 0,
+      lng: d.lng ?? 0,
+    },
+    reviewSummary: {
+      average: d.avg_rating ?? 0,
+      count: d.rating_count ?? 0,
+    },
+  };
 }
 
 const findMockPublicDestination = (slug: string) =>
@@ -123,12 +316,38 @@ function toCard(d: PublicDestination): DestinationCardItem {
 
 /* ---------- Beranda ---------- */
 
-/**
- * Data Beranda. Mode mock mendukung ?simulate=empty | error | slow.
- * Pada "empty", kategori tetap ada karena dipakai sebagai navigasi.
- */
 export async function getHomeData(simulate?: MockSimulation): Promise<HomeData> {
-  if (!USE_MOCK) return apiFetch<HomeData>(PUBLIC_ENDPOINTS.home);
+  if (!USE_MOCK) {
+    try {
+      const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
+        per_page: 12,
+        sort: "rating",
+      });
+      const popular = res.data.map(mapBackendItemToCard);
+      const crowd: CrowdStatusItem[] = res.data
+        .filter((d) => d.crowd?.level)
+        .slice(0, 6)
+        .map((d) => ({
+          destinationId: d.id,
+          slug: d.slug,
+          name: d.name,
+          visitorCount: d.crowd?.current_visitors ?? 0,
+          crowdLevel: d.crowd!.level!,
+          updatedAt: d.crowd?.updated_at ?? new Date().toISOString(),
+        }));
+
+      return {
+        hero: MOCK_HERO,
+        promo: MOCK_PROMO,
+        categories: MOCK_HOME_CATEGORIES,
+        popular,
+        crowd,
+        generatedAt: new Date().toISOString(),
+      };
+    } catch {
+      // Fallback ke mock jika backend sedang offline saat render awal
+    }
+  }
 
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat data beranda (simulasi).");
@@ -166,9 +385,31 @@ export async function getHomeData(simulate?: MockSimulation): Promise<HomeData> 
 
 /* ---------- Jelajahi ---------- */
 
-/** Pilihan untuk panel filter Jelajahi. */
 export async function getExploreFilterOptions(): Promise<ExploreFilterOptions> {
-  if (!USE_MOCK) return apiFetch<ExploreFilterOptions>(PUBLIC_ENDPOINTS.exploreOptions);
+  if (!USE_MOCK) {
+    try {
+      const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
+        per_page: 50,
+      });
+      const districtMap = new Map<string, PublicDistrict>();
+      for (const item of res.data) {
+        const id = String(item.district.id);
+        if (!districtMap.has(id)) {
+          districtMap.set(id, { id, name: item.district.name });
+        }
+      }
+      const districts = Array.from(districtMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+      return {
+        categories: MOCK_PUBLIC_CATEGORIES,
+        districts: districts.length > 0 ? districts : MOCK_PUBLIC_DISTRICTS,
+        facilities: MOCK_PUBLIC_FACILITIES.filter((f) => MOCK_FILTER_FACILITY_IDS.includes(f.id)),
+        price: EXPLORE_PRICE_SCALE,
+        ratings: MIN_RATING_OPTIONS,
+      };
+    } catch {
+      // Fallback ke opsi statis jika backend offline
+    }
+  }
   return {
     categories: MOCK_PUBLIC_CATEGORIES,
     districts: MOCK_PUBLIC_DISTRICTS,
@@ -178,7 +419,6 @@ export async function getExploreFilterOptions(): Promise<ExploreFilterOptions> {
   };
 }
 
-/** Buang id kecamatan/fasilitas yang tidak dikenal agar ringkasan & hasil konsisten. */
 function sanitizeFilters(query: ExploreQuery, options: ExploreFilterOptions): ExploreFilters {
   return {
     search: query.search,
@@ -191,13 +431,42 @@ function sanitizeFilters(query: ExploreQuery, options: ExploreFilterOptions): Ex
   };
 }
 
-/**
- * Pencarian + filter + paginasi destinasi publik.
- * Mode mock mendukung ?simulate=empty | error | slow. Halaman di luar jangkauan
- * dibatasi ke halaman terakhir.
- */
 export async function searchDestinations(query: ExploreQuery, simulate?: MockSimulation): Promise<ExploreResult> {
-  if (!USE_MOCK) return apiFetch<ExploreResult>(PUBLIC_ENDPOINTS.search(query));
+  if (!USE_MOCK) {
+    const options = await getExploreFilterOptions();
+    const filters = sanitizeFilters(query, options);
+    const facilityNames = filters.facilityIds
+      .map((id) => options.facilities.find((f) => f.id === id)?.name)
+      .filter((name): name is string => Boolean(name));
+
+    const firstCategoryNumber =
+      filters.categoryIds.length > 0 ? CATEGORY_NUMBER_BY_ID[filters.categoryIds[0]] : undefined;
+
+    const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
+      q: filters.search,
+      category_id: firstCategoryNumber,
+      district_id: filters.districtId ? Number(filters.districtId) : undefined,
+      max_price: filters.maxPrice,
+      min_rating: filters.minRating,
+      facilities: facilityNames.length > 0 ? facilityNames : undefined,
+      crowd_level: filters.crowdLevels.length > 0 ? filters.crowdLevels.join(",") : undefined,
+      page: query.page,
+      per_page: Math.min(query.pageSize, 50),
+    });
+
+    const totalItems = res.meta.total;
+    const pageSize = res.meta.per_page || query.pageSize;
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+
+    return {
+      items: res.data.map(mapBackendItemToCard),
+      page: res.meta.page,
+      pageSize,
+      totalItems,
+      totalPages,
+      filters,
+    };
+  }
 
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat hasil pencarian (simulasi).");
@@ -222,29 +491,46 @@ export async function searchDestinations(query: ExploreQuery, simulate?: MockSim
 
 /* ---------- Detail ---------- */
 
-/** Ringkasan destinasi publik berdasarkan slug (untuk halaman detail). */
 export async function getPublicDestinationBySlug(slug: string): Promise<DestinationCardItem | null> {
-  if (!USE_MOCK) return apiFetch<DestinationCardItem | null>(PUBLIC_ENDPOINTS.destination(slug));
+  if (!USE_MOCK) {
+    try {
+      const detail = await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug));
+      return mapBackendItemToCard(detail);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+    }
+  }
   const destination = getMockPublicDestinations().find((d) => d.slug === slug);
   return destination ? toCard(destination) : null;
 }
 
-/** Slug destinasi yang diprerender saat build (Cache Components butuh minimal satu). */
 export async function getPublicDestinationSlugs(): Promise<string[]> {
-  if (!USE_MOCK) return apiFetch<string[]>(PUBLIC_ENDPOINTS.destinationSlugs);
+  if (!USE_MOCK) {
+    try {
+      const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
+        per_page: 50,
+      });
+      if (res.data.length > 0) return res.data.map((d) => d.slug);
+    } catch {
+      // Fallback ke mock slugs agar next build tetap bisa prerender saat backend offline
+    }
+  }
   return getMockPublicDestinations().map((d) => d.slug);
 }
 
-/**
- * Detail lengkap destinasi (deskripsi, kunjungan, fasilitas, karakteristik,
- * keramaian, lokasi, galeri, ringkasan ulasan).
- * Mode mock mendukung ?simulate=empty | error | slow.
- */
 export async function getPublicDestinationDetail(
   slug: string,
   simulate?: MockSimulation
 ): Promise<PublicDestinationDetail | null> {
-  if (!USE_MOCK) return apiFetch<PublicDestinationDetail | null>(PUBLIC_ENDPOINTS.destination(slug));
+  if (!USE_MOCK) {
+    try {
+      const detail = await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug));
+      return mapBackendDetailToPublicDetail(detail);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
+  }
 
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat detail destinasi (simulasi).");
@@ -257,17 +543,14 @@ export async function getPublicDestinationDetail(
     return { ...detail, crowd: undefined, reviewSummary: { average: 0, count: 0 } };
   }
 
-  // Ringkasan selalu dihitung dari ulasan yang benar-benar ditampilkan
   return { ...detail, reviewSummary: summarizeReviews(getMockDestinationReviews(destination)) };
 }
 
-/** Semua ulasan destinasi + ringkasannya. */
+/** Endpoint daftar ulasan belum tersedia di SDD 8.2 (bagian 8 PDF) — memakai mock sementara. */
 export async function getPublicDestinationReviews(
   slug: string,
   simulate?: MockSimulation
 ): Promise<DestinationReviewsData> {
-  if (!USE_MOCK) return apiFetch<DestinationReviewsData>(PUBLIC_ENDPOINTS.destinationReviews(slug));
-
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat ulasan destinasi (simulasi).");
   if (simulate === "empty") return { summary: { average: 0, count: 0 }, items: [] };
@@ -279,12 +562,25 @@ export async function getPublicDestinationReviews(
   return { summary: summarizeReviews(items), items };
 }
 
-/** Usaha lain di sekitar destinasi (kategori berbeda). */
 export async function getPublicRelatedBusinesses(
   slug: string,
   simulate?: MockSimulation
 ): Promise<DestinationCardItem[]> {
-  if (!USE_MOCK) return apiFetch<DestinationCardItem[]>(PUBLIC_ENDPOINTS.destinationRelated(slug));
+  if (!USE_MOCK) {
+    try {
+      const current = await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug));
+      const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
+        district_id: current.district.id,
+        per_page: 6,
+      });
+      return res.data
+        .filter((d) => d.slug !== slug && d.category.id !== current.category.id)
+        .slice(0, 4)
+        .map(mapBackendItemToCard);
+    } catch {
+      return [];
+    }
+  }
 
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat usaha terkait (simulasi).");
@@ -295,12 +591,25 @@ export async function getPublicRelatedBusinesses(
   return getMockRelatedDestinations(destination, getMockPublicDestinations()).map(toCard);
 }
 
-/** Destinasi lain dengan kategori yang sama. */
 export async function getPublicSimilarDestinations(
   slug: string,
   simulate?: MockSimulation
 ): Promise<DestinationCardItem[]> {
-  if (!USE_MOCK) return apiFetch<DestinationCardItem[]>(PUBLIC_ENDPOINTS.destinationSimilar(slug));
+  if (!USE_MOCK) {
+    try {
+      const current = await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug));
+      const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
+        category_id: current.category.id,
+        per_page: 6,
+      });
+      return res.data
+        .filter((d) => d.slug !== slug)
+        .slice(0, 4)
+        .map(mapBackendItemToCard);
+    } catch {
+      return [];
+    }
+  }
 
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat wisata serupa (simulasi).");
@@ -311,19 +620,39 @@ export async function getPublicSimilarDestinations(
   return getMockSimilarDestinations(destination, getMockPublicDestinations()).map(toCard);
 }
 
-/* ---------- Itinerary ---------- */
+/* ---------- Rating & Favorit (Endpoint Backend SDD 8.2) ---------- */
+
+export async function rateDestination(
+  destinationId: string,
+  input: DestinationRatingInput
+): Promise<BackendRatingResponse> {
+  return apiSend<BackendRatingResponse>(PUBLIC_ENDPOINTS.rateDestination(destinationId), "POST", {
+    score: input.rating,
+    comment: input.comment || undefined,
+  });
+}
+
+export async function setDestinationFavorite(
+  destinationId: string,
+  favorite: boolean
+): Promise<{ destination_id: string; is_favorite: boolean }> {
+  return apiSend<{ destination_id: string; is_favorite: boolean }>(
+    PUBLIC_ENDPOINTS.favorite(destinationId),
+    favorite ? "PUT" : "DELETE"
+  );
+}
+
+/* ---------- Itinerary (Belum tersedia di backend, bagian 8 PDF) ---------- */
 
 const findMockItinerary = (idOrSlug: string) =>
   getMockItineraryStore().find((itinerary) => itinerary.id === idOrSlug || itinerary.slug === idOrSlug) ?? null;
 
-/** "08.00" / "08:00" → "08:00"; nilai tak dikenal memakai fallback. */
 function toTimeValue(value: string, fallback: string) {
   if (/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return value;
   if (/^([01]\d|2[0-3])\.([0-5]\d)$/.test(value)) return value.replace(".", ":");
   return fallback;
 }
 
-/** Opsi picker dibangun dari detail destinasi yang sudah ada. */
 function buildMockDestinationOptions(now: number): ItineraryDestinationOption[] {
   return getMockPublicDestinations().map((destination) => {
     const detail = getMockDestinationDetail(destination, now);
@@ -345,7 +674,7 @@ const slugifyTitle = (text: string) =>
   text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "itinerary";
 
@@ -366,10 +695,7 @@ function uniqueItinerarySlug(title: string, items: Itinerary[]) {
   return `${base}-${suffix}`;
 }
 
-/** Daftar itinerary pengunjung. */
 export async function getPublicItineraries(simulate?: MockSimulation): Promise<ItineraryListData> {
-  if (!USE_MOCK) return apiFetch<ItineraryListData>(PUBLIC_ENDPOINTS.itineraries);
-
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat itinerary (simulasi).");
 
@@ -377,13 +703,10 @@ export async function getPublicItineraries(simulate?: MockSimulation): Promise<I
   return { items, generatedAt: new Date().toISOString() };
 }
 
-/** Detail itinerary + pilihan destinasi untuk Builder. */
 export async function getPublicItinerary(
   idOrSlug: string,
   simulate?: MockSimulation
 ): Promise<ItineraryBuilderData | null> {
-  if (!USE_MOCK) return apiFetch<ItineraryBuilderData | null>(PUBLIC_ENDPOINTS.itinerary(idOrSlug));
-
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat itinerary (simulasi).");
 
@@ -391,7 +714,6 @@ export async function getPublicItinerary(
   if (!found) return null;
 
   const now = Date.now();
-  // Peringatan keramaian memakai acuan waktu request agar "10 menit lalu" konsisten.
   const itinerary =
     simulate === "empty"
       ? { ...found, days: found.days.map((day) => ({ ...day, stops: [] })) }
@@ -414,15 +736,11 @@ export async function getPublicItinerary(
   };
 }
 
-/** Slug itinerary awal untuk generateStaticParams. */
 export async function getPublicItinerarySlugs(): Promise<string[]> {
-  if (!USE_MOCK) return apiFetch<string[]>(PUBLIC_ENDPOINTS.itinerarySlugs);
   return getMockItineraryStore().map((itinerary) => itinerary.slug);
 }
 
 export async function createPublicItinerary(input: ItineraryCreateInput): Promise<ItineraryListItem> {
-  if (!USE_MOCK) return apiSend<ItineraryListItem>(PUBLIC_ENDPOINTS.itineraries, "POST", input);
-
   await wait(300);
   const store = getMockItineraryStore();
   const itinerary: Itinerary = {
@@ -444,8 +762,6 @@ export async function updatePublicItinerary(
   idOrSlug: string,
   input: ItinerarySaveInput
 ): Promise<ItineraryListItem> {
-  if (!USE_MOCK) return apiSend<ItineraryListItem>(PUBLIC_ENDPOINTS.itinerary(idOrSlug), "PATCH", input);
-
   await wait(300);
   const store = getMockItineraryStore();
   const existing = findMockItinerary(idOrSlug);
@@ -462,8 +778,6 @@ export async function updatePublicItinerary(
 }
 
 export async function renamePublicItinerary(idOrSlug: string, title: string): Promise<ItineraryListItem> {
-  if (!USE_MOCK) return apiSend<ItineraryListItem>(PUBLIC_ENDPOINTS.itinerary(idOrSlug), "PATCH", { title });
-
   await wait(300);
   const store = getMockItineraryStore();
   const existing = findMockItinerary(idOrSlug);
@@ -475,11 +789,6 @@ export async function renamePublicItinerary(idOrSlug: string, title: string): Pr
 }
 
 export async function deletePublicItinerary(idOrSlug: string): Promise<void> {
-  if (!USE_MOCK) {
-    await apiSend<void>(PUBLIC_ENDPOINTS.itinerary(idOrSlug), "DELETE");
-    return;
-  }
-
   await wait(300);
   const store = getMockItineraryStore();
   const existing = findMockItinerary(idOrSlug);
@@ -487,14 +796,11 @@ export async function deletePublicItinerary(idOrSlug: string): Promise<void> {
   setMockItineraryStore(store.filter((item) => item.id !== existing.id));
 }
 
-/* ---------- Rekomendasi ---------- */
+/* ---------- Rekomendasi (Belum tersedia di backend, bagian 8 PDF) ---------- */
 
-/** 12 pilihan umum untuk tamu + jumlah katalog untuk CTA Jelajahi. */
 export async function getGeneralRecommendations(
   simulate?: MockSimulation
 ): Promise<GeneralRecommendationsData> {
-  if (!USE_MOCK) return apiFetch<GeneralRecommendationsData>(PUBLIC_ENDPOINTS.recommendations);
-
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat rekomendasi (simulasi).");
 
@@ -505,12 +811,9 @@ export async function getGeneralRecommendations(
   };
 }
 
-/** 10 rekomendasi personal + profil favorit/rating pengunjung contoh. */
 export async function getPersonalRecommendations(
   simulate?: MockSimulation
 ): Promise<PersonalRecommendationsData> {
-  if (!USE_MOCK) return apiFetch<PersonalRecommendationsData>(PUBLIC_ENDPOINTS.recommendationsPersonal);
-
   await wait(simulate === "slow" ? 2500 : 300);
   if (simulate === "error") throw new Error("Gagal memuat rekomendasi personal (simulasi).");
 
