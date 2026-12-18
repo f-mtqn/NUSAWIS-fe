@@ -66,6 +66,22 @@ function buildUrl(endpoint: string, query?: QueryParams): string {
   return isBrowser ? `${url.pathname}${url.search}` : url.toString();
 }
 
+/**
+ * Di server (Server Component / Server Action) browser tidak ikut mengirim cookie, jadi
+ * cookie sesi request saat ini diteruskan manual ke backend. Saat build (tanpa request)
+ * cookies() melempar error → kirim tanpa cookie.
+ */
+async function serverCookieHeader(): Promise<Record<string, string>> {
+  if (typeof window !== "undefined") return {};
+  try {
+    const { cookies } = await import("next/headers");
+    const cookieHeader = (await cookies()).toString();
+    return cookieHeader ? { Cookie: cookieHeader } : {};
+  } catch {
+    return {};
+  }
+}
+
 export interface FetcherOptions extends RequestInit {
   query?: QueryParams;
   /** Jangan panggil global 401 handler (mis. saat cek /users/me atau login). */
@@ -83,6 +99,7 @@ export async function fetcher<T>(
     credentials: "include",
     headers: {
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(await serverCookieHeader()),
       ...headers,
     },
     body,

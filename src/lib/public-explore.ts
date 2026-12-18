@@ -42,14 +42,6 @@ export const MIN_RATING_OPTIONS: { value: MinRating; label: string }[] = [
   { value: 4.5, label: "4,5+" },
 ];
 
-const CATEGORY_IDS: PublicCategoryId[] = [
-  "objek-wisata",
-  "kuliner",
-  "akomodasi",
-  "transportasi",
-  "jasa-pemandu",
-  "kegiatan-layanan",
-];
 const CROWD_LEVELS: CrowdLevel[] = ["SEPI", "SEDANG", "RAMAI"];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -95,7 +87,7 @@ export function parseExploreParams(params: RawParams): ExplorePageState {
     query: {
       search,
       categoryIds: unique(all(params[EXPLORE_PARAMS.category])).filter((id): id is PublicCategoryId =>
-        CATEGORY_IDS.includes(id as PublicCategoryId)
+        SLUG.test(id)
       ),
       districtId: [first(params[EXPLORE_PARAMS.district])].find((id) => id && SLUG.test(id)),
       maxPrice,
@@ -161,33 +153,3 @@ export const normalizeText = (text: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/**
- * Aturan:
- * - kata kunci: setiap kata harus muncul di nama/kategori/kecamatan/kata kunci;
- * - antarjenis filter digabung DAN;
- * - kategori & tingkat keramaian: salah satu yang dipilih (ATAU);
- * - fasilitas: harus memiliki SEMUA fasilitas yang dipilih;
- * - harga: harga terendah destinasi ≤ harga maksimum.
- */
-export function matchesExploreFilters(destination: PublicDestination, filters: ExploreFilters) {
-  if (filters.search) {
-    const haystack = normalizeText(
-      [
-        destination.name,
-        destination.category.name,
-        destination.district.name,
-        `kec ${destination.district.name}`,
-        ...destination.keywords,
-      ].join(" ")
-    );
-    const words = normalizeText(filters.search).split(" ").filter(Boolean);
-    if (!words.every((w) => haystack.includes(w))) return false;
-  }
-  if (filters.categoryIds.length > 0 && !filters.categoryIds.includes(destination.category.id)) return false;
-  if (filters.districtId && destination.district.id !== filters.districtId) return false;
-  if (filters.maxPrice !== undefined && destination.price.min > filters.maxPrice) return false;
-  if (!filters.facilityIds.every((id) => destination.facilityIds.includes(id))) return false;
-  if (filters.crowdLevels.length > 0 && !filters.crowdLevels.includes(destination.crowdLevel)) return false;
-  if (filters.minRating && destination.rating < filters.minRating) return false;
-  return true;
-}

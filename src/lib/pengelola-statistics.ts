@@ -11,8 +11,11 @@ export const PENGELOLA_STATISTICS_PARAMS = {
   simulate: "simulate",
 } as const;
 
-/** Batas data contoh yang tersedia. */
-export const PENGELOLA_STATISTICS_RANGE: StatisticsPeriod = { from: "2026-01-01", to: "2026-10-26" };
+/** Rentang periode yang boleh dipilih: sampai hari ini (data dari backend). */
+export const PENGELOLA_STATISTICS_RANGE: StatisticsPeriod = {
+  from: "2000-01-01",
+  to: new Date().toISOString().slice(0, 10),
+};
 export const PENGELOLA_STATISTICS_MAX_DAYS = 366;
 
 type RawParams = Record<string, string | string[] | undefined>;

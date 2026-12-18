@@ -40,7 +40,6 @@ async function PersonalRecommendationsContent({ searchParams }: { searchParams: 
   try {
     data = await getPersonalRecommendations(mockSimulation);
   } catch (error) {
-    if (mockSimulation !== "error") throw error;
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <RecommendationError title="Rekomendasi personal gagal dimuat" message={message} />;

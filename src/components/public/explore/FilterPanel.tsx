@@ -100,6 +100,7 @@ export default function FilterPanel({
 
         <PriceRangeField name={EXPLORE_PARAMS.price} scale={options.price} defaultValue={filters.maxPrice} />
 
+        {options.facilities.length > 0 && (
         <FilterGroup legend="Fasilitas">
           {options.facilities.map((f) => (
             <Checkbox
@@ -112,6 +113,7 @@ export default function FilterPanel({
             />
           ))}
         </FilterGroup>
+        )}
 
         <FilterGroup legend="Tingkat keramaian">
           {CROWD_LEVEL_ORDER.map((level) => (

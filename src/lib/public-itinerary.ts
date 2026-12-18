@@ -12,7 +12,6 @@ import type {
   ItineraryStop,
   ItinerarySummary,
   PublicDestination,
-  PublicViewer,
 } from "@/types/public";
 import { formatRupiah } from "@/lib/public-routes";
 import { formatDateLong } from "@/utils/format";
@@ -451,11 +450,6 @@ export function parseItineraryRenameInput(value: unknown): ItineraryValidation<{
   if (!title) return { ok: false, message: "Judul itinerary wajib diisi.", fieldErrors: { title: "Judul itinerary wajib diisi." } };
   return { ok: true, value: { id: source.id, title } };
 }
-
-/* ---------- Identitas demo ---------- */
-
-/** Pengunjung contoh untuk sesi itinerary (mock auth). */
-export const ITINERARY_DEMO_VIEWER: PublicViewer = { id: "user-rani", name: "Rani" };
 
 /** Apakah stop berasal dari destinasi yang sedang ramai. */
 export function isCrowded(stop: ItineraryStop) {

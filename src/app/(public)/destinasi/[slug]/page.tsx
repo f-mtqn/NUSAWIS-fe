@@ -6,8 +6,6 @@ import DestinationDetailError from "@/components/public/destination/DestinationD
 import DestinationDetailSkeleton from "@/components/public/destination/DestinationDetailSkeleton";
 import DestinationDetailView from "@/components/public/destination/DestinationDetailView";
 import {
-  DEMO_SESSION_PARAM,
-  MOCK_PUBLIC_VIEWER,
   parseDestinationSimulation,
   toDestinationMockSimulation,
   type DestinationMockSimulation,
@@ -20,7 +18,6 @@ import {
   getPublicRelatedBusinesses,
   getPublicSimilarDestinations,
 } from "@/services/public";
-import type { PublicViewer } from "@/types/public";
 
 /** Destinasi yang sudah diketahui diprerender; slug lain dirender saat diminta. */
 export async function generateStaticParams() {
@@ -67,21 +64,21 @@ async function DestinationContent({
 
   const simulation = parseDestinationSimulation(query.simulate);
   const mockSimulation = toDestinationMockSimulation(simulation);
-  const viewer: PublicViewer | null = query[DEMO_SESSION_PARAM] === "1" ? MOCK_PUBLIC_VIEWER : null;
 
   let data: Awaited<ReturnType<typeof loadDestinationDetail>>;
 
   try {
     data = await loadDestinationDetail(slug, mockSimulation);
   } catch (error) {
-    if (mockSimulation !== "error") throw error;
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <DestinationDetailError message={message} />;
   }
 
-  const [destination, reviews, related, similar] = data;
+  const [destination, loadedReviews, related, similar] = data;
   if (!destination) notFound();
+  // Endpoint daftar ulasan belum ada di backend → daftar kosong, ringkasan dari detail.
+  const reviews = loadedReviews ?? { summary: destination.reviewSummary, items: [] };
 
   return (
     <DestinationDetailView
@@ -89,7 +86,7 @@ async function DestinationContent({
       reviews={reviews}
       related={related}
       similar={similar}
-      viewer={viewer}
+      viewer={null}
       generatedAt={new Date().toISOString()}
     />
   );
@@ -99,7 +96,7 @@ async function DestinationContent({
 function loadDestinationDetail(slug: string, simulate: DestinationMockSimulation | undefined) {
   return Promise.all([
     getPublicDestinationDetail(slug, simulate),
-    getPublicDestinationReviews(slug, simulate),
+    getPublicDestinationReviews(slug, simulate).catch(() => null),
     getPublicRelatedBusinesses(slug, simulate),
     getPublicSimilarDestinations(slug, simulate),
   ]);

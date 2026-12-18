@@ -6,14 +6,8 @@ import type { CrowdLevel, Paginated } from "./admin";
 
 export type { CrowdLevel, Paginated };
 
-/** id kategori sama dengan data dasar admin (MASTER_CATEGORY_SEED). */
-export type PublicCategoryId =
-  | "objek-wisata"
-  | "kuliner"
-  | "akomodasi"
-  | "transportasi"
-  | "jasa-pemandu"
-  | "kegiatan-layanan";
+/** id kategori publik = `categories.slug` dari backend. */
+export type PublicCategoryId = string;
 
 export interface PublicCategory {
   id: PublicCategoryId;
@@ -42,7 +36,8 @@ export interface DestinationCardItem {
   rating: number;
   reviewCount: number;
   price: PriceRange;
-  crowdLevel: CrowdLevel;
+  /** null = data keramaian belum ada / lebih tua dari 6 jam (backend). */
+  crowdLevel: CrowdLevel | null;
   /** Kosong → komponen menampilkan gambar cadangan. */
   imageUrl?: string;
   imageAlt: string;
@@ -266,7 +261,7 @@ export interface ItineraryStop {
   endTime: string;
   /** Estimasi biaya per orang (Rupiah). */
   costPerPerson: number;
-  crowdLevel: CrowdLevel;
+  crowdLevel: CrowdLevel | null;
   /** ISO 8601; acuan peringatan keramaian. */
   crowdUpdatedAt?: string;
 }
@@ -336,7 +331,7 @@ export interface ItineraryDestinationOption {
   openingHours: { open: string; close: string };
   estimatedCostPerPerson: number;
   priceUnit: string;
-  crowdLevel: CrowdLevel;
+  crowdLevel: CrowdLevel | null;
   crowdUpdatedAt?: string;
   imageUrl?: string;
   imageAlt: string;

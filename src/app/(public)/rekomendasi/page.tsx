@@ -43,7 +43,6 @@ async function RecommendationsContent({ searchParams }: { searchParams: SearchPa
   try {
     data = await getGeneralRecommendations(mockSimulation);
   } catch (error) {
-    if (mockSimulation !== "error") throw error;
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <RecommendationError title="Rekomendasi gagal dimuat" message={message} />;

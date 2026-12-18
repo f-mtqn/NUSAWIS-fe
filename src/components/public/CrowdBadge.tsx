@@ -19,7 +19,15 @@ export function CrowdSymbolIcon({ symbol, className = "h-3 w-3" }: { symbol: Cro
 }
 
 /** Badge tingkat keramaian: simbol + warna + teks, jadi tidak bergantung warna saja. */
-export default function CrowdBadge({ level, className }: { level: CrowdLevel; className?: string }) {
+export default function CrowdBadge({ level, className }: { level: CrowdLevel | null; className?: string }) {
+  if (!level) {
+    // Backend: crowd.level null = belum ada data / data lebih tua dari 6 jam.
+    return (
+      <span title="Data keramaian belum diperbarui" className="inline-flex">
+        <StatusBadge label="Belum diperbarui" tone="neutral" className={className} />
+      </span>
+    );
+  }
   const meta = CROWD_LEVEL_META[level];
   return (
     <span title={meta.hint} className="inline-flex">

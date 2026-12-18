@@ -37,7 +37,6 @@ async function ItineraryContent({ searchParams }: { searchParams: SearchParams }
   try {
     data = await getPublicItineraries(mockSimulation);
   } catch (error) {
-    if (mockSimulation !== "error") throw error;
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <ItineraryListError message={message} />;

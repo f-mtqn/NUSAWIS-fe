@@ -2,7 +2,7 @@
  * Helper murni halaman Detail Wisata (dipakai server & klien):
  * parsing mode simulasi, format jam kunjungan, tautan peta, dan ringkasan ulasan.
  */
-import type { DestinationLocation, DestinationVisitInfo, PublicReview, PublicViewer, ReviewSummary } from "@/types/public";
+import type { DestinationLocation, DestinationVisitInfo, PublicReview, ReviewSummary } from "@/types/public";
 import {
   PUBLIC_SIMULATIONS,
   parsePublicSimulation,
@@ -10,12 +10,6 @@ import {
   type PublicMockSimulation,
   type PublicSimulation,
 } from "./public-simulation";
-
-/** Pengunjung contoh untuk mode pratinjau `?masuk=1` (mock sesi). */
-export const MOCK_PUBLIC_VIEWER: PublicViewer = { id: "user-rani", name: "Rani" };
-
-/** Parameter URL untuk membuka halaman dalam mode pengunjung masuk. */
-export const DEMO_SESSION_PARAM = "masuk";
 
 /** Alias lama untuk halaman detail. */
 export const DESTINATION_SIMULATIONS = PUBLIC_SIMULATIONS;

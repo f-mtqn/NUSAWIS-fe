@@ -7,7 +7,6 @@ import PublicIcon, { StarIcon } from "@/components/public/PublicIcon";
 import { outlinePillClasses } from "@/components/public/styles";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
-import { DEMO_SESSION_PARAM } from "@/lib/public-destination";
 import { formatRating } from "@/lib/public-routes";
 import type { DestinationRatingInput } from "@/types/public";
 import { formatNumber } from "@/utils/format";
@@ -33,7 +32,6 @@ export default function ReviewsSection({
   const [toast, setToast] = useState<string | null>(null);
 
   const loginHref = `/login?redirect=${encodeURIComponent(`/destinasi/${destinationSlug}`)}`;
-  const previewHref = `/destinasi/${encodeURIComponent(destinationSlug)}?${DEMO_SESSION_PARAM}=1`;
 
   async function handleSubmit(input: DestinationRatingInput) {
     const isUpdate = Boolean(myReview);
@@ -91,26 +89,6 @@ export default function ReviewsSection({
         </div>
       </div>
 
-      <p className="mt-2 text-xs text-muted">
-        {viewer ? (
-          <>
-            Mode pratinjau sebagai {viewer.name}.{" "}
-            <Link
-              href={`/destinasi/${encodeURIComponent(destinationSlug)}`}
-              className="font-medium text-primary hover:underline"
-            >
-              Keluar dari pratinjau
-            </Link>
-          </>
-        ) : (
-          <>
-            Ingin mencoba modal rating?{" "}
-            <Link href={previewHref} className="font-medium text-primary hover:underline">
-              Pratinjau mode masuk
-            </Link>
-          </>
-        )}
-      </p>
 
       {reviews.length > 0 ? (
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">

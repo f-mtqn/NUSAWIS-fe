@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import Container from "@/components/layouts/Container";
 import { Button } from "@/components/ui/Button";
 import TextField from "@/components/ui/TextField";
+import { getPublicCategories } from "@/services/public";
 import { ApiError } from "@/services/api";
 import {
   changePassword,
@@ -16,14 +17,6 @@ import {
 } from "@/services/auth";
 import type { BusinessSubmissionOut } from "@/types/auth";
 
-const SDD_CATEGORIES = [
-  { id: 1, name: "Objek Wisata" },
-  { id: 2, name: "Kuliner" },
-  { id: 3, name: "Akomodasi" },
-  { id: 4, name: "Transportasi" },
-  { id: 5, name: "Jasa Pemandu" },
-  { id: 6, name: "Kegiatan & Layanan Wisata" },
-];
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -45,7 +38,19 @@ export default function ProfilePage() {
   const [showReapplyForm, setShowReapplyForm] = useState(false);
 
   const [bizName, setBizName] = useState("");
-  const [bizCategoryId, setBizCategoryId] = useState(2);
+  const [bizCategoryId, setBizCategoryId] = useState<number | null>(null);
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+
+  // Kategori diambil dari backend (belum ada endpoint khusus; dikumpulkan dari data destinasi).
+  useEffect(() => {
+    void getPublicCategories()
+      .then((items) => {
+        const list = items.map((c) => ({ id: c.apiId, name: c.name }));
+        setCategories(list);
+        setBizCategoryId((current) => current ?? list[0]?.id ?? null);
+      })
+      .catch(() => setCategories([]));
+  }, []);
   const [bizDesc, setBizDesc] = useState("");
   const [bizAddress, setBizAddress] = useState("");
   const [bizContact, setBizContact] = useState("");
@@ -108,6 +113,10 @@ export default function ProfilePage() {
 
   async function handleBusinessSubmit(e: FormEvent) {
     e.preventDefault();
+    if (bizCategoryId === null) {
+      setBizErr("Kategori belum dimuat dari server. Coba muat ulang halaman.");
+      return;
+    }
     setSavingBiz(true);
     setBizErr(null);
     setBizMsg(null);
@@ -264,11 +273,11 @@ export default function ProfilePage() {
                   </label>
                   <select
                     id="biz-category"
-                    value={bizCategoryId}
+                    value={bizCategoryId ?? ""}
                     onChange={(e) => setBizCategoryId(Number(e.target.value))}
                     className="h-[52px] w-full rounded-lg border border-line bg-white px-3 text-[15px]"
                   >
-                    {SDD_CATEGORIES.map((c) => (
+                    {categories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
                       </option>

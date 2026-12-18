@@ -52,7 +52,6 @@ async function ItineraryBuilderContent({ params, searchParams }: { params: Param
   try {
     data = await getPublicItinerary(id, mockSimulation);
   } catch (error) {
-    if (mockSimulation !== "error") throw error;
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <ItineraryBuilderError message={message} />;
