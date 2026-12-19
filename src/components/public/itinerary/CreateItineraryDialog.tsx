@@ -1,25 +1,43 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { createItineraryAction } from "@/app/(public)/itinerary/actions";
+import { createItineraryAction, generateItineraryAction } from "@/app/(public)/itinerary/actions";
+import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormField, inputClasses } from "@/components/ui/FormField";
-import { parseItineraryCreateInput, ITINERARY_MAX_TITLE_LENGTH } from "@/lib/public-itinerary";
-import type { ItineraryListItem } from "@/types/public";
+import {
+  parseItineraryCreateInput,
+  parseItineraryGenerateInput,
+  ITINERARY_MAX_TITLE_LENGTH,
+} from "@/lib/public-itinerary";
+import type { ItineraryCategoryOption, ItineraryListItem, ItineraryPace } from "@/types/public";
+import { cn } from "@/utils/cn";
 import ItineraryDialogShell from "./ItineraryDialogShell";
 import { MoneyInput } from "./shared";
+import SmartPreferencesFields from "./SmartPreferencesFields";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Modal buat itinerary baru. Default: 2 orang, Rp500.000, langsung buka builder. */
+type Mode = "auto" | "manual";
+
+/**
+ * Modal buat itinerary baru.
+ * - Otomatis (default): jadwal disusun sistem dari budget, rekomendasi, dan kategori yang disukai.
+ * - Kosong: itinerary tanpa jadwal, destinasi ditambah sendiri.
+ */
 export default function CreateItineraryDialog({
+  categories,
   onClose,
   onCreated,
 }: {
+  categories: ItineraryCategoryOption[];
   onClose: () => void;
-  onCreated: (itinerary: ItineraryListItem, openBuilder: boolean, message: string) => void;
+  onCreated: (itinerary: ItineraryListItem, openBuilder: boolean, message: string, notes?: string[]) => void;
 }) {
+  const [mode, setMode] = useState<Mode>("auto");
+  const [pace, setPace] = useState<ItineraryPace>("SEDANG");
+  const [categoryIds, setCategoryIds] = useState<number[]>([]);
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(today);
@@ -35,7 +53,8 @@ export default function CreateItineraryDialog({
     setFailure("");
     setFieldErrors({});
 
-    const parsed = parseItineraryCreateInput({ title, startDate, endDate, participants, budget });
+    const raw = { title, startDate, endDate, participants, budget, pace, categoryIds };
+    const parsed = mode === "auto" ? parseItineraryGenerateInput(raw) : parseItineraryCreateInput(raw);
     if (!parsed.ok) {
       setFailure(parsed.message);
       setFieldErrors(parsed.fieldErrors ?? {});
@@ -43,10 +62,12 @@ export default function CreateItineraryDialog({
     }
 
     setPending(true);
-    const result = await createItineraryAction(parsed.value);
+    const result =
+      mode === "auto" ? await generateItineraryAction(parsed.value) : await createItineraryAction(parsed.value);
     setPending(false);
     if (result.ok && result.itinerary) {
-      onCreated(result.itinerary, openBuilder, result.message);
+      // Itinerary otomatis selalu dibuka di builder supaya bisa langsung ditinjau / diacak ulang.
+      onCreated(result.itinerary, mode === "auto" || openBuilder, result.message, result.notes);
       return;
     }
     setFailure(result.message);
@@ -57,24 +78,59 @@ export default function CreateItineraryDialog({
     <ItineraryDialogShell
       onClose={onClose}
       pending={pending}
+      size={mode === "auto" ? "lg" : "md"}
       title="Buat itinerary"
-      description="Mulai rencana perjalanan baru. Destinasi dapat ditambahkan setelah itinerary dibuat."
+      description={
+        mode === "auto"
+          ? "Isi budget dan tanggal, sistem menyusun jadwal dari rekomendasi yang cocok untukmu."
+          : "Mulai rencana kosong. Destinasi ditambahkan sendiri setelah itinerary dibuat."
+      }
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
             Batal
           </Button>
           <Button type="submit" form="create-itinerary-form" disabled={pending}>
-            {pending ? "Membuat…" : "Buat itinerary"}
+            {mode === "auto" && !pending && <PublicIcon name="sparkle" className="h-4 w-4" />}
+            {pending ? (mode === "auto" ? "Menyusun jadwal…" : "Membuat…") : mode === "auto" ? "Susunkan itinerary" : "Buat itinerary"}
           </Button>
         </>
       }
     >
       <form id="create-itinerary-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+        <div role="tablist" aria-label="Cara membuat itinerary" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+          {(
+            [
+              { value: "auto", label: "Otomatis", icon: "sparkle" },
+              { value: "manual", label: "Kosong", icon: "pencil" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={mode === tab.value}
+              onClick={() => {
+                setMode(tab.value);
+                setFieldErrors({});
+                setFailure("");
+              }}
+              disabled={pending}
+              className={cn(
+                "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
+                mode === tab.value ? "bg-white text-primary-strong shadow-sm" : "text-muted hover:text-ink"
+              )}
+            >
+              <PublicIcon name={tab.icon} className="h-4 w-4" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         <FormField
           id="create-itinerary-title"
-          label="Judul"
-          required
+          label={mode === "auto" ? "Judul (opsional)" : "Judul"}
+          required={mode === "manual"}
           error={fieldErrors.title}
           labelAside={
             <span className="text-xs text-muted">
@@ -89,8 +145,7 @@ export default function CreateItineraryDialog({
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={ITINERARY_MAX_TITLE_LENGTH}
-              placeholder="mis. Akhir pekan Aruna–Seroja"
-              autoFocus
+              placeholder={mode === "auto" ? "Kosongkan untuk judul otomatis" : "mis. Akhir pekan Aruna–Seroja"}
               className={inputClasses({ invalid: Boolean(fieldErrors.title), className: "h-11" })}
             />
           )}
@@ -141,7 +196,12 @@ export default function CreateItineraryDialog({
             )}
           </FormField>
 
-          <FormField id="create-itinerary-budget" label="Batas budget" required error={fieldErrors.budget}>
+          <FormField
+          id="create-itinerary-budget"
+          label={mode === "auto" ? "Budget total" : "Batas budget"}
+          required
+          error={fieldErrors.budget}
+        >
             {({ id, ...field }) => (
               <MoneyInput
                 id={id}
@@ -154,13 +214,26 @@ export default function CreateItineraryDialog({
           </FormField>
         </div>
 
-        <div className="pt-1">
-          <Checkbox
-            label="Buka builder setelah dibuat"
-            checked={openBuilder}
-            onChange={(event) => setOpenBuilder(event.target.checked)}
+        {mode === "auto" ? (
+          <SmartPreferencesFields
+            idPrefix="create-itinerary"
+            pace={pace}
+            categoryIds={categoryIds}
+            categories={categories}
+            disabled={pending}
+            error={fieldErrors.categoryIds ?? fieldErrors.pace}
+            onPaceChange={setPace}
+            onCategoryIdsChange={setCategoryIds}
           />
-        </div>
+        ) : (
+          <div className="pt-1">
+            <Checkbox
+              label="Buka builder setelah dibuat"
+              checked={openBuilder}
+              onChange={(event) => setOpenBuilder(event.target.checked)}
+            />
+          </div>
+        )}
 
         {failure && (
           <p role="alert" className="rounded-lg bg-danger-soft px-3.5 py-2.5 text-sm text-danger">

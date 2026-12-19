@@ -14,18 +14,24 @@ export default function ItineraryStopCard({
   total,
   dayNumber,
   disabled = false,
+  rerolling = false,
   onUpdate,
   onRemove,
   onMove,
+  onReroll,
 }: {
   stop: ItineraryStop;
   index: number;
   total: number;
   dayNumber: number;
   disabled?: boolean;
+  /** Sedang mencari pengganti destinasi ini. */
+  rerolling?: boolean;
   onUpdate: (patch: Partial<Pick<ItineraryStop, "startTime" | "endTime" | "costPerPerson">>) => void;
   onRemove: () => void;
   onMove: (direction: "up" | "down") => void;
+  /** Ganti destinasi dengan alternatif dari sistem (itinerary cerdas). */
+  onReroll?: () => void;
 }) {
   const fieldId = useId();
   const start = parseTimeToMinutes(stop.startTime);
@@ -46,6 +52,17 @@ export default function ItineraryStopCard({
             Jam buka: {formatOpeningHours(stop.openingHours)} · {stop.category.name} · Kec.{" "}
             {stop.district.name}
           </p>
+          {stop.source === "AUTO" ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary-strong">
+              <PublicIcon name="sparkle" className="h-3.5 w-3.5 shrink-0" />
+              <span>Dipilih sistem: {stop.reason ?? "Direkomendasikan untukmu"}</span>
+            </p>
+          ) : (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-muted">
+              <PublicIcon name="pencil" className="h-3.5 w-3.5 shrink-0" />
+              Ditambahkan sendiri
+            </p>
+          )}
         </div>
       </div>
 
@@ -121,6 +138,18 @@ export default function ItineraryStopCard({
           Turunkan
         </button>
         <span className="sr-only">Pemberhentian {index + 1} dari {total} di Hari {dayNumber}</span>
+        {onReroll && (
+          <button
+            type="button"
+            onClick={onReroll}
+            disabled={disabled || rerolling}
+            aria-label={`Ganti ${stop.destinationName} dengan destinasi lain`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary-soft disabled:pointer-events-none disabled:opacity-40 lg:min-h-9"
+          >
+            <PublicIcon name="refresh" className={rerolling ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+            {rerolling ? "Mencari…" : "Ganti"}
+          </button>
+        )}
         <button
           type="button"
           onClick={onRemove}

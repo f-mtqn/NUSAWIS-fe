@@ -5,7 +5,7 @@ import Container from "@/components/layouts/Container";
 import ItineraryListView from "@/components/public/itinerary/ItineraryListView";
 import { ItineraryListError, ItineraryListSkeleton } from "@/components/public/itinerary/ItineraryListStates";
 import { parsePublicSimulation, toPublicMockSimulation } from "@/lib/public-simulation";
-import { getPublicItineraries } from "@/services/public";
+import { getItineraryCategoryOptions, getPublicItineraries } from "@/services/public";
 
 export const metadata: Metadata = {
   title: "Itinerary saya | Nusawis",
@@ -34,6 +34,8 @@ async function ItineraryContent({ searchParams }: { searchParams: SearchParams }
   const mockSimulation = toPublicMockSimulation(simulation);
 
   let data;
+  // Kategori hanya untuk pilihan itinerary otomatis: gagal dimuat tidak menggagalkan halaman.
+  const categories = await getItineraryCategoryOptions().catch(() => []);
   try {
     data = await getPublicItineraries(mockSimulation);
   } catch (error) {
@@ -42,5 +44,5 @@ async function ItineraryContent({ searchParams }: { searchParams: SearchParams }
     return <ItineraryListError message={message} />;
   }
 
-  return <ItineraryListView initialItems={data.items} />;
+  return <ItineraryListView initialItems={data.items} categories={categories} />;
 }

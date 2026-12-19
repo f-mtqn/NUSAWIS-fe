@@ -18,10 +18,12 @@ export default function ItineraryDaySection({
   participants,
   generatedAt,
   disabled = false,
+  rerollingStopId = null,
   onAdd,
   onUpdateStop,
   onRemoveStop,
   onMoveStop,
+  onRerollStop,
 }: {
   day: ItineraryDay;
   index: number;
@@ -30,10 +32,12 @@ export default function ItineraryDaySection({
   participants: number;
   generatedAt: string;
   disabled?: boolean;
+  rerollingStopId?: string | null;
   onAdd: () => void;
   onUpdateStop: (stopIndex: number, patch: Partial<Pick<ItineraryStop, "startTime" | "endTime" | "costPerPerson">>) => void;
   onRemoveStop: (stopIndex: number) => void;
   onMoveStop: (stopIndex: number, direction: "up" | "down") => void;
+  onRerollStop?: (stopIndex: number) => void;
 }) {
   const sectionId = useId();
   const titleId = `${sectionId}-title`;
@@ -78,6 +82,8 @@ export default function ItineraryDaySection({
               onUpdate={(patch) => onUpdateStop(stopIndex, patch)}
               onRemove={() => onRemoveStop(stopIndex)}
               onMove={(direction) => onMoveStop(stopIndex, direction)}
+              rerolling={rerollingStopId === stop.id}
+              onReroll={onRerollStop ? () => onRerollStop(stopIndex) : undefined}
             />
           ))
         ) : (

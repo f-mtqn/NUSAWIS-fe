@@ -8,7 +8,7 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
 import { searchItineraries, sortItineraries } from "@/lib/public-itinerary";
-import type { ItineraryListItem } from "@/types/public";
+import type { ItineraryCategoryOption, ItineraryListItem } from "@/types/public";
 import CreateItineraryDialog from "./CreateItineraryDialog";
 import DeleteItineraryDialog from "./DeleteItineraryDialog";
 import ItineraryCard from "./ItineraryCard";
@@ -16,7 +16,13 @@ import ItinerarySearch from "./ItinerarySearch";
 import RenameItineraryDialog from "./RenameItineraryDialog";
 
 /** Halaman daftar itinerary: pencarian, kartu, dan dialog tindakan. */
-export default function ItineraryListView({ initialItems }: { initialItems: ItineraryListItem[] }) {
+export default function ItineraryListView({
+  initialItems,
+  categories = [],
+}: {
+  initialItems: ItineraryListItem[];
+  categories?: ItineraryCategoryOption[];
+}) {
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [query, setQuery] = useState("");
@@ -32,10 +38,18 @@ export default function ItineraryListView({ initialItems }: { initialItems: Itin
   const counter =
     count > 0 ? `${count} itinerary · Menampilkan 1–${count} dari ${count}` : "0 itinerary · Tidak ada yang ditampilkan";
 
-  function handleCreated(itinerary: ItineraryListItem, openBuilder: boolean, message: string) {
+  function handleCreated(itinerary: ItineraryListItem, openBuilder: boolean, message: string, notes?: string[]) {
     setCreateOpen(false);
     setToast(message);
     if (openBuilder) {
+      // Catatan itinerary cerdas (mis. budget kurang) ditampilkan builder setelah navigasi.
+      if (notes && notes.length > 0) {
+        try {
+          sessionStorage.setItem(`itinerary-notes:${itinerary.id}`, JSON.stringify(notes));
+        } catch {
+          /* sessionStorage tidak tersedia: lewati */
+        }
+      }
       // Navigasi penuh agar perubahan store langsung terlihat saat kembali ke daftar.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/itinerary/${itinerary.slug}`);
@@ -160,7 +174,11 @@ export default function ItineraryListView({ initialItems }: { initialItems: Itin
       )}
 
       {createOpen && (
-        <CreateItineraryDialog onClose={() => setCreateOpen(false)} onCreated={handleCreated} />
+        <CreateItineraryDialog
+          categories={categories}
+          onClose={() => setCreateOpen(false)}
+          onCreated={handleCreated}
+        />
       )}
       {renameTarget && (
         <RenameItineraryDialog

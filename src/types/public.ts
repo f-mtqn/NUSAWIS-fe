@@ -264,6 +264,30 @@ export interface ItineraryStop {
   crowdLevel: CrowdLevel | null;
   /** ISO 8601; acuan peringatan keramaian. */
   crowdUpdatedAt?: string;
+  /** AUTO = dipilih itinerary cerdas (bisa diganti/acak ulang), MANUAL = ditambah sendiri. */
+  source?: ItineraryStopSource;
+  /** Alasan sistem memilih destinasi ini (hanya AUTO). */
+  reason?: string;
+}
+
+export type ItineraryStopSource = "AUTO" | "MANUAL";
+
+/** Kecepatan perjalanan itinerary cerdas: jumlah destinasi per hari. */
+export type ItineraryPace = "SANTAI" | "SEDANG" | "PADAT";
+
+export interface ItineraryPreferences {
+  pace: ItineraryPace;
+  /** id kategori backend (angka). */
+  categoryIds: number[];
+  districtIds: number[];
+}
+
+/** Kategori untuk pilihan "yang kamu suka" di itinerary cerdas. */
+export interface ItineraryCategoryOption {
+  id: number;
+  slug: string;
+  name: string;
+  destinationCount: number;
 }
 
 export interface ItineraryDay {
@@ -286,6 +310,8 @@ export interface Itinerary {
   days: ItineraryDay[];
   /** ISO 8601 */
   updatedAt: string;
+  /** Preferensi itinerary cerdas (null = dibuat manual). */
+  preferences?: ItineraryPreferences | null;
 }
 
 export interface ItineraryDayCost {
@@ -349,6 +375,16 @@ export interface ItinerarySaveInput extends ItineraryCreateInput {
   days: ItineraryDay[];
 }
 
+export interface ItineraryGenerateInput extends ItineraryCreateInput {
+  pace: ItineraryPace;
+  categoryIds: number[];
+}
+
+export interface ItineraryRegenerateInput {
+  pace?: ItineraryPace;
+  categoryIds?: number[];
+}
+
 export interface ItineraryListData {
   items: ItineraryListItem[];
   /** Waktu data dibuat (ISO); acuan teks relatif. */
@@ -358,6 +394,7 @@ export interface ItineraryListData {
 export interface ItineraryBuilderData {
   itinerary: ItineraryListItem;
   destinations: ItineraryDestinationOption[];
+  categories: ItineraryCategoryOption[];
   generatedAt: string;
 }
 
@@ -365,6 +402,8 @@ export interface ItineraryMutationSuccess {
   ok: true;
   message: string;
   itinerary?: ItineraryListItem;
+  /** Catatan itinerary cerdas, mis. budget tidak cukup untuk semua jadwal. */
+  notes?: string[];
 }
 
 export interface ItineraryMutationFailure {
@@ -387,12 +426,14 @@ export interface GeneralRecommendationsData {
 export type GeneralRecommendationFilter = "all" | "alam" | "kuliner";
 
 export interface PersonalizationProfile {
-  viewer: PublicViewer;
-  /** Slug favorit yang dimiliki pengunjung contoh. */
+  /** Slug favorit milik user yang login. */
   favoriteSlugs: string[];
-  /** Rating yang pernah diberikan pengunjung contoh. */
+  /** Rating yang pernah diberikan user. */
   ratings: { destinationSlug: string; rating: ReviewRating }[];
 }
+
+/** Data minimal destinasi favorit / yang dirating, untuk menyusun alasan rekomendasi. */
+export type ProfileDestination = Pick<DestinationCardItem, "slug" | "category" | "district">;
 
 export type RecommendationReasonKind = "favorite" | "rating" | "diversity" | "quality";
 

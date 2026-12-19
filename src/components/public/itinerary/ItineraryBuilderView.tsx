@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { saveItineraryAction } from "@/app/(public)/itinerary/actions";
+import { useEffect, useRef, useState } from "react";
+import {
+  regenerateItineraryAction,
+  rerollStopAction,
+  saveItineraryAction,
+} from "@/app/(public)/itinerary/actions";
 import NoticeToast from "@/components/public/NoticeToast";
 import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import {
+  backendItemId,
   buildItineraryDays,
   dateRangeLength,
   destinationOptionToStop,
@@ -23,6 +28,8 @@ import type {
   Itinerary,
   ItineraryBuilderData,
   ItineraryDestinationOption,
+  ItineraryListItem,
+  ItineraryRegenerateInput,
   ItineraryStop,
 } from "@/types/public";
 import DestinationPickerDialog from "./DestinationPickerDialog";
@@ -32,6 +39,7 @@ import ItineraryDayTabs from "./ItineraryDayTabs";
 import ItineraryDialogShell from "./ItineraryDialogShell";
 import ItineraryTripInfoCard from "./ItineraryTripInfoCard";
 import ItineraryValidationBanner from "./ItineraryValidationBanner";
+import SmartItineraryBar from "./SmartItineraryBar";
 
 const toDraft = (itinerary: Itinerary): Itinerary => ({
   id: itinerary.id,
@@ -43,6 +51,7 @@ const toDraft = (itinerary: Itinerary): Itinerary => ({
   budget: itinerary.budget,
   days: itinerary.days,
   updatedAt: itinerary.updatedAt,
+  preferences: itinerary.preferences ?? null,
 });
 
 const signatureOf = (itinerary: Itinerary) =>
@@ -78,6 +87,27 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
   const [rangeConfirmOpen, setRangeConfirmOpen] = useState(false);
   const [pendingRange, setPendingRange] = useState<{ startDate: string; endDate: string } | null>(null);
   const rootRef = useRef<HTMLElement>(null);
+  const [smartPending, setSmartPending] = useState(false);
+  const [rerollingStopId, setRerollingStopId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<string[]>([]);
+
+  // Catatan dari "Susunkan itinerary" di halaman daftar (dibawa lewat sessionStorage).
+  useEffect(() => {
+    const key = `itinerary-notes:${data.itinerary.id}`;
+    try {
+      const stored = sessionStorage.getItem(key);
+      if (stored) {
+        sessionStorage.removeItem(key);
+        const parsed: unknown = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- sekali saat dibuka, dari sessionStorage
+          setNotes(parsed.filter((note): note is string => typeof note === "string"));
+        }
+      }
+    } catch {
+      /* sessionStorage tidak tersedia: lewati */
+    }
+  }, [data.itinerary.id]);
 
   const summary = summarizeItinerary(draft);
   const headerParsed = parseItineraryCreateInput({
@@ -176,26 +206,90 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  async function handleSave() {
+  function applySaved(itinerary: ItineraryListItem): Itinerary {
+    const updated = toDraft(itinerary);
+    setDraft(updated);
+    setSavedSignature(signatureOf(updated));
+    setActiveDay((index) => Math.min(index, Math.max(updated.days.length - 1, 0)));
+    return updated;
+  }
+
+  /** Simpan draft ke backend. Return itinerary tersimpan, atau null kalau gagal. */
+  async function saveDraft(): Promise<Itinerary | null> {
     setFailure("");
     const parsed = parseItinerarySaveInput(draft);
     if (!parsed.ok) {
       setFailure(parsed.message);
-      return;
+      return null;
     }
-
-    setPending(true);
     const result = await saveItineraryAction(draft.id, parsed.value);
+    if (result.ok && result.itinerary) return applySaved(result.itinerary);
+    setFailure(result.message);
+    return null;
+  }
+
+  async function handleSave() {
+    setPending(true);
+    const saved = await saveDraft();
     setPending(false);
-    if (result.ok && result.itinerary) {
-      const updated = toDraft(result.itinerary);
-      setDraft(updated);
-      setSavedSignature(signatureOf(updated));
+    if (saved) {
+      setToast("Itinerary tersimpan.");
+      router.refresh();
+    }
+  }
+
+  /** Acak ulang jadwal otomatis. Perubahan yang belum disimpan disimpan dulu supaya tidak hilang. */
+  async function handleRegenerate(input: ItineraryRegenerateInput): Promise<boolean> {
+    setSmartPending(true);
+    try {
+      if (dirty && !(await saveDraft())) return false;
+      const result = await regenerateItineraryAction(draft.id, input);
+      if (!result.ok || !result.itinerary) {
+        setFailure(result.message);
+        return false;
+      }
+      applySaved(result.itinerary);
+      setNotes(result.notes ?? []);
       setToast(result.message);
       router.refresh();
-      return;
+      return true;
+    } finally {
+      setSmartPending(false);
     }
-    setFailure(result.message);
+  }
+
+  /** Ganti satu destinasi dengan alternatif dari sistem. */
+  async function handleReroll(dayIndex: number, stopIndex: number) {
+    const stop = draft.days[dayIndex]?.stops[stopIndex];
+    if (!stop) return;
+    setRerollingStopId(stop.id);
+    try {
+      let current: Itinerary = draft;
+      if (dirty) {
+        const saved = await saveDraft();
+        if (!saved) return;
+        current = saved;
+      }
+      const target = current.days[dayIndex]?.stops[stopIndex];
+      const itemId = target ? backendItemId(target) : null;
+      if (itemId === null) {
+        setFailure("Simpan itinerary dulu sebelum mengganti destinasi ini.");
+        return;
+      }
+      const result = await rerollStopAction(draft.id, itemId);
+      if (!result.ok || !result.itinerary) {
+        setFailure(result.message);
+        return;
+      }
+      const updated = applySaved(result.itinerary);
+      const replacement = updated.days[dayIndex]?.stops.find((s) => s.id === String(itemId));
+      setToast(
+        replacement ? `${target?.destinationName} diganti ${replacement.destinationName}.` : result.message
+      );
+      router.refresh();
+    } finally {
+      setRerollingStopId(null);
+    }
   }
 
   function backToList() {
@@ -250,6 +344,18 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
         onEndDateChange={handleEndDate}
       />
 
+      <SmartItineraryBar
+        preferences={draft.preferences}
+        categories={data.categories}
+        autoCount={draft.days.reduce((sum, day) => sum + day.stops.filter((s) => s.source === "AUTO").length, 0)}
+        manualCount={draft.days.reduce((sum, day) => sum + day.stops.filter((s) => s.source !== "AUTO").length, 0)}
+        notes={notes}
+        pending={smartPending}
+        disabled={pending || rerollingStopId !== null || !headerParsed.ok}
+        onRegenerate={handleRegenerate}
+        onDismissNotes={() => setNotes([])}
+      />
+
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 lg:col-span-8">
           <ItineraryDayTabs days={draft.days} activeDay={activeDay} onSelect={selectDay} />
@@ -264,11 +370,13 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
                 summary={summary}
                 participants={draft.participants}
                 generatedAt={data.generatedAt}
-                disabled={pending}
+                disabled={pending || smartPending}
+                rerollingStopId={rerollingStopId}
                 onAdd={() => setPickerDay(index)}
                 onUpdateStop={(stopIndex, patch) => updateStop(index, stopIndex, patch)}
                 onRemoveStop={(stopIndex) => removeStop(index, stopIndex)}
                 onMoveStop={(stopIndex, direction) => moveStop(index, stopIndex, direction)}
+                onRerollStop={(stopIndex) => handleReroll(index, stopIndex)}
               />
             ))}
           </div>
