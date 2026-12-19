@@ -6,6 +6,7 @@ import type {
   DestinationCardItem,
   GeneralRecommendationFilter,
   PersonalizationProfile,
+  ProfileDestination,
   PublicCategory,
   PublicCategoryId,
   RecommendationCategorySummary,
@@ -33,13 +34,13 @@ export const GENERAL_RECOMMENDATION_FILTERS: GeneralRecommendationFilterMeta[] =
   {
     id: "alam",
     label: "Alam dan rekreasi",
-    categoryIds: ["objek-wisata", "kegiatan-layanan"],
+    categoryIds: ["objek-wisata", "wisata-alam", "wisata-budaya", "wisata-buatan", "kegiatan-wisata", "kegiatan-layanan"],
     description: "Objek wisata dan kegiatan di Kabupaten ABC.",
   },
   {
     id: "kuliner",
     label: "Kuliner dan layanan",
-    categoryIds: ["kuliner", "akomodasi", "transportasi", "jasa-pemandu"],
+    categoryIds: ["kuliner", "oleh-oleh", "akomodasi", "penginapan", "transportasi", "jasa-pemandu"],
     description: "Kuliner, penginapan, transportasi, dan jasa pemandu.",
   },
 ];
@@ -65,6 +66,7 @@ const CATEGORY_ORDER: PublicCategoryId[] = [
   "akomodasi",
   "transportasi",
   "jasa-pemandu",
+  "kegiatan-wisata",
   "kegiatan-layanan",
 ];
 
@@ -84,7 +86,9 @@ export function summarizeRecommendationCategories(
     else counts.set(destination.category.id, { category: destination.category, count: 1 });
   }
 
-  return CATEGORY_ORDER.flatMap((id) => {
+  // Kategori baru buatan Admin yang belum ada di CATEGORY_ORDER tetap ditampilkan, paling akhir.
+  const order = [...CATEGORY_ORDER, ...[...counts.keys()].filter((id) => !CATEGORY_ORDER.includes(id))];
+  return order.flatMap((id) => {
     const entry = counts.get(id);
     return entry ? [{ category: entry.category, count: entry.count, quota }] : [];
   });
@@ -103,8 +107,8 @@ export function buildPersonalRecommendationReasons({
 }: {
   destination: DestinationCardItem;
   profile: PersonalizationProfile;
-  favoriteDestinations: DestinationCardItem[];
-  ratedDestinations: { destination: DestinationCardItem; rating: ReviewRating }[];
+  favoriteDestinations: ProfileDestination[];
+  ratedDestinations: { destination: ProfileDestination; rating: ReviewRating }[];
   qualityScore: number;
   categorySlot: number;
   categoryQuota?: number;
@@ -144,6 +148,8 @@ export function buildPersonalRecommendationReasons({
     ratingDescription = `Anda memberi ${ownRating.rating} bintang pada destinasi ini.`;
   } else if (categoryRatings.length > 0) {
     ratingDescription = `Anda memberi rating pada ${categoryRatings.length} destinasi kategori ${destination.category.name}.`;
+  } else if (destination.reviewCount === 0) {
+    ratingDescription = "Belum ada ulasan pengunjung. Pilihan ini memberi kesempatan pada destinasi baru.";
   } else {
     ratingDescription =
       `Rating pengunjung ${formatRating(destination.rating)} dari ${destination.reviewCount} ulasan ` +
@@ -164,12 +170,15 @@ export function buildPersonalRecommendationReasons({
     {
       kind: "diversity",
       title: "Keragaman kategori",
-      description: `Dipilih sebagai slot ${categorySlot} dari maksimal ${categoryQuota} untuk ${destination.category.name}.`,
+      description:
+        categorySlot <= categoryQuota
+          ? `Dipilih sebagai slot ${categorySlot} dari maksimal ${categoryQuota} untuk ${destination.category.name}.`
+          : `Pilihan ke-${categorySlot} untuk ${destination.category.name}; batas ${categoryQuota} dilonggarkan karena kategori lain terbatas.`,
     },
     {
       kind: "quality",
       title: "Skor kualitas",
-      description: `Skor kualitas ${qualityScore}/100 berasal dari kombinasi rating, ulasan, harga, dan keramaian. Peringkat personal tidak sama dengan skor ini.`,
+      description: `Skor kualitas ${qualityScore}/100 dihitung dari rata-rata rating dan jumlah ulasan (50 = belum ada ulasan). Peringkat personal tidak sama dengan skor ini.`,
     },
   ];
 }

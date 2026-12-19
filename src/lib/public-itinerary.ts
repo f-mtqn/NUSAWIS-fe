@@ -7,6 +7,9 @@ import type {
   Itinerary,
   ItineraryCreateInput,
   ItineraryDay,
+  ItineraryGenerateInput,
+  ItineraryPace,
+  ItineraryRegenerateInput,
   ItineraryListItem,
   ItinerarySaveInput,
   ItineraryStop,
@@ -389,7 +392,7 @@ function parseStop(value: unknown): ItineraryStop | null {
     !Number.isFinite(cost) ||
     cost < 0 ||
     cost > ITINERARY_MAX_BUDGET ||
-    (crowdLevel !== "SEPI" && crowdLevel !== "SEDANG" && crowdLevel !== "RAMAI")
+    (crowdLevel !== null && crowdLevel !== "SEPI" && crowdLevel !== "SEDANG" && crowdLevel !== "RAMAI")
   ) {
     return null;
   }
@@ -407,6 +410,8 @@ function parseStop(value: unknown): ItineraryStop | null {
     costPerPerson: cost,
     crowdLevel,
     crowdUpdatedAt: typeof source.crowdUpdatedAt === "string" ? source.crowdUpdatedAt : undefined,
+    source: source.source === "AUTO" ? "AUTO" : "MANUAL",
+    reason: source.source === "AUTO" ? asTrimmed(source.reason, 200) || undefined : undefined,
   };
 }
 
@@ -510,4 +515,94 @@ export function toDestinationOption(
     imageUrl: destination.imageUrl,
     imageAlt: destination.imageAlt,
   };
+}
+
+/* ---------- Itinerary cerdas ---------- */
+
+export const ITINERARY_PACES: { value: ItineraryPace; label: string; hint: string }[] = [
+  { value: "SANTAI", label: "Santai", hint: "2 destinasi/hari" },
+  { value: "SEDANG", label: "Sedang", hint: "3 destinasi/hari + makan siang" },
+  { value: "PADAT", label: "Padat", hint: "4 destinasi/hari + makan siang" },
+];
+
+const isPace = (value: unknown): value is ItineraryPace =>
+  value === "SANTAI" || value === "SEDANG" || value === "PADAT";
+
+function asIdList(value: unknown, max = 10): number[] {
+  if (!Array.isArray(value)) return [];
+  const ids = value.map((item) => asInteger(item)).filter((id) => Number.isFinite(id) && id > 0);
+  return [...new Set(ids)].slice(0, max);
+}
+
+export function parseItineraryGenerateInput(value: unknown): ItineraryValidation<ItineraryGenerateInput> {
+  const source = asRecord(value);
+  if (!source) return { ok: false, message: "Data itinerary tidak valid." };
+  // Judul boleh kosong: backend membuat judul otomatis ("Liburan 2 hari").
+  const header = validateHeader({ ...source, title: asTrimmed(source.title, ITINERARY_MAX_TITLE_LENGTH) || "-" });
+  if (!header.ok) return header;
+  if (!isPace(source.pace)) {
+    return { ok: false, message: "Pilih kecepatan perjalanan.", fieldErrors: { pace: "Pilih kecepatan perjalanan." } };
+  }
+  return {
+    ok: true,
+    value: {
+      ...header.value,
+      title: asTrimmed(source.title, ITINERARY_MAX_TITLE_LENGTH),
+      pace: source.pace,
+      categoryIds: asIdList(source.categoryIds),
+    },
+  };
+}
+
+export function parseItineraryRegenerateInput(value: unknown): ItineraryValidation<ItineraryRegenerateInput> {
+  const source = asRecord(value) ?? {};
+  const result: ItineraryRegenerateInput = {};
+  if (source.pace !== undefined) {
+    if (!isPace(source.pace)) return { ok: false, message: "Kecepatan perjalanan tidak valid." };
+    result.pace = source.pace;
+  }
+  if (source.categoryIds !== undefined) result.categoryIds = asIdList(source.categoryIds);
+  return { ok: true, value: result };
+}
+
+/** id jadwal di backend (angka) untuk stop yang sudah tersimpan; null untuk stop baru. */
+export function backendItemId(stop: Pick<ItineraryStop, "id">): number | null {
+  return /^\d+$/.test(stop.id) ? Number(stop.id) : null;
+}
+
+const DAY_NAMES = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"] as const; // getUTCDay()
+const DAY_ORDER = ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "minggu"] as const;
+
+/**
+ * Jam buka destinasi pada tanggal tertentu dari open_hours backend, aturan sama dengan backend:
+ * "setiap_hari", rentang ("senin-jumat"), atau satu hari ("sabtu"); hari spesifik menimpa rentang.
+ * Tidak diketahui -> 00:00–23:59 (tidak membatasi).
+ */
+export function openingHoursForDate(openHours: Record<string, unknown> | null | undefined, date: string) {
+  const fallback = { open: "00:00", close: "23:59" };
+  if (!openHours || !isValidDateString(date)) return fallback;
+  const today = DAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const keyOf = (key: string) => key.trim().toLowerCase().replace(/['’]/g, "");
+  const covers = (key: string) => {
+    const k = keyOf(key);
+    if (["setiap_hari", "setiap hari", "setiaphari", "harian"].includes(k)) return 1;
+    if (k === today) return 2;
+    const [first, last] = k.split("-");
+    const a = DAY_ORDER.indexOf(first as (typeof DAY_ORDER)[number]);
+    const b = DAY_ORDER.indexOf(last as (typeof DAY_ORDER)[number]);
+    const t = DAY_ORDER.indexOf(today);
+    if (a < 0 || b < 0) return 0;
+    const span = (b - a + 7) % 7;
+    return (t - a + 7) % 7 <= span ? 1 : 0;
+  };
+  let best: { rank: number; value: unknown } | null = null;
+  for (const [key, value] of Object.entries(openHours)) {
+    const rank = covers(key);
+    if (rank > 0 && (!best || rank > best.rank)) best = { rank, value };
+  }
+  if (!best || typeof best.value !== "string") return fallback;
+  const match = /^\s*(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})\s*$/.exec(best.value);
+  if (!match) return fallback;
+  const pad = (v: string) => v.padStart(2, "0");
+  return { open: `${pad(match[1])}:${match[2]}`, close: `${pad(match[3])}:${match[4]}` };
 }

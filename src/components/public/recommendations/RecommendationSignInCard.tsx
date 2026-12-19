@@ -42,16 +42,6 @@ export default function RecommendationSignInCard() {
               Daftar sebagai Wisatawan
             </Link>
           </div>
-
-          <p className="mt-3 text-xs text-muted">
-            Ingin melihat contoh tampilan?{" "}
-            <Link
-              href={PUBLIC_ROUTES.personalRecommendations}
-              className="font-medium text-primary hover:underline"
-            >
-              Pratinjau rekomendasi personal
-            </Link>
-          </p>
         </div>
       </div>
     </section>

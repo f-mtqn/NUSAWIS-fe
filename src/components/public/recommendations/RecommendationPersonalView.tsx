@@ -10,6 +10,7 @@ import {
   PERSONAL_CATEGORY_QUOTA,
 } from "@/lib/public-recommendations";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
+import { setDestinationFavorite } from "@/services/public";
 import type { PersonalRecommendation, PersonalRecommendationsData } from "@/types/public";
 import { cn } from "@/utils/cn";
 import RecommendationRankCard from "./RecommendationRankCard";
@@ -20,20 +21,40 @@ export default function RecommendationPersonalView({ data }: { data: PersonalRec
   const [favorites, setFavorites] = useState(() => new Set(data.profile.favoriteSlugs));
   const [reasonTarget, setReasonTarget] = useState<PersonalRecommendation | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [busySlug, setBusySlug] = useState<string | null>(null);
 
   const favoriteCount = favorites.size;
   const ratingCount = data.profile.ratings.length;
   const hasItems = data.items.length > 0;
+  const hasProfile = data.profile.favoriteSlugs.length + ratingCount > 0;
+  const withinQuota = data.categories.every((item) => item.count <= item.quota);
 
-  function toggleFavorite(recommendation: PersonalRecommendation) {
-    const slug = recommendation.destination.slug;
-    const name = recommendation.destination.name;
+  function markFavorite(slug: string, favorite: boolean) {
+    setFavorites((current) => {
+      const next = new Set(current);
+      if (favorite) next.add(slug);
+      else next.delete(slug);
+      return next;
+    });
+  }
+
+  /** Simpan favorit ke backend; tampilan dikembalikan kalau gagal. */
+  async function toggleFavorite(recommendation: PersonalRecommendation) {
+    if (busySlug) return;
+    const { id, slug, name } = recommendation.destination;
     const wasFavorite = favorites.has(slug);
-    const next = new Set(favorites);
-    if (wasFavorite) next.delete(slug);
-    else next.add(slug);
-    setFavorites(next);
-    setToast(wasFavorite ? `${name} dihapus dari favorit.` : `${name} ditambahkan ke favorit.`);
+    setBusySlug(slug);
+    markFavorite(slug, !wasFavorite);
+    try {
+      const result = await setDestinationFavorite(id, !wasFavorite);
+      markFavorite(slug, result.is_favorite);
+      setToast(result.is_favorite ? `${name} ditambahkan ke favorit.` : `${name} dihapus dari favorit.`);
+    } catch (error) {
+      markFavorite(slug, wasFavorite);
+      setToast(error instanceof Error ? error.message : "Gagal memperbarui favorit.");
+    } finally {
+      setBusySlug(null);
+    }
   }
 
   return (
@@ -49,7 +70,9 @@ export default function RecommendationPersonalView({ data }: { data: PersonalRec
       </nav>
 
       <div className="mt-4">
-        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">10 pilihan untuk Anda</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          {hasItems ? `${data.items.length} pilihan untuk Anda` : "Pilihan untuk Anda"}
+        </h1>
         <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-muted sm:text-base">
           Rekomendasi personal berdasarkan favorit dan rating Anda di Kabupaten ABC.
         </p>
@@ -61,17 +84,25 @@ export default function RecommendationPersonalView({ data }: { data: PersonalRec
         aria-live="polite"
       >
         <PublicIcon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        <p>
-          Dipersonalisasi dari <span className="font-semibold text-ink">{favoriteCount} favorit</span> dan{" "}
-          <span className="font-semibold text-ink">{ratingCount} rating</span> Anda. Peringkat menunjukkan
-          urutan rekomendasi, bukan skor kualitas atau rata-rata bintang.
-        </p>
+        {hasProfile ? (
+          <p>
+            Dipersonalisasi dari <span className="font-semibold text-ink">{favoriteCount} favorit</span> dan{" "}
+            <span className="font-semibold text-ink">{ratingCount} rating</span> Anda. Peringkat menunjukkan
+            urutan rekomendasi, bukan skor kualitas atau rata-rata bintang.
+          </p>
+        ) : (
+          <p>
+            Anda belum punya favorit atau rating, jadi pilihan ini masih umum: berdasarkan kualitas, keramaian,
+            dan popularitas. Simpan favorit atau beri rating agar rekomendasinya lebih sesuai.
+          </p>
+        )}
       </div>
 
       <section aria-labelledby="rekomendasi-personal-title" className="mt-8">
         <div>
           <h2 id="rekomendasi-personal-title" className="text-2xl font-semibold tracking-tight text-ink">
-            {data.items.length} rekomendasi · Maksimal {PERSONAL_CATEGORY_QUOTA} per kategori
+            {data.items.length} rekomendasi
+            {withinQuota && ` · Maksimal ${PERSONAL_CATEGORY_QUOTA} per kategori`}
           </h2>
           {data.categories.length > 0 && (
             <p className="mt-1 text-sm text-muted">{formatCategoryBreakdown(data.categories)}</p>
@@ -97,7 +128,7 @@ export default function RecommendationPersonalView({ data }: { data: PersonalRec
                       recommendation={recommendation}
                       favorite={favorites.has(recommendation.destination.slug)}
                       wide={wide}
-                      onToggleFavorite={() => toggleFavorite(recommendation)}
+                      onToggleFavorite={() => void toggleFavorite(recommendation)}
                       onExplain={() => setReasonTarget(recommendation)}
                     />
                   </li>

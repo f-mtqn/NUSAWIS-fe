@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Container from "@/components/layouts/Container";
@@ -8,6 +9,7 @@ import {
   RecommendationPersonalSkeleton,
 } from "@/components/public/recommendations/RecommendationStates";
 import { parsePublicSimulation, toPublicMockSimulation } from "@/lib/public-simulation";
+import { PUBLIC_ROUTES } from "@/lib/public-routes";
 import { getPersonalRecommendations } from "@/services/public";
 
 export const metadata: Metadata = {
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** Rekomendasi personal untuk sesi masuk (mock Rani). */
+/** Rekomendasi personal untuk Wisatawan yang login; selain itu diarahkan ke rekomendasi umum. */
 export default function PersonalRecommendationsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="overflow-x-clip">
@@ -44,6 +46,9 @@ async function PersonalRecommendationsContent({ searchParams }: { searchParams: 
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <RecommendationError title="Rekomendasi personal gagal dimuat" message={message} />;
   }
+
+  // Tamu, Pengelola, dan Admin tidak punya profil personal (SDD 9.1).
+  if (!data) redirect(PUBLIC_ROUTES.recommendations);
 
   return <RecommendationPersonalView data={data} />;
 }

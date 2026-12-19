@@ -9,17 +9,19 @@ import {
   ItineraryBuilderSkeleton,
 } from "@/components/public/itinerary/ItineraryBuilderStates";
 import { parsePublicSimulation, toPublicMockSimulation } from "@/lib/public-simulation";
-import { getPublicItinerary, getPublicItinerarySlugs } from "@/services/public";
+import { getPublicItinerary } from "@/services/public";
 
 export const metadata: Metadata = {
   title: "Susun itinerary | Nusawis",
   description: "Susun jadwal dan estimasi budget perjalanan Anda.",
 };
 
-/** Itinerary awal diprerender; itinerary baru tetap dapat dibuka secara dinamis. */
-export async function generateStaticParams() {
-  return (await getPublicItinerarySlugs()).map((id) => ({ id }));
-}
+/*
+ * Itinerary milik user -> tidak diprerender (tanpa generateStaticParams; dengan Cache
+ * Components, array kosong membuat build gagal). Halaman ini boleh "blocking" karena id-nya
+ * hanya diketahui saat diminta, dan Navbar membaca usePathname() di luar Suspense.
+ */
+export const instant = false;
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
