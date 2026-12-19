@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
+import LogoutButton from "@/components/shell/LogoutButton";
 import { Dropdown, dropdownItemClass } from "@/components/ui/Dropdown";
+import { logoutPengelolaAction } from "@/services/auth/workspace-actions";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 import type { PengelolaProfile } from "@/types/pengelola";
 
@@ -35,10 +37,10 @@ export default function PengelolaUserMenu({ profile }: { profile: PengelolaProfi
           <AdminIcon name="arrowLeft" className="h-4 w-4 text-slate-500" />
           Kembali ke situs utama
         </Link>
-        <Link href={PENGELOLA_ROUTES.logout} role="menuitem" className={dropdownItemClass}>
+        <LogoutButton action={logoutPengelolaAction} role="menuitem" className={dropdownItemClass}>
           <AdminIcon name="logout" className="h-4 w-4 text-slate-500" />
           Keluar
-        </Link>
+        </LogoutButton>
       </>
     </Dropdown>
   );

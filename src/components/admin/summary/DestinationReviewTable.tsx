@@ -183,7 +183,7 @@ export default function DestinationReviewTable({
         aria-labelledby="detail-destinasi-judul"
         onClose={() => setSelected(null)}
         onClick={(e) => e.target === e.currentTarget && closeDetail()}
-        className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-900/40 sm:m-auto sm:max-w-md sm:rounded-2xl"
+        className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-md sm:rounded-2xl"
       >
         {selected && (
           <div className="p-5 sm:p-6">

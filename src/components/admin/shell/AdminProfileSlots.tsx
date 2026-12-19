@@ -1,18 +1,22 @@
 import { getAdminProfile } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import AdminUserMenu from "./AdminUserMenu";
 
 /*
  * Server component pengambil profil admin. Dipisah sebagai "slot" agar
  * AdminShell (client) tetap bebas dari pengambilan data. getAdminProfile
  * di-cache per request, jadi dua slot ini hanya memicu satu panggilan.
+ * Sesi admin divalidasi penuh di sini (di dalam <Suspense>), melengkapi proxy.
  */
 
 export async function AdminUserMenuSlot() {
+  await requireWorkspaceSession("admin");
   const profile = await getAdminProfile();
   return <AdminUserMenu profile={profile} />;
 }
 
 export async function AdminSidebarProfileSlot() {
+  await requireWorkspaceSession("admin");
   const profile = await getAdminProfile();
   return (
     <div className="text-sm leading-snug">

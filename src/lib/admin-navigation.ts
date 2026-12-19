@@ -1,4 +1,5 @@
 import type { AdminIconName } from "@/components/admin/shell/AdminIcon";
+import { WORKSPACE_AUTH } from "./workspace-auth";
 
 export interface AdminNavItem {
   label: string;
@@ -6,6 +7,8 @@ export interface AdminNavItem {
   icon: AdminIconName;
   /** Deskripsi singkat untuk halaman "segera hadir" */
   description?: string;
+  /** "logout" = dirender sebagai tombol Server Action, bukan tautan. */
+  kind?: "logout";
 }
 
 export const ADMIN_HOME = "/admin";
@@ -22,7 +25,8 @@ export const ADMIN_ROUTES = {
   statistics: "/admin/statistik",
   profile: "/admin/profil",
   publicSite: "/",
-  logout: "/login",
+  /** Halaman masuk privat admin (bukan /login Wisatawan); tujuan setelah keluar. */
+  logout: WORKSPACE_AUTH.admin.loginPath,
 } as const;
 
 /** Menu utama sidebar admin. Urutan mengikuti desain. */
@@ -81,7 +85,7 @@ export const ADMIN_SECONDARY_NAV: AdminNavItem[] = [
     icon: "user",
     description: "Ubah nama, kata sandi, dan preferensi akun Anda.",
   },
-  { label: "Keluar", href: ADMIN_ROUTES.logout, icon: "logout" },
+  { label: "Keluar", href: ADMIN_ROUTES.logout, icon: "logout", kind: "logout" },
 ];
 
 /** Halaman admin yang sudah punya route sendiri (tidak lagi memakai placeholder). */
@@ -98,7 +102,8 @@ const IMPLEMENTED_ADMIN_PAGES: string[] = [
 
 /** Halaman admin yang belum dibangun → ditangani oleh route placeholder. */
 export const ADMIN_PLACEHOLDER_PAGES = [...ADMIN_NAV, ...ADMIN_SECONDARY_NAV].filter(
-  (item) => item.href.startsWith(`${ADMIN_HOME}/`) && !IMPLEMENTED_ADMIN_PAGES.includes(item.href)
+  (item) =>
+    item.kind !== "logout" && item.href.startsWith(`${ADMIN_HOME}/`) && !IMPLEMENTED_ADMIN_PAGES.includes(item.href)
 );
 
 /** Item aktif = kecocokan terpanjang (agar /admin/destinasi/baru tidak ikut mengaktifkan /admin/destinasi). */

@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/States";
 import { getPengelolaProfile } from "@/services/pengelola";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import PengelolaUserMenu from "./PengelolaUserMenu";
 
 /** Slot server untuk menu akun di topbar (profil dibaca dari service layer). */
 export async function PengelolaUserMenuSlot() {
+  await requireWorkspaceSession("pengelola");
   const profile = await getPengelolaProfile();
   return <PengelolaUserMenu profile={profile} />;
 }
@@ -18,6 +20,7 @@ export function PengelolaUserMenuFallback() {
 
 /** Slot server untuk identitas pengelola di kepala sidebar. */
 export async function PengelolaSidebarProfileSlot() {
+  await requireWorkspaceSession("pengelola");
   const profile = await getPengelolaProfile();
   return (
     <div>

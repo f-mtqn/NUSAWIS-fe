@@ -8,6 +8,8 @@ import {
   ADMIN_SECONDARY_NAV,
   findActiveNavHref,
 } from "@/lib/admin-navigation";
+import LogoutButton from "@/components/shell/LogoutButton";
+import { logoutAdminAction } from "@/services/auth/workspace-actions";
 import { cn } from "@/utils/cn";
 import AdminIcon from "./AdminIcon";
 
@@ -94,20 +96,32 @@ export default function AdminSidebar({
           <ul className="space-y-0.5">
             {ADMIN_SECONDARY_NAV.map((item) => {
               const active = pathname === item.href;
+              const itemClass = cn(
+                "flex w-full min-h-11 items-center lg:min-h-10 gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-primary-soft disabled:opacity-60",
+                active ? "font-semibold text-primary-strong" : "text-primary"
+              );
+              const content = (
+                <>
+                  <AdminIcon name={item.icon} className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </>
+              );
               return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onClose}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-primary-soft",
-                      active ? "font-semibold text-primary-strong" : "text-primary"
-                    )}
-                  >
-                    <AdminIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                    {item.label}
-                  </Link>
+                <li key={item.label}>
+                  {item.kind === "logout" ? (
+                    <LogoutButton action={logoutAdminAction} className={itemClass}>
+                      {content}
+                    </LogoutButton>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={active ? "page" : undefined}
+                      className={itemClass}
+                    >
+                      {content}
+                    </Link>
+                  )}
                 </li>
               );
             })}

@@ -13,6 +13,51 @@ export const PUBLIC_ROUTES = {
   register: "/register",
 } as const;
 
+/**
+ * Tujuan yang boleh dipakai setelah masuk dari /login (akun Wisatawan saja).
+ * Area Admin & Pengelola Wisata sengaja tidak ada di sini — punya pintu masuk sendiri.
+ */
+const WISATAWAN_REDIRECT_PREFIXES = [
+  PUBLIC_ROUTES.explore,
+  "/destinasi",
+  PUBLIC_ROUTES.recommendations,
+  "/itinerary",
+  "/usaha-saya",
+] as const;
+
+/**
+ * Validasi `?redirect=` untuk /login & /register. Hanya path relatif satu-garis-miring
+ * yang cocok dengan daftar di atas; selain itu (URL eksternal, //host, /admin,
+ * /pengelola, /login, dst.) kembali ke Beranda.
+ */
+export function safeWisatawanRedirect(raw: unknown): string {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== "string" || !value.startsWith("/") || /^\/[\\/]/.test(value)) {
+    return PUBLIC_ROUTES.home;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(value, "http://nusawis.local");
+  } catch {
+    return PUBLIC_ROUTES.home;
+  }
+  if (url.origin !== "http://nusawis.local") return PUBLIC_ROUTES.home;
+
+  const { pathname } = url;
+  const allowed =
+    pathname === PUBLIC_ROUTES.home ||
+    WISATAWAN_REDIRECT_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+  return allowed ? `${pathname}${url.search}` : PUBLIC_ROUTES.home;
+}
+
+/** Tautan ke /login atau /register yang membawa tujuan aman (tanpa parameter bila tujuannya Beranda). */
+export function authHref(base: typeof PUBLIC_ROUTES.login | typeof PUBLIC_ROUTES.register, redirectTo: string) {
+  const target = safeWisatawanRedirect(redirectTo);
+  return target === PUBLIC_ROUTES.home ? base : `${base}?redirect=${encodeURIComponent(target)}`;
+}
+
 /** /jelajahi?q=...&kategori=... (deep link dari Beranda; parameter kosong diabaikan) */
 export function exploreHref(params: { q?: string; kategori?: PublicCategoryId } = {}) {
   return buildExploreHref({ search: params.q, categoryIds: params.kategori ? [params.kategori] : [] });

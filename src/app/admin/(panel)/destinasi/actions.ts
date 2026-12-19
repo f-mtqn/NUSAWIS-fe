@@ -1,5 +1,6 @@
 "use server";
 
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import { updateDestinationStatuses } from "@/services/admin";
@@ -16,6 +17,7 @@ export async function updateDestinationStatusesAction(input: {
   ids: unknown;
   status: unknown;
 }): Promise<DestinationStatusActionResult> {
+  await requireWorkspaceSession("admin");
   const { ids, status } = input;
 
   if (

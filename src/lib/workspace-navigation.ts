@@ -5,6 +5,8 @@ export interface WorkspaceNavItem {
   label: string;
   href: string;
   icon: AdminIconName;
+  /** "logout" = dirender sebagai tombol Server Action (bila shell menyediakannya). */
+  kind?: "logout";
 }
 
 /** Item aktif = kecocokan terpanjang agar subhalaman tidak mengaktifkan induknya. */

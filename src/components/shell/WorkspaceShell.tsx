@@ -27,6 +27,7 @@ export default function WorkspaceShell({
   secondaryNavLabel,
   userMenu,
   sidebarHeader,
+  logoutAction,
   children,
 }: {
   homeHref: string;
@@ -40,6 +41,8 @@ export default function WorkspaceShell({
   secondaryNavLabel: string;
   userMenu: ReactNode;
   sidebarHeader: ReactNode;
+  /** Server Action logout per peran (Pengelola). Dashboard Usaha tidak memakainya. */
+  logoutAction?: () => Promise<void>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -125,6 +128,7 @@ export default function WorkspaceShell({
           ariaLabel={sidebarAriaLabel}
           primaryNavLabel={primaryNavLabel}
           secondaryNavLabel={secondaryNavLabel}
+          logoutAction={logoutAction}
         />
 
         <main id={contentId} tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
