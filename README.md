@@ -1,68 +1,143 @@
 # NUSAWIS-fe
 
-Frontend NUSAWIS - Platform Eksplorasi Wisata Nusantara.
-Dibangun menggunakan **Next.js (App Router)**, **TypeScript**, dan **Tailwind CSS**.
+Frontend **NUSAWIS** — Platform Eksplorasi Wisata Nusantara.
+Dibangun menggunakan **Next.js 16 (App Router)**, **React 19**, **TypeScript**, dan **Tailwind CSS v4**.
 
 ---
 
-## 📁 Struktur Direktori & Panduan Kolaborasi
+## 🛠️ Teknologi Utama
 
-Struktur folder ini dirancang agar kolaborasi antara **UI/UX Designer** dan **Frontend Developer** berjalan rapi dan tidak tumpang tindih:
+- **Framework:** Next.js `16.4.3` (App Router, Cache Components, `rewrites` proxy API)
+- **UI & Styling:** React `19.3`, Tailwind CSS `v4`, `clsx`, `tailwind-merge`
+- **Bahasa:** TypeScript `5`
+- **Linting:** ESLint `9` (`eslint-config-next`)
+
+---
+
+## 📁 Struktur Direktori
 
 ```text
 nusawis-fe/
-├── public/                 # Aset statis (gambar, icon, svg, ilustrasi)
+├── public/                     # Aset statis (gambar, ikon, svg)
 ├── src/
-│   ├── app/                # Next.js App Router (Halaman & Routing)
-│   │   ├── layout.tsx      # Root Layout (font, metadata global)
-│   │   ├── page.tsx        # Halaman Landing (Homepage)
-│   │   └── globals.css     # Styling global & token warna Tailwind
+│   ├── app/                    # Next.js App Router
+│   │   ├── layout.tsx          # Root layout (font DM Sans & AuthProvider)
+│   │   ├── globals.css         # Styling global & design tokens Tailwind
+│   │   ├── (public)/           # Area publik & Wisatawan (Navbar + Footer)
+│   │   │   ├── page.tsx        # Beranda (/)
+│   │   │   ├── jelajahi/       # Pencarian & filter destinasi (/jelajahi)
+│   │   │   ├── destinasi/[slug]/ # Detail destinasi, rating & favorit
+│   │   │   ├── rekomendasi/    # Rekomendasi umum & personal
+│   │   │   ├── itinerary/      # Daftar, builder & itinerary cerdas
+│   │   │   ├── profil/         # Profil akun, ganti password & pengajuan usaha
+│   │   │   ├── login/          # Halaman masuk khusus Wisatawan (/login)
+│   │   │   └── register/       # Halaman daftar khusus Wisatawan (/register)
+│   │   ├── admin/              # Area Admin Pemerintah
+│   │   │   ├── masuk/          # Halaman masuk privat Admin (/admin/masuk)
+│   │   │   └── (panel)/        # Dashboard & manajemen admin (terproteksi)
+│   │   ├── pengelola/          # Area Pengelola Wisata
+│   │   │   ├── masuk/          # Halaman masuk privat Pengelola (/pengelola/masuk)
+│   │   │   └── (panel)/        # Dashboard & manajemen pengelola (terproteksi)
+│   │   └── usaha-saya/         # Dashboard Pelaku Usaha (USER yang sudah disetujui)
 │   │
-│   ├── components/         # Komponen React yang dapat digunakan kembali
-│   │   ├── ui/             # Komponen atomik/primitif UI (Button, Input, Card, Modal, dll.)
-│   │   └── layouts/        # Komponen layout (Navbar, Footer, Sidebar, PageContainer)
+│   ├── components/
+│   │   ├── ui/                 # Komponen primitif (Button, Card, Dialog, Select, dll.)
+│   │   ├── layouts/            # Navbar, Footer, Container, Logo
+│   │   ├── shell/              # WorkspaceShell bersama untuk area panel
+│   │   ├── auth/               # AuthProvider, LoginCard, RegisterCard, WorkspaceLoginCard
+│   │   ├── public/             # Komponen Beranda, Jelajahi, Detail, Rekomendasi, Itinerary
+│   │   ├── admin/              # Komponen panel Admin
+│   │   ├── pengelola/          # Komponen panel Pengelola
+│   │   └── pengusaha/          # Komponen Dashboard Usaha
 │   │
-│   ├── constants/          # Konfigurasi statis, menu navigasi, teks konstan
-│   ├── hooks/              # Custom React hooks (useMediaQuery, useScroll, dll.)
-│   ├── services/           # Service pemanggilan API backend / fetcher
-│   ├── types/              # Definisi interface & tipe data TypeScript
-│   └── utils/              # Fungsi helper utilitas (cn helper untuk Tailwind, formatting)
+│   ├── services/               # Service layer pemanggilan API backend (/api/v1)
+│   │   ├── api.ts              # Base fetcher (cookie httpOnly, query params, ApiError)
+│   │   ├── auth/               # Auth, profil, pengajuan usaha & sesi workspace
+│   │   ├── public/             # Destinasi, rating, favorit, rekomendasi & itinerary
+│   │   ├── admin/              # Endpoint area Admin
+│   │   ├── pengelola/          # Endpoint area Pengelola
+│   │   └── pengusaha/          # Endpoint area Usaha Saya
+│   │
+│   ├── lib/                    # Helper domain, validasi rute & navigasi tiap role
+│   ├── types/                  # Definisi interface & tipe data TypeScript
+│   ├── mocks/auth/             # Akun demo fallback untuk mode mock sesi workspace
+│   ├── constants/              # Konfigurasi & konstanta statis
+│   ├── hooks/                  # Custom React hooks
+│   ├── utils/                  # Utilitas umum (cn, format, pagination)
+│   └── proxy.ts                # Proteksi akses cepat area /admin & /pengelola
 │
-├── .gitignore
-├── eslint.config.mjs       # Konfigurasi ESLint
-├── next.config.ts          # Konfigurasi Next.js
+├── next.config.ts              # Konfigurasi Next.js & rewrite /api/v1 -> backend
 ├── package.json
-└── tsconfig.json           # Konfigurasi TypeScript (alias @/* -> src/*)
+└── tsconfig.json               # Konfigurasi TypeScript (alias @/* -> src/*)
 ```
-
-### 🎨 Pembagian Peran Kerja:
-
-- **UI/UX Designer**:
-  - Buat atau sesuaikan komponen visual di `src/components/ui/`.
-  - Atur layout, header, footer di `src/components/layouts/`.
-  - Kelola tema dan token warna di `src/app/globals.css`.
-  - Letakkan aset gambar dan icon di folder `public/`.
-
-- **Frontend Developer**:
-  - Kelola logika integrasi API di `src/services/`.
-  - Kelola tipe data payload/response di `src/types/`.
-  - Buat state management dan custom hooks di `src/hooks/`.
-  - Buat routing halaman baru di `src/app/<nama-halaman>/page.tsx`.
 
 ---
 
-## 🚀 Memulai Pengembangan
+## 🔐 Pemisahan Akses & Rute Utama
 
-Jalankan development server:
+| Area | Rute Masuk | Rute Utama | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Publik & Wisatawan (`USER`)** | `/login`, `/register` | `/`, `/jelajahi`, `/destinasi/[slug]`, `/rekomendasi`, `/rekomendasi/personal`, `/itinerary`, `/itinerary/[id]`, `/profil` | Termasuk Pelaku Usaha (status pengajuan dicek lewat `/profil`) |
+| **Usaha Saya (`USER` disetujui)** | `/login` | `/usaha-saya`, `/usaha-saya/produk`, `/usaha-saya/galeri`, `/usaha-saya/profil`, `/usaha-saya/akun` | Muncul setelah pengajuan usaha berstatus `APPROVED` |
+| **Pengelola Wisata (`PENGELOLA`)** | `/pengelola/masuk` | `/pengelola`, `/pengelola/input-pengunjung`, `/pengelola/update-info`, `/pengelola/statistik`, `/pengelola/verifikasi-usaha`, `/pengelola/profil` | Sesi privat terpisah & dijaga `src/proxy.ts` |
+| **Admin Pemerintah (`ADMIN`)** | `/admin/masuk` | `/admin`, `/admin/destinasi`, `/admin/destinasi/baru`, `/admin/kategori`, `/admin/akun`, `/admin/verifikasi`, `/admin/riwayat`, `/admin/statistik` | Sesi privat terpisah & dijaga `src/proxy.ts` |
 
-```bash
-npm run dev
+---
+
+## ⚙️ Konfigurasi Environment
+
+Buat file `.env` (atau `.env.local`) di root proyek:
+
+```env
+# URL origin backend API tanpa trailing slash
+NEXT_PUBLIC_API_URL=http://localhost:8000
+
+# Opsional: set "false" agar sesi workspace (/admin/masuk & /pengelola/masuk)
+# menggunakan backend API alih-alih akun demo lokal.
+NEXT_PUBLIC_USE_MOCK=false
 ```
 
-Buka [http://localhost:3000](http://localhost:3000) di browser untuk melihat hasilnya.
+> **Catatan Koneksi Cookie:**
+> - Request dari browser ke `/api/v1/:path*` diteruskan otomatis melalui Next.js `rewrites` di `next.config.ts` menuju `${NEXT_PUBLIC_API_URL}/api/v1/:path*` sehingga cookie `httpOnly` (`access_token`) berjalan di origin yang sama.
+> - Request dari sisi server (SSR/Server Actions) memanggil `NEXT_PUBLIC_API_URL` secara langsung (default `http://localhost:8000` jika variabel kosong).
+> - Pastikan file `.env` / `.env.local` tidak di-commit (sudah masuk `.gitignore`).
 
-Untuk memverifikasi build produksi:
+---
 
-```bash
-npm run build
-```
+## 🔌 Status Integrasi Backend
+
+Semua service layer berada di `src/services/` dan langsung mengarah ke `/api/v1`:
+
+- **Terintegrasi:**
+  - Auth & Profil (`src/services/auth/`): register, login, logout, `GET`/`PATCH /users/me`, ganti password, `POST /businesses`, `GET /businesses/me`
+  - Publik (`src/services/public/`): daftar/pencarian/detail destinasi, rating, favorit, rekomendasi, serta CRUD & fitur *itinerary cerdas* (`/generate`, `/regenerate`, `/reroll`)
+- **Menunggu endpoint backend:**
+  - Daftar ulasan publik pada detail destinasi
+  - Endpoint area **Admin** (`src/services/admin/`), **Pengelola** (`src/services/pengelola/`), dan **Usaha Saya** (`src/services/pengusaha/`) — menampilkan error state hingga backend menyediakan endpoint terkait.
+
+---
+
+## 🚀 Menjalankan & Memverifikasi Proyek
+
+1. Install dependensi:
+
+   ```bash
+   npm install
+   ```
+
+2. Pastikan backend **NUSAWIS-be** (beserta PostgreSQL & Redis) berjalan sesuai `NEXT_PUBLIC_API_URL`, lalu jalankan development server:
+
+   ```bash
+   npm run dev
+   ```
+
+   Buka [http://localhost:3000](http://localhost:3000) di browser.
+
+3. Perintah verifikasi & produksi:
+
+   ```bash
+   npx next typegen && npx tsc --noEmit   # Cek tipe TypeScript & route types
+   npm run lint                           # Jalankan ESLint
+   npm run build                          # Build produksi
+   npm run start                          # Jalankan hasil build produksi
+   ```
