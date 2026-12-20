@@ -1,5 +1,6 @@
 "use server";
 
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { revalidatePath } from "next/cache";
 import { coerceVisitorEntryInput } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
@@ -12,6 +13,7 @@ import type { VisitorEntryResult } from "@/types/pengelola";
  * terhadap jumlah pengunjung di dalam saat ini agar data tidak negatif.
  */
 export async function recordVisitorEntryAction(request: unknown): Promise<VisitorEntryResult> {
+  await requireWorkspaceSession("pengelola");
   const parsed = coerceVisitorEntryInput(request);
   if (!parsed.ok) return { ok: false, message: parsed.message };
 

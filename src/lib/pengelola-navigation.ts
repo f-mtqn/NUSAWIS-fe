@@ -1,5 +1,6 @@
 import type { WorkspaceNavItem } from "./workspace-navigation";
 import { findActiveWorkspaceNavHref } from "./workspace-navigation";
+import { WORKSPACE_AUTH } from "./workspace-auth";
 
 /** Rute area Pengelola Wisata — satu tempat agar tautan sidebar & kartu konsisten. */
 export const PENGELOLA_HOME = "/pengelola";
@@ -12,7 +13,8 @@ export const PENGELOLA_ROUTES = {
   statistics: "/pengelola/statistik",
   profile: "/pengelola/profil",
   publicSite: "/",
-  logout: "/login",
+  /** Halaman masuk privat pengelola (bukan /login Wisatawan); tujuan setelah keluar. */
+  logout: WORKSPACE_AUTH.pengelola.loginPath,
 } as const;
 
 /** Item navigasi area pengelola (bentuk sama dengan area kerja lain). */
@@ -31,7 +33,7 @@ export const PENGELOLA_NAV: PengelolaNavItem[] = [
 export const PENGELOLA_SECONDARY_NAV: PengelolaNavItem[] = [
   { label: "Kembali ke situs utama", href: PENGELOLA_ROUTES.publicSite, icon: "arrowLeft" },
   { label: "Profil akun", href: PENGELOLA_ROUTES.profile, icon: "user" },
-  { label: "Keluar", href: PENGELOLA_ROUTES.logout, icon: "logout" },
+  { label: "Keluar", href: PENGELOLA_ROUTES.logout, icon: "logout", kind: "logout" },
 ];
 
 /** Item aktif = kecocokan terpanjang (root /pengelola tidak ikut aktif di subhalaman). */

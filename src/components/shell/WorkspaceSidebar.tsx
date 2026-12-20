@@ -6,6 +6,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { findActiveWorkspaceNavHref, type WorkspaceNavItem } from "@/lib/workspace-navigation";
 import { cn } from "@/utils/cn";
+import LogoutButton from "./LogoutButton";
 
 /** Sidebar area kerja: menempel di desktop, drawer di mobile/tablet. */
 export default function WorkspaceSidebar({
@@ -20,6 +21,7 @@ export default function WorkspaceSidebar({
   ariaLabel,
   primaryNavLabel,
   secondaryNavLabel,
+  logoutAction,
 }: {
   open: boolean;
   onClose: () => void;
@@ -32,6 +34,8 @@ export default function WorkspaceSidebar({
   ariaLabel: string;
   primaryNavLabel: string;
   secondaryNavLabel: string;
+  /** Server Action logout area ini; tanpa ini item "Keluar" tetap tautan biasa. */
+  logoutAction?: () => Promise<void>;
 }) {
   const pathname = usePathname();
   const activeHref = findActiveWorkspaceNavHref(pathname, nav, homeHref);
@@ -106,20 +110,32 @@ export default function WorkspaceSidebar({
           <ul className="space-y-0.5">
             {secondaryNav.map((item) => {
               const active = pathname === item.href;
+              const itemClass = cn(
+                "flex w-full min-h-11 items-center lg:min-h-10 gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-primary-soft disabled:opacity-60",
+                active ? "font-semibold text-primary-strong" : "text-primary"
+              );
+              const content = (
+                <>
+                  <AdminIcon name={item.icon} className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </>
+              );
               return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onClose}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-primary-soft",
-                      active ? "font-semibold text-primary-strong" : "text-primary"
-                    )}
-                  >
-                    <AdminIcon name={item.icon} className="h-4 w-4 shrink-0" />
-                    {item.label}
-                  </Link>
+                <li key={item.label}>
+                  {item.kind === "logout" && logoutAction ? (
+                    <LogoutButton action={logoutAction} className={itemClass}>
+                      {content}
+                    </LogoutButton>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={active ? "page" : undefined}
+                      className={itemClass}
+                    >
+                      {content}
+                    </Link>
+                  )}
                 </li>
               );
             })}

@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ROLES, type RoleId } from "@/lib/roles";
 import TextField from "@/components/ui/TextField";
 import PasswordField from "./PasswordField";
-import RoleSelector from "./RoleSelector";
 import { ApiError } from "@/services/api";
-import { login } from "@/services/auth";
+import { login, logout } from "@/services/auth";
 import { useAuth } from "./AuthProvider";
+import { PUBLIC_ROUTES, authHref, safeWisatawanRedirect } from "@/lib/public-routes";
 
-export default function LoginCard() {
+/** Halaman /login hanya untuk akun Wisatawan (termasuk Pelaku Usaha). */
+const WISATAWAN_ROLE = "USER";
+
+export default function LoginCard({ redirectTo = PUBLIC_ROUTES.home }: { redirectTo?: string }) {
   const router = useRouter();
   const { setUser } = useAuth();
-  const [role, setRole] = useState<RoleId>("wisatawan");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,8 +30,6 @@ export default function LoginCard() {
     }
   }, []);
 
-  const activeRole = ROLES.find((r) => r.id === role)!;
-
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
@@ -38,19 +37,14 @@ export default function LoginCard() {
     setFieldErrors({});
     try {
       const user = await login({ email, password });
-      setUser(user);
-
-      const params = new URLSearchParams(window.location.search);
-      const redirect = params.get("redirect");
-      if (redirect && redirect.startsWith("/")) {
-        router.push(redirect);
-      } else if (user.role === "ADMIN") {
-        router.push("/admin");
-      } else if (user.role === "PENGELOLA") {
-        router.push("/pengelola");
-      } else {
-        router.push("/");
+      if (user.role !== WISATAWAN_ROLE) {
+        await logout().catch(() => {});
+        setUser(null);
+        setError("Akun ini tidak dapat masuk melalui halaman Wisatawan.");
+        return;
       }
+      setUser(user);
+      router.push(safeWisatawanRedirect(redirectTo));
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -75,12 +69,12 @@ export default function LoginCard() {
       aria-labelledby="judul-masuk"
       className="w-full max-w-[33rem] rounded-2xl bg-white p-6 shadow-xl sm:p-8"
     >
-      <p className="text-xs font-medium uppercase text-primary">Akun Nusawis</p>
+      <p className="text-xs font-medium uppercase text-primary">Akun Wisatawan</p>
       <h1 id="judul-masuk" className="mt-1 text-[28px] font-semibold leading-tight text-black text-left">
         Masuk
       </h1>
       <p className="mt-3 text-base text-ink/90">
-        Selamat datang kembali. Pilih peran sesuai akun Anda.
+        Selamat datang kembali. Masuk dengan akun Wisatawan Anda.
       </p>
 
       {registeredNotice && (
@@ -90,8 +84,6 @@ export default function LoginCard() {
       )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-        <RoleSelector value={role} onChange={setRole} />
-
         <div>
           <TextField
             label="Email"
@@ -116,7 +108,7 @@ export default function LoginCard() {
         </div>
 
         {error && (
-          <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+          <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
             {error}
           </p>
         )}
@@ -126,22 +118,20 @@ export default function LoginCard() {
           disabled={loading}
           className="h-[52px] cursor-pointer w-full rounded-lg bg-brand px-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {loading ? "Memproses..." : activeRole.submitLabel}
+          {loading ? "Memproses..." : "Masuk"}
         </button>
 
-        {role === "wisatawan" && (
-          <p className="rounded-lg bg-brand-soft px-4 py-3 text-sm text-ink/90">
-            Pelaku Usaha masuk sebagai Wisatawan. Dashboard Usaha muncul setelah usaha disetujui.
-          </p>
-        )}
+        <p className="rounded-lg bg-brand-soft px-4 py-3 text-sm text-ink/90">
+          Pelaku Usaha masuk sebagai Wisatawan. Dashboard Usaha muncul setelah usaha disetujui.
+        </p>
       </form>
 
-      <div className="mt-8 flex flex-col items-center gap-8 text-sm font-medium text-primary">
-        <Link href="/register" className="hover:text-brand-hover">
+      <div className="mt-8 flex flex-col items-center gap-2 text-sm font-medium text-primary">
+        <Link
+          href={authHref(PUBLIC_ROUTES.register, redirectTo)}
+          className="inline-flex min-h-11 items-center px-2 hover:text-brand-hover lg:min-h-8"
+        >
           Belum punya akun? Daftar
-        </Link>
-        <Link href="/" className="hover:text-brand-hover">
-          Lanjutkan sebagai tamu
         </Link>
       </div>
     </section>

@@ -1,5 +1,6 @@
 "use server";
 
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
@@ -46,6 +47,7 @@ async function loadAccount(id: string) {
 }
 
 export async function changeAccountRoleAction(request: { id: unknown; role: unknown }): Promise<AccountMutationResult> {
+  await requireWorkspaceSession("admin");
   if (!isAccountId(request.id)) return INVALID;
   if (!isRole(request.role)) return { ok: false, reason: "validation", message: "Peran tidak dikenal." };
   const role = request.role;
@@ -72,6 +74,7 @@ export async function changeAccountRoleAction(request: { id: unknown; role: unkn
 }
 
 export async function changeAccountStatusAction(request: { id: unknown; isActive: unknown }): Promise<AccountMutationResult> {
+  await requireWorkspaceSession("admin");
   if (!isAccountId(request.id)) return INVALID;
   if (typeof request.isActive !== "boolean") return { ok: false, reason: "validation", message: "Status tidak valid." };
   const isActive = request.isActive;
@@ -102,6 +105,7 @@ export async function changeAccountStatusAction(request: { id: unknown; isActive
 }
 
 export async function saveAssignmentsAction(request: { id: unknown; destinationIds: unknown }): Promise<AccountMutationResult> {
+  await requireWorkspaceSession("admin");
   if (!isAccountId(request.id)) return INVALID;
   const destinationIds = coerceDestinationIds(request.destinationIds);
   if (!destinationIds) return { ok: false, reason: "validation", message: "Daftar destinasi tidak valid (maksimal 20)." };

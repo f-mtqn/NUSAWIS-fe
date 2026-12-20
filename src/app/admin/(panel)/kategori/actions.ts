@@ -1,5 +1,6 @@
 "use server";
 
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import {
   coerceCategoryInput,
@@ -52,6 +53,7 @@ function toFailure(error: unknown): MasterDataMutationResult {
 }
 
 export async function saveCategoryAction(request: { id: unknown; input: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
   if (!isValidId(request.id)) return INVALID_ID;
   const input = coerceCategoryInput(request.input);
   const errors = validateCategoryInput(input);
@@ -70,6 +72,7 @@ export async function saveCategoryAction(request: { id: unknown; input: unknown 
 }
 
 export async function saveDistrictAction(request: { id: unknown; input: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
   if (!isValidId(request.id)) return INVALID_ID;
   const input = coerceDistrictInput(request.input);
 
@@ -100,6 +103,7 @@ export async function saveDistrictAction(request: { id: unknown; input: unknown 
 
 /** Tambah (tanpa id) atau ubah fasilitas. */
 export async function saveFacilityAction(request: { id?: unknown; input: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
   if (request.id !== undefined && !isValidId(request.id)) return INVALID_ID;
   const id = request.id as string | undefined;
   const input = coerceFacilityInput(request.input);
@@ -131,6 +135,7 @@ export async function saveFacilityAction(request: { id?: unknown; input: unknown
 }
 
 export async function deleteFacilityAction(request: { id: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
   if (!isValidId(request.id)) return INVALID_ID;
   try {
     const { facilities } = await getMasterData();
@@ -145,6 +150,7 @@ export async function deleteFacilityAction(request: { id: unknown }): Promise<Ma
 }
 
 export async function saveThresholdsAction(request: { input: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
   const input = coerceThresholdsInput(request.input);
   const errors = validateThresholdsInput(input);
   if (hasErrors(errors)) return { ok: false, reason: "validation", errors };

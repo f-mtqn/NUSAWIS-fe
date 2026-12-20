@@ -1,5 +1,6 @@
 "use server";
 
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import { coerceDecisionInput, isSubmissionId } from "@/lib/admin-business-verification";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
@@ -20,6 +21,7 @@ function toFailure(error: unknown): BusinessDecisionResult {
 }
 
 export async function decideBusinessSubmissionAction(request: { id: unknown; input: unknown }): Promise<BusinessDecisionResult> {
+  await requireWorkspaceSession("admin");
   if (!isSubmissionId(request.id)) return { ok: false, reason: "not_found", message: "Pengajuan tidak valid." };
   const parsed = coerceDecisionInput(request.input);
   if (!parsed.ok) return { ok: false, reason: "validation", message: parsed.message, field: parsed.field };

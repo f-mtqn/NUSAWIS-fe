@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Dropdown, dropdownItemClass } from "@/components/ui/Dropdown";
 import { ADMIN_SECONDARY_NAV } from "@/lib/admin-navigation";
 import type { AdminProfile } from "@/types/admin";
+import LogoutButton from "@/components/shell/LogoutButton";
+import { logoutAdminAction } from "@/services/auth/workspace-actions";
 import AdminIcon from "./AdminIcon";
 
 /** Tombol akun di topbar: "Sinta · ADMIN ▾" + menu Profil / Situs utama / Keluar. */
@@ -37,17 +39,19 @@ export default function AdminUserMenu({ profile }: { profile: AdminProfile }) {
             </p>
           </div>
           <div role="separator" className="my-1 h-px bg-slate-100" />
-          {ADMIN_SECONDARY_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              role="menuitem"
-              className={dropdownItemClass}
-            >
-              <AdminIcon name={item.icon} className="h-4 w-4 text-slate-500" />
-              {item.label}
-            </Link>
-          ))}
+          {ADMIN_SECONDARY_NAV.map((item) =>
+            item.kind === "logout" ? (
+              <LogoutButton key={item.label} action={logoutAdminAction} role="menuitem" className={dropdownItemClass}>
+                <AdminIcon name={item.icon} className="h-4 w-4 text-slate-500" />
+                {item.label}
+              </LogoutButton>
+            ) : (
+              <Link key={item.label} href={item.href} role="menuitem" className={dropdownItemClass}>
+                <AdminIcon name={item.icon} className="h-4 w-4 text-slate-500" />
+                {item.label}
+              </Link>
+            )
+          )}
       </>
     </Dropdown>
   );

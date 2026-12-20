@@ -75,7 +75,7 @@ export default function AdminShell({
         <div
           aria-hidden="true"
           onClick={closeDrawer}
-          className={`fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] transition-opacity lg:hidden print:hidden ${
+          className={`fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-sm transition-opacity lg:hidden print:hidden ${
             open ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         />

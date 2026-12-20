@@ -1,5 +1,6 @@
 "use server";
 
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { revalidatePath } from "next/cache";
 import {
   coerceDestinationInfoInput,
@@ -16,6 +17,7 @@ import type { SaveDestinationInfoResult } from "@/types/pengelola";
  * setelah jam buka).
  */
 export async function saveDestinationInfoAction(request: unknown): Promise<SaveDestinationInfoResult> {
+  await requireWorkspaceSession("pengelola");
   const parsed = coerceDestinationInfoInput(request);
   if (!parsed.ok) return { ok: false, errors: parsed.errors, message: parsed.message };
 

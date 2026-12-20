@@ -1,5 +1,6 @@
 "use server";
 
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { revalidatePath } from "next/cache";
 import {
   coerceDestinationFormInput,
@@ -23,6 +24,7 @@ export async function saveDestinationAction(request: {
   input: unknown;
   confirmDuplicate?: unknown;
 }): Promise<SaveDestinationResult> {
+  await requireWorkspaceSession("admin");
   const id = typeof request.id === "string" && request.id.length > 0 && request.id.length <= 64 ? request.id : undefined;
   if (request.id !== undefined && !id) {
     return { ok: false, reason: "not_found", message: "Destinasi yang diubah tidak valid." };
