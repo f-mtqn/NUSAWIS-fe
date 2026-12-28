@@ -64,7 +64,7 @@ nusawis-fe/
 │   ├── constants/              # Konfigurasi & konstanta statis
 │   ├── hooks/                  # Custom React hooks
 │   ├── utils/                  # Utilitas umum (cn, format, pagination)
-│   └── proxy.ts                # Proteksi akses cepat area /admin & /pengelola
+│   └── proxy.ts                # Pengecekan cepat keberadaan cookie sesi /admin & /pengelola
 │
 ├── next.config.ts              # Konfigurasi Next.js & rewrite /api/v1 -> backend
 ├── package.json
@@ -79,8 +79,8 @@ nusawis-fe/
 | :--- | :--- | :--- | :--- |
 | **Publik & Wisatawan (`USER`)** | `/login`, `/register` | `/`, `/jelajahi`, `/destinasi/[slug]`, `/rekomendasi`, `/rekomendasi/personal`, `/itinerary`, `/itinerary/[id]`, `/profil` | Termasuk Pelaku Usaha (status pengajuan dicek lewat `/profil`) |
 | **Usaha Saya (`USER` disetujui)** | `/login` | `/usaha-saya`, `/usaha-saya/produk`, `/usaha-saya/galeri`, `/usaha-saya/profil`, `/usaha-saya/akun` | Muncul setelah pengajuan usaha berstatus `APPROVED` |
-| **Pengelola Wisata (`PENGELOLA`)** | `/pengelola/masuk` | `/pengelola`, `/pengelola/input-pengunjung`, `/pengelola/update-info`, `/pengelola/statistik`, `/pengelola/verifikasi-usaha`, `/pengelola/profil` | Sesi privat terpisah & dijaga `src/proxy.ts` |
-| **Admin Pemerintah (`ADMIN`)** | `/admin/masuk` | `/admin`, `/admin/destinasi`, `/admin/destinasi/baru`, `/admin/kategori`, `/admin/akun`, `/admin/verifikasi`, `/admin/riwayat`, `/admin/statistik` | Sesi privat terpisah & dijaga `src/proxy.ts` |
+| **Pengelola Wisata (`PENGELOLA`)** | `/pengelola/masuk` | `/pengelola`, `/pengelola/input-pengunjung`, `/pengelola/update-info`, `/pengelola/statistik`, `/pengelola/verifikasi-usaha`, `/pengelola/profil` | Sesi & peran divalidasi ke `GET /users/me` |
+| **Admin Pemerintah (`ADMIN`)** | `/admin/masuk` | `/admin`, `/admin/destinasi`, `/admin/destinasi/baru`, `/admin/kategori`, `/admin/akun`, `/admin/verifikasi`, `/admin/riwayat`, `/admin/statistik` | Sesi & peran divalidasi ke `GET /users/me` |
 
 ---
 
@@ -92,14 +92,15 @@ Buat file `.env` (atau `.env.local`) di root proyek:
 # URL origin backend API tanpa trailing slash
 NEXT_PUBLIC_API_URL=http://localhost:8000
 
-# Opsional: set "false" agar sesi workspace (/admin/masuk & /pengelola/masuk)
-# menggunakan backend API alih-alih akun demo lokal.
+# Opsional, bawaan mati. "true" = /admin/masuk & /pengelola/masuk memakai akun demo lokal
+# (src/mocks/auth) tanpa validasi backend. Diabaikan di build production.
 NEXT_PUBLIC_USE_MOCK=false
 ```
 
 > **Catatan Koneksi Cookie:**
 > - Request dari browser ke `/api/v1/:path*` diteruskan otomatis melalui Next.js `rewrites` di `next.config.ts` menuju `${NEXT_PUBLIC_API_URL}/api/v1/:path*` sehingga cookie `httpOnly` (`access_token`) berjalan di origin yang sama.
 > - Request dari sisi server (SSR/Server Actions) memanggil `NEXT_PUBLIC_API_URL` secara langsung (default `http://localhost:8000` jika variabel kosong).
+> - Login panel Admin/Pengelola berjalan di Server Action, lalu cookie `access_token` dari backend diteruskan ke browser. Cookie-nya sama dengan situs publik, jadi satu browser = satu akun: masuk ke panel menggantikan sesi Wisatawan.
 > - Pastikan file `.env` / `.env.local` tidak di-commit (sudah masuk `.gitignore`).
 
 ---

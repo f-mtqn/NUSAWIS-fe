@@ -21,14 +21,6 @@ import type {
 
 /* ---------- Akun & destinasi ---------- */
 
-export interface PengelolaProfile {
-  id: string;
-  name: string;
-  role: "PENGELOLA";
-  /** Jumlah destinasi yang ditugaskan saat ini */
-  assignmentCount: number;
-}
-
 /** Destinasi pada pemilih "Destinasi yang Anda kelola". */
 export interface AssignedDestination {
   id: string;

@@ -1,26 +1,35 @@
-import { getAdminProfile } from "@/services/admin";
+import { unstable_rethrow } from "next/navigation";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import AdminUserMenu from "./AdminUserMenu";
 
 /*
- * Server component pengambil profil admin. Dipisah sebagai "slot" agar
- * AdminShell (client) tetap bebas dari pengambilan data. getAdminProfile
- * di-cache per request, jadi dua slot ini hanya memicu satu panggilan.
- * Sesi admin divalidasi penuh di sini (di dalam <Suspense>), melengkapi proxy.
+ * Server component pengambil identitas admin. Dipisah sebagai "slot" agar
+ * AdminShell (client) tetap bebas dari pengambilan data. Identitas berasal dari sesi
+ * yang divalidasi backend (GET /users/me, di-cache per request), jadi dua slot ini dan
+ * halaman hanya memicu satu panggilan.
  */
 
+/** Null bila backend tidak terjangkau: shell tetap tampil, error ditampilkan halaman (error.tsx). */
+async function loadProfile() {
+  try {
+    return await requireWorkspaceSession("admin");
+  } catch (error) {
+    unstable_rethrow(error); // redirect ke halaman masuk
+    return null;
+  }
+}
+
 export async function AdminUserMenuSlot() {
-  await requireWorkspaceSession("admin");
-  const profile = await getAdminProfile();
-  return <AdminUserMenu profile={profile} />;
+  const profile = await loadProfile();
+  return profile ? <AdminUserMenu profile={profile} /> : <AdminUserMenuFallback />;
 }
 
 export async function AdminSidebarProfileSlot() {
-  await requireWorkspaceSession("admin");
-  const profile = await getAdminProfile();
+  const profile = await loadProfile();
+  if (!profile) return <AdminSidebarProfileFallback />;
   return (
     <div className="text-sm leading-snug">
-      <p className="font-semibold text-ink">{profile.organization}</p>
+      <p className="font-semibold text-ink">Admin Pemerintah</p>
       <p className="text-muted">
         {profile.name} · {profile.role}
       </p>

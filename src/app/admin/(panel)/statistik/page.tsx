@@ -6,6 +6,7 @@ import { StatisticsErrorState, StatisticsSkeleton } from "@/components/admin/sta
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import { parseStatisticsParams } from "@/lib/admin-statistics";
 import { getDestinationRanking, getStatistics, type MockSimulation } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { DestinationRankingResult, StatisticsOverview } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Statistik & KPI" };
@@ -42,6 +43,7 @@ export default function AdminStatisticsPage({ searchParams }: PageProps<"/admin/
 }
 
 async function StatisticsContent({ searchParams }: { searchParams: Params }) {
+  await requireWorkspaceSession("admin");
   const state = parseStatisticsParams(await searchParams);
   const simulate = SIMULATIONS.find((s) => s === state.simulate);
 

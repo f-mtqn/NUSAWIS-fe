@@ -1,16 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
-  WORKSPACE_AUTH,
   isWorkspaceLoginPath,
+  workspaceCookieName,
   workspaceLoginHref,
   workspaceRoleForPath,
 } from "@/lib/workspace-auth";
 
 /**
  * Penjaga cepat (optimistic) area Admin & Pengelola: hanya memeriksa keberadaan
- * cookie sesi per peran. Validasi penuh tetap di server (requireWorkspaceSession)
- * pada profil shell & setiap Server Action. Area publik, /login, dan /usaha-saya
- * tidak tersentuh (lihat matcher).
+ * cookie sesi, BUKAN keabsahannya. Validasi sesi & peran ke backend ada di
+ * requireWorkspaceSession (profil shell, setiap halaman panel, setiap Server Action).
+ * Area publik, /login, dan /usaha-saya tidak tersentuh (lihat matcher).
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -21,7 +21,7 @@ export function proxy(request: NextRequest) {
   // sendiri dengan validasi penuh, agar cookie basi tidak memicu loop pengalihan.
   if (isWorkspaceLoginPath(role, pathname)) return NextResponse.next();
 
-  if (request.cookies.get(WORKSPACE_AUTH[role].cookieName)?.value) return NextResponse.next();
+  if (request.cookies.get(workspaceCookieName(role))?.value) return NextResponse.next();
   return NextResponse.redirect(new URL(workspaceLoginHref(role, `${pathname}${search}`), request.url));
 }
 

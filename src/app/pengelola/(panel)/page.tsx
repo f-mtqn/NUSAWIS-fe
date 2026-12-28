@@ -16,6 +16,7 @@ import {
 } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 import { getPengelolaContext, getRingkasan, type PengelolaContext } from "@/services/pengelola";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { RingkasanData } from "@/types/pengelola";
 
 export const metadata: Metadata = { title: "Ringkasan" };
@@ -38,6 +39,7 @@ async function RingkasanContent({
 }: {
   searchParams: PageProps<"/pengelola">["searchParams"];
 }) {
+  await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
   const simulate = toMockSimulation(parsePengelolaSimulation(params[SIMULATE_PARAM]));

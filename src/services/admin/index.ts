@@ -5,9 +5,7 @@
  * backend, jadi halaman menampilkan error state sampai backend menyediakannya.
  * Sesuaikan path di *_ENDPOINTS bila backend memakai path berbeda.
  */
-import { cache } from "react";
 import type {
-  AdminProfile,
   AdminSummary,
   AdminSummaryQuery,
   BulkStatusUpdateInput,
@@ -71,7 +69,6 @@ import {
 } from "@/lib/admin-audit-log";
 
 export const ADMIN_ENDPOINTS = {
-  profile: "/admin/me",
   summary: (periodId?: string) =>
     `/admin/summary${periodId ? `?period=${encodeURIComponent(periodId)}` : ""}`,
   /** Query mengikuti format URL halaman (q, kategori, kecamatan, status, halaman); sesuaikan bila backend berbeda */
@@ -143,10 +140,6 @@ async function apiFetch<T>(endpoint: string, init?: RequestInit): Promise<T> {
   // Path di *_ENDPOINTS relatif terhadap prefix API backend.
   return fetcher<T>(`/api/v1${endpoint}`, { cache: "no-store", ...init });
 }
-
-export const getAdminProfile = cache(async (): Promise<AdminProfile> => {
-  return apiFetch<AdminProfile>(ADMIN_ENDPOINTS.profile);
-});
 
 /* ---------- Pencatatan Riwayat Perubahan (mode mock) ---------- */
 

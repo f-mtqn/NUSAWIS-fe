@@ -5,7 +5,6 @@
  * backend, jadi halaman menampilkan error state sampai backend menyediakannya.
  * Sesuaikan path di *_ENDPOINTS bila backend memakai path berbeda.
  */
-import { cache } from "react";
 import type { BusinessStatusFilter, StatisticsPeriod } from "@/types/admin";
 import type {
   AssignedDestination,
@@ -16,7 +15,6 @@ import type {
   DestinationInfo,
   DestinationInfoInput,
   ManagedDestination,
-  PengelolaProfile,
   PengelolaStatistics,
   RingkasanData,
   VisitorEntryInput,
@@ -39,7 +37,6 @@ async function apiFetch<T>(endpoint: string, init?: RequestInit): Promise<T> {
 }
 
 export const PENGELOLA_ENDPOINTS = {
-  profile: "/pengelola/me",
   crowdThresholds: "/pengelola/crowd-thresholds",
   destinations: "/pengelola/destinations",
   destination: (id: string) => `/pengelola/destinations/${encodeURIComponent(id)}`,
@@ -65,10 +62,6 @@ export const PENGELOLA_ENDPOINTS = {
 } as const;
 
 /* ---------- Akun & destinasi ---------- */
-
-export const getPengelolaProfile = cache(async (): Promise<PengelolaProfile> => {
-  return apiFetch<PengelolaProfile>(PENGELOLA_ENDPOINTS.profile);
-});
 
 export async function getAssignedDestinations(): Promise<AssignedDestination[]> {
   return apiFetch<AssignedDestination[]>(PENGELOLA_ENDPOINTS.destinations);

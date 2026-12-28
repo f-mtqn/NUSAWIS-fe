@@ -9,7 +9,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { workspaceRoleForPath } from "@/lib/workspace-auth";
 import { setUnauthorizedHandler } from "@/services/api";
 import { getMe, logout as apiLogout } from "@/services/auth";
 import type { UserOut } from "@/types/auth";
@@ -26,6 +27,9 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  // Panel Admin/Pengelola masuk & keluar lewat Server Action yang mengganti cookie sesi yang
+  // sama, tanpa sepengetahuan provider ini. Jadi sesi dibaca ulang saat keluar/masuk area panel.
+  const inWorkspace = workspaceRoleForPath(usePathname()) !== null;
   const [user, setUser] = useState<UserOut | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -44,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refreshUser();
-  }, [refreshUser]);
+  }, [refreshUser, inWorkspace]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {

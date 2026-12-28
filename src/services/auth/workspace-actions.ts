@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { WORKSPACE_AUTH, safeWorkspaceNext, type WorkspaceRole } from "@/lib/workspace-auth";
-import { clearWorkspaceSession, setWorkspaceSession, signInWorkspace } from "./workspace-session";
+import { signInWorkspace, signOutWorkspace } from "./workspace-session";
 
 /*
  * Server Action masuk/keluar area kerja. Satu ekspor per peran agar klien tidak
@@ -19,12 +19,11 @@ async function signIn(role: WorkspaceRole, formData: FormData): Promise<Workspac
   const result = await signInWorkspace(role, { email, password });
   if (!result.ok) return { error: result.message };
 
-  await setWorkspaceSession(role, result.accountId);
   redirect(safeWorkspaceNext(role, formData.get("next")));
 }
 
 async function signOut(role: WorkspaceRole): Promise<never> {
-  await clearWorkspaceSession(role);
+  await signOutWorkspace(role);
   redirect(WORKSPACE_AUTH[role].loginPath);
 }
 

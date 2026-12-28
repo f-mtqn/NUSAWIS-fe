@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { WORKSPACE_AUTH, safeWorkspaceNext, type WorkspaceRole } from "@/lib/workspace-auth";
 import { signInAdminAction, signInPengelolaAction } from "@/services/auth/workspace-actions";
@@ -45,7 +45,14 @@ async function LoginWithSession({
   searchParams,
   ...props
 }: { role: WorkspaceRole; searchParams: SearchParams } & Omit<Parameters<typeof WorkspaceLoginCard>[0], "next">) {
-  const [{ next: rawNext }, session] = await Promise.all([searchParams, getWorkspaceSession(role)]);
+  const [{ next: rawNext }, session] = await Promise.all([
+    searchParams,
+    // Backend tidak terjangkau: formulir tetap tampil, pesan muncul saat mencoba masuk.
+    getWorkspaceSession(role).catch((error: unknown) => {
+      unstable_rethrow(error);
+      return null;
+    }),
+  ]);
   const next = safeWorkspaceNext(role, rawNext);
   // Sesi valid → tidak perlu masuk lagi.
   if (session) redirect(next);

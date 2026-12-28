@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/States";
 import { DESTINATION_FORM_PARAMS } from "@/lib/admin-destination-form";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import { getDestinationDetail, getDestinationFormOptions, type MockSimulation } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { DestinationDetail, DestinationFormOptions } from "@/types/admin";
 import { saveDestinationAction } from "./actions";
 
@@ -66,6 +67,7 @@ async function HeaderDescription({ searchParams }: { searchParams: SearchParams 
 }
 
 async function FormContent({ searchParams }: { searchParams: SearchParams }) {
+  await requireWorkspaceSession("admin");
   const { editId, simulate } = await readParams(searchParams);
 
   let options: DestinationFormOptions;

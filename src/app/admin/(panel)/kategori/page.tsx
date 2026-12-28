@@ -6,6 +6,7 @@ import AdminPageHeader from "@/components/admin/shell/AdminPageHeader";
 import { parseMasterDataParams } from "@/lib/admin-master-data";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import { getMasterData, type MockSimulation } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { MasterData } from "@/types/admin";
 import {
   deleteFacilityAction,
@@ -45,6 +46,7 @@ export default function MasterDataPage({ searchParams }: PageProps<"/admin/kateg
 }
 
 async function MasterDataContent({ searchParams }: { searchParams: PageProps<"/admin/kategori">["searchParams"] }) {
+  await requireWorkspaceSession("admin");
   const { simulate } = parseMasterDataParams(await searchParams);
 
   let data: MasterData;

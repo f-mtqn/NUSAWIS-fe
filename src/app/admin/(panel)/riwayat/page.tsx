@@ -11,6 +11,7 @@ import {
   getAuditLogs,
   type MockSimulation,
 } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { AuditActorSuggestion, AuditLogDetail, AuditLogListResult } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Riwayat Perubahan" };
@@ -45,6 +46,7 @@ export default function AdminAuditLogPage({ searchParams }: PageProps<"/admin/ri
 }
 
 async function AuditLogContent({ searchParams }: { searchParams: Params }) {
+  await requireWorkspaceSession("admin");
   const state = parseAuditParams(await searchParams);
   const simulate = SIMULATIONS.find((s) => s === state.simulate);
 

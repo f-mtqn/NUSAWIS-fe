@@ -22,6 +22,7 @@ import {
   getVisitorDayLog,
   type PengelolaContext,
 } from "@/services/pengelola";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { CrowdRule, VisitorLogResult } from "@/types/pengelola";
 import { recordVisitorEntryAction } from "./actions";
 
@@ -41,6 +42,7 @@ async function VisitorEntryContent({
 }: {
   searchParams: PageProps<"/pengelola/input-pengunjung">["searchParams"];
 }) {
+  await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
   const simulate = toMockSimulation(parsePengelolaSimulation(params[SIMULATE_PARAM]));

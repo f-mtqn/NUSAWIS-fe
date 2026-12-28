@@ -11,6 +11,7 @@ import {
   getBusinessSubmissions,
   type MockSimulation,
 } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { BusinessDestinationOption, BusinessSubmissionDetail, BusinessSubmissionListResult } from "@/types/admin";
 import { decideBusinessSubmissionAction } from "./actions";
 
@@ -46,6 +47,7 @@ export default function AdminBusinessVerificationPage({ searchParams }: PageProp
 }
 
 async function VerificationContent({ searchParams }: { searchParams: Params }) {
+  await requireWorkspaceSession("admin");
   const state = parseBusinessParams(await searchParams);
   const simulate = SIMULATIONS.find((s) => s === state.simulate);
 

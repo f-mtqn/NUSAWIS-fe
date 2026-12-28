@@ -86,13 +86,15 @@ export interface FetcherOptions extends RequestInit {
   query?: QueryParams;
   /** Jangan panggil global 401 handler (mis. saat cek /users/me atau login). */
   skipAuthRedirect?: boolean;
+  /** Akses respons mentah, mis. membaca Set-Cookie di server. Dipanggil juga saat respons gagal. */
+  onResponse?: (response: Response) => void;
 }
 
 export async function fetcher<T>(
   endpoint: string,
   options?: FetcherOptions
 ): Promise<T> {
-  const { query, skipAuthRedirect, headers, body, ...rest } = options ?? {};
+  const { query, skipAuthRedirect, onResponse, headers, body, ...rest } = options ?? {};
   const url = buildUrl(endpoint, query);
 
   const res = await fetch(url, {
@@ -105,6 +107,7 @@ export async function fetcher<T>(
     body,
     ...rest,
   });
+  onResponse?.(res);
 
   if (res.status === 204) {
     return null as T;

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { buildStatisticsCsv, parseStatisticsParams, statisticsExportFileName } from "@/lib/admin-statistics";
 import { getStatisticsReport } from "@/services/admin";
+import { getWorkspaceSession } from "@/services/auth/workspace-session";
 
 /**
  * Ekspor laporan Statistik & KPI untuk periode aktif.
@@ -21,6 +22,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    if (!(await getWorkspaceSession("admin"))) {
+      return Response.json({ message: "Sesi berakhir. Silakan masuk kembali." }, { status: 401 });
+    }
     const report = await getStatisticsReport(state.period);
     if (format === "json") {
       return Response.json(report, { headers: { "Cache-Control": "no-store" } });

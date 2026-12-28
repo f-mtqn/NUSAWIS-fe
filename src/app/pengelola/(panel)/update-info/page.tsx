@@ -16,6 +16,7 @@ import {
 } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 import { getDestinationInfo, getPengelolaContext, type PengelolaContext } from "@/services/pengelola";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { DestinationInfo } from "@/types/pengelola";
 import { saveDestinationInfoAction } from "./actions";
 
@@ -35,6 +36,7 @@ async function UpdateInfoContent({
 }: {
   searchParams: PageProps<"/pengelola/update-info">["searchParams"];
 }) {
+  await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
   const simulate = toMockSimulation(parsePengelolaSimulation(params[SIMULATE_PARAM]));

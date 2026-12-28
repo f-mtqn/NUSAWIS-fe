@@ -1,13 +1,25 @@
+import { unstable_rethrow } from "next/navigation";
 import { Skeleton } from "@/components/ui/States";
-import { getPengelolaProfile } from "@/services/pengelola";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import PengelolaUserMenu from "./PengelolaUserMenu";
 
-/** Slot server untuk menu akun di topbar (profil dibaca dari service layer). */
+/**
+ * Identitas dari sesi yang divalidasi backend (GET /users/me, di-cache per request).
+ * Null bila backend tidak terjangkau: shell tetap tampil, error ditampilkan halaman.
+ */
+async function loadProfile() {
+  try {
+    return await requireWorkspaceSession("pengelola");
+  } catch (error) {
+    unstable_rethrow(error); // redirect ke halaman masuk
+    return null;
+  }
+}
+
+/** Slot server untuk menu akun di topbar. */
 export async function PengelolaUserMenuSlot() {
-  await requireWorkspaceSession("pengelola");
-  const profile = await getPengelolaProfile();
-  return <PengelolaUserMenu profile={profile} />;
+  const profile = await loadProfile();
+  return profile ? <PengelolaUserMenu profile={profile} /> : <PengelolaUserMenuFallback />;
 }
 
 export function PengelolaUserMenuFallback() {
@@ -20,8 +32,8 @@ export function PengelolaUserMenuFallback() {
 
 /** Slot server untuk identitas pengelola di kepala sidebar. */
 export async function PengelolaSidebarProfileSlot() {
-  await requireWorkspaceSession("pengelola");
-  const profile = await getPengelolaProfile();
+  const profile = await loadProfile();
+  if (!profile) return <PengelolaSidebarProfileFallback />;
   return (
     <div>
       <p className="text-base font-bold tracking-tight text-ink">Pengelola Wisata</p>

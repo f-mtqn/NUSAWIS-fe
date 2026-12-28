@@ -23,6 +23,7 @@ import {
   getPengelolaContext,
   type PengelolaContext,
 } from "@/services/pengelola";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { BusinessSubmissionDetail, BusinessSubmissionListResult } from "@/types/pengelola";
 
 export const metadata: Metadata = { title: "Verifikasi Usaha" };
@@ -41,6 +42,7 @@ async function VerificationContent({
 }: {
   searchParams: PageProps<"/pengelola/verifikasi-usaha">["searchParams"];
 }) {
+  await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
   const status = parseBusinessStatus(params.status);

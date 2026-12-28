@@ -12,6 +12,7 @@ import {
   getAssignmentOverview,
   type MockSimulation,
 } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { AccountDetail, AccountListResult, AssignableDestination, AssignmentOverview } from "@/types/admin";
 import { changeAccountRoleAction, changeAccountStatusAction, saveAssignmentsAction } from "./actions";
 
@@ -50,6 +51,7 @@ export default function AdminAccountsPage({ searchParams }: PageProps<"/admin/ak
 }
 
 async function AccountsContent({ searchParams }: { searchParams: Params }) {
+  await requireWorkspaceSession("admin");
   const state = parseAccountParams(await searchParams);
   const simulate = SIMULATIONS.find((s) => s === state.simulate);
 

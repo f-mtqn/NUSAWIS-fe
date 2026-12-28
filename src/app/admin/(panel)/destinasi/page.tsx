@@ -15,6 +15,7 @@ import {
   getDestinations,
   type MockSimulation,
 } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { DestinationFilterOptions, DestinationListItem, DestinationListResult } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
 import { updateDestinationStatusesAction } from "./actions";
@@ -72,6 +73,7 @@ async function ScopeTotal({ searchParams }: { searchParams: Params }) {
 }
 
 async function DestinationsContent({ searchParams }: { searchParams: Params }) {
+  await requireWorkspaceSession("admin");
   const state = parseDestinationParams(await searchParams);
   const simulate = toSimulation(state.simulate);
 

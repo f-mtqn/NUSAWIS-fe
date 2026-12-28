@@ -21,6 +21,7 @@ import {
   validatePeriod,
 } from "@/lib/pengelola-statistics";
 import { getPengelolaContext, getPengelolaStatistics, type PengelolaContext } from "@/services/pengelola";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { PengelolaStatistics } from "@/types/pengelola";
 
 export const metadata: Metadata = { title: "Statistik" };
@@ -39,6 +40,7 @@ async function StatisticsContent({
 }: {
   searchParams: PageProps<"/pengelola/statistik">["searchParams"];
 }) {
+  await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
   const state = parseStatisticsParams(params);

@@ -4,6 +4,7 @@ import AdminPageHeader from "@/components/admin/shell/AdminPageHeader";
 import SummarySkeleton from "@/components/admin/summary/SummarySkeleton";
 import SummaryView from "@/components/admin/summary/SummaryView";
 import { getAdminSummary, type MockSimulation } from "@/services/admin";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 
 export const metadata: Metadata = { title: "Ringkasan" };
 
@@ -31,6 +32,7 @@ export default function AdminSummaryPage({ searchParams }: PageProps<"/admin">) 
 }
 
 async function SummaryContent({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
+  await requireWorkspaceSession("admin");
   const params = await searchParams;
   const periodId = typeof params.periode === "string" ? params.periode : undefined;
   const simulate = SIMULATIONS.find((s) => s === params.simulate);

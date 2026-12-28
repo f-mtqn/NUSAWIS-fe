@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/States";
 import { ADMIN_HOME, ADMIN_PLACEHOLDER_PAGES } from "@/lib/admin-navigation";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 
 /**
  * Placeholder ringan untuk halaman admin yang belum dibangun (di luar lingkup
@@ -29,6 +30,7 @@ export default function AdminPlaceholderPage(props: PageProps<"/admin/[...sectio
 }
 
 async function PlaceholderContent({ params, searchParams }: PageProps<"/admin/[...section]">) {
+  await requireWorkspaceSession("admin");
   const { section } = await params;
   const query = await searchParams;
   const href = `${ADMIN_HOME}/${section.join("/")}`;
