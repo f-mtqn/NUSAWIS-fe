@@ -4,6 +4,7 @@
  */
 import type { AccountListItem, AccountListQuery, AccountStatusFilter, BusinessCounts } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
+import { isUuid } from "@/utils/uuid";
 
 /* ---------- URL ---------- */
 
@@ -16,7 +17,6 @@ export const ACCOUNT_PARAMS = {
   view: "lihat",
   /** Buka panel "Tugaskan Destinasi" */
   assign: "tugaskan",
-  simulate: "simulate",
 } as const;
 
 export const ACCOUNT_PAGE_SIZE = 6;
@@ -32,7 +32,6 @@ export interface AccountPageState {
   query: Required<Pick<AccountListQuery, "page" | "pageSize">> & Pick<AccountListQuery, "search" | "role" | "status">;
   viewId?: string;
   assignId?: string;
-  simulate?: string;
 }
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -53,7 +52,6 @@ export function parseAccountParams(params: RawParams): AccountPageState {
     },
     viewId: id(ACCOUNT_PARAMS.view),
     assignId: id(ACCOUNT_PARAMS.assign),
-    simulate: first(params[ACCOUNT_PARAMS.simulate]) || undefined,
   };
 }
 
@@ -62,7 +60,6 @@ export function buildAccountSearch(state: {
   query: AccountListQuery;
   viewId?: string;
   assignId?: string;
-  simulate?: string;
 }) {
   const { query } = state;
   const sp = new URLSearchParams();
@@ -72,7 +69,6 @@ export function buildAccountSearch(state: {
   if (query.page && query.page > 1) sp.set(ACCOUNT_PARAMS.page, String(query.page));
   if (state.viewId) sp.set(ACCOUNT_PARAMS.view, state.viewId);
   if (state.assignId) sp.set(ACCOUNT_PARAMS.assign, state.assignId);
-  if (state.simulate) sp.set(ACCOUNT_PARAMS.simulate, state.simulate);
   const qs = sp.toString();
   return qs ? `?${qs}` : "";
 }
@@ -133,13 +129,13 @@ export function deactivateGuard(
 
 export const MAX_ASSIGNMENTS = 20;
 
-export const isAccountId = (id: unknown): id is string => typeof id === "string" && /^[a-z]{3}-\d{3,4}$/.test(id);
+export const isAccountId = isUuid;
 export const isRole = (role: unknown): role is UserRole => ACCOUNT_ROLES.includes(role as UserRole);
 
 /** Daftar id destinasi unik yang formatnya valid; null bila bukan array / terlalu banyak. */
 export function coerceDestinationIds(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;
-  const ids = [...new Set(raw.filter((v): v is string => typeof v === "string" && /^dst-\d{3,4}$/.test(v)))];
+  const ids = [...new Set(raw.filter(isUuid))];
   if (ids.length !== raw.length || ids.length > MAX_ASSIGNMENTS) return null;
   return ids;
 }

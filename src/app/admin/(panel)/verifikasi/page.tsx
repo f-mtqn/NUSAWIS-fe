@@ -9,15 +9,18 @@ import {
   getBusinessDestinationOptions,
   getBusinessSubmissionDetail,
   getBusinessSubmissions,
-  type MockSimulation,
+  getLinkableDestinations,
 } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
-import type { BusinessDestinationOption, BusinessSubmissionDetail, BusinessSubmissionListResult } from "@/types/admin";
+import type {
+  BusinessDestinationOption,
+  BusinessSubmissionDetail,
+  BusinessSubmissionListResult,
+  ReferenceOption,
+} from "@/types/admin";
 import { decideBusinessSubmissionAction } from "./actions";
 
 export const metadata: Metadata = { title: "Verifikasi Usaha" };
-
-const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
 
 type Params = PageProps<"/admin/verifikasi">["searchParams"];
 
@@ -49,16 +52,17 @@ export default function AdminBusinessVerificationPage({ searchParams }: PageProp
 async function VerificationContent({ searchParams }: { searchParams: Params }) {
   await requireWorkspaceSession("admin");
   const state = parseBusinessParams(await searchParams);
-  const simulate = SIMULATIONS.find((s) => s === state.simulate);
 
   let data: [BusinessSubmissionListResult, BusinessDestinationOption[], BusinessSubmissionDetail | null];
+  let linkable: ReferenceOption[] = [];
   try {
     data = await Promise.all([
-      getBusinessSubmissions(state.query, simulate),
+      getBusinessSubmissions(state.query),
       getBusinessDestinationOptions(),
       // ?tinjau=<id> membuka panel tinjau, meski pengajuannya di luar halaman/filter aktif
-      state.reviewId && simulate !== "empty" ? getBusinessSubmissionDetail(state.reviewId) : Promise.resolve(null),
+      state.reviewId ? getBusinessSubmissionDetail(state.reviewId) : Promise.resolve(null),
     ]);
+    if (data[2]?.status === "PENDING") linkable = await getLinkableDestinations();
   } catch (error) {
     // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
@@ -70,9 +74,10 @@ async function VerificationContent({ searchParams }: { searchParams: Params }) {
   return (
     <VerificationView
       result={result}
-      destinations={simulate === "empty" ? [] : destinations}
+      destinations={destinations}
       state={state}
       initialDetail={initialDetail}
+      linkableDestinations={linkable}
       routes={{ accounts: ADMIN_ROUTES.accounts, destinations: ADMIN_ROUTES.destinations, history: ADMIN_ROUTES.history }}
       decide={decideBusinessSubmissionAction}
     />

@@ -5,7 +5,7 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { formatCoordinate, isInsideBounds } from "@/lib/admin-destination-form";
-import type { DistrictOption, GeoBounds, GeoPoint } from "@/types/admin";
+import type { GeoBounds, GeoPoint } from "@/types/admin";
 import RegionMap from "./RegionMap";
 
 const TITLE_ID = "pilih-titik-judul";
@@ -18,8 +18,6 @@ export default function MapPointPicker({
   onConfirm,
   initialPoint,
   bounds,
-  districts,
-  districtId,
   destinationName,
 }: {
   open: boolean;
@@ -27,8 +25,6 @@ export default function MapPointPicker({
   onConfirm: (point: GeoPoint) => void;
   initialPoint: GeoPoint | null;
   bounds: GeoBounds;
-  districts: DistrictOption[];
-  districtId: string;
   destinationName: string;
 }) {
   return (
@@ -39,8 +35,6 @@ export default function MapPointPicker({
         onConfirm={onConfirm}
         initialPoint={initialPoint}
         bounds={bounds}
-        districts={districts}
-        districtId={districtId}
         destinationName={destinationName}
       />
     </Dialog>
@@ -52,14 +46,11 @@ function PickerBody({
   onConfirm,
   initialPoint,
   bounds,
-  districts,
-  districtId,
   destinationName,
 }: Omit<Parameters<typeof MapPointPicker>[0], "open">) {
   const [point, setPoint] = useState<GeoPoint | null>(
     initialPoint && isInsideBounds(initialPoint, bounds) ? initialPoint : null
   );
-  const district = districts.find((d) => d.id === districtId);
 
   return (
     <div className="flex min-h-0 flex-col">
@@ -86,9 +77,7 @@ function PickerBody({
 
         <RegionMap
           bounds={bounds}
-          districts={districts}
           point={point}
-          highlightDistrictId={districtId}
           onPick={setPoint}
           label="Peta Kabupaten ABC"
           describedBy={DESC_ID}
@@ -108,12 +97,6 @@ function PickerBody({
               <span className="text-muted">Belum ada titik dipilih.</span>
             )}
           </p>
-          {district && (
-            <Button variant="ghost" size="sm" onClick={() => setPoint(district.center)}>
-              <AdminIcon name="map" className="h-4 w-4" />
-              Titik tengah Kec. {district.name}
-            </Button>
-          )}
         </div>
       </div>
 

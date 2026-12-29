@@ -1,76 +1,68 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  coerceBusinessProductInput,
-  validateBusinessProductInput,
-} from "@/lib/pengusaha";
+import { coerceBusinessProductInput, validateBusinessProductInput } from "@/lib/pengusaha";
 import { PENGUSAHA_ROUTES } from "@/lib/pengusaha-navigation";
+import { ApiError } from "@/services/api";
+import { apiErrorMessage } from "@/services/backend";
 import {
   addBusinessProduct,
   deleteBusinessProduct,
+  requireBusinessUser,
   updateBusinessProduct,
 } from "@/services/pengusaha";
-import type { BusinessProductMutationResult } from "@/types/pengusaha";
+import type { BusinessProduct, BusinessProductInput, BusinessProductMutationResult, DeleteProductResult } from "@/types/pengusaha";
+import { isUuid } from "@/utils/uuid";
 
-const isProductId = (value: unknown): value is string =>
-  typeof value === "string" && value.length <= 64 && /^prd-[a-z0-9-]+$/i.test(value);
+const INVALID_ID = "Produk tidak valid.";
 
-function toFailure(error: unknown): BusinessProductMutationResult {
-  const message = error instanceof Error ? error.message : "";
-  if (message.startsWith("NOT_FOUND:")) {
-    return { ok: false, errors: {}, message: message.slice(10).trim() };
-  }
-  return { ok: false, errors: {}, message: "Produk gagal disimpan. Periksa koneksi lalu coba lagi." };
+function revalidateProducts() {
+  revalidatePath(PENGUSAHA_ROUTES.summary);
+  revalidatePath(PENGUSAHA_ROUTES.products);
 }
 
-/** Tambah produk; input divalidasi ulang di server. */
+/** Validasi ulang di server (Server Action bisa dipanggil langsung), lalu simpan. */
+async function saveProduct(
+  request: unknown,
+  save: (input: BusinessProductInput) => Promise<BusinessProduct>
+): Promise<BusinessProductMutationResult> {
+  const input = coerceBusinessProductInput(request);
+  const errors = validateBusinessProductInput(input);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+  try {
+    const product = await save(input);
+    revalidateProducts();
+    return { ok: true, product };
+  } catch (error) {
+    return {
+      ok: false,
+      errors: error instanceof ApiError ? error.details : {},
+      message: apiErrorMessage(error, "Produk gagal disimpan. Periksa koneksi lalu coba lagi."),
+    };
+  }
+}
+
 export async function addProductAction(request: unknown): Promise<BusinessProductMutationResult> {
-  const parsed = coerceBusinessProductInput(request);
-  if (!parsed.ok) return { ok: false, errors: parsed.errors, message: parsed.message };
-  const errors = validateBusinessProductInput(parsed.input);
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-
-  try {
-    const data = await addBusinessProduct(parsed.input);
-    revalidatePath(PENGUSAHA_ROUTES.summary);
-    revalidatePath(PENGUSAHA_ROUTES.products);
-    return { ok: true, ...data };
-  } catch (error) {
-    return toFailure(error);
-  }
+  await requireBusinessUser();
+  return saveProduct(request, addBusinessProduct);
 }
 
-/** Ubah produk; id dan input divalidasi ulang. */
-export async function updateProductAction(request: {
-  id: unknown;
-  input: unknown;
-}): Promise<BusinessProductMutationResult> {
-  if (!isProductId(request.id)) return { ok: false, errors: {}, message: "Produk tidak valid." };
-  const parsed = coerceBusinessProductInput(request.input);
-  if (!parsed.ok) return { ok: false, errors: parsed.errors, message: parsed.message };
-  const errors = validateBusinessProductInput(parsed.input);
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-
-  try {
-    const data = await updateBusinessProduct(request.id, parsed.input);
-    revalidatePath(PENGUSAHA_ROUTES.summary);
-    revalidatePath(PENGUSAHA_ROUTES.products);
-    return { ok: true, ...data };
-  } catch (error) {
-    return toFailure(error);
-  }
+export async function updateProductAction(request: { id: unknown; input: unknown }): Promise<BusinessProductMutationResult> {
+  await requireBusinessUser();
+  const { id } = request;
+  if (!isUuid(id)) return { ok: false, errors: {}, message: INVALID_ID };
+  return saveProduct(request.input, (input) => updateBusinessProduct(id, input));
 }
 
-/** Hapus produk; kegagalan NOT_FOUND dikembalikan sebagai pesan. */
-export async function deleteProductAction(id: unknown): Promise<BusinessProductMutationResult> {
-  if (!isProductId(id)) return { ok: false, errors: {}, message: "Produk tidak valid." };
+export async function deleteProductAction(id: unknown): Promise<DeleteProductResult> {
+  await requireBusinessUser();
+  if (!isUuid(id)) return { ok: false, message: INVALID_ID };
   try {
-    const data = await deleteBusinessProduct(id);
-    revalidatePath(PENGUSAHA_ROUTES.summary);
-    revalidatePath(PENGUSAHA_ROUTES.products);
-    return { ok: true, ...data };
+    await deleteBusinessProduct(id);
+    revalidateProducts();
+    return { ok: true };
   } catch (error) {
-    return toFailure(error);
+    return { ok: false, message: apiErrorMessage(error, "Produk gagal dihapus. Periksa koneksi lalu coba lagi.") };
   }
 }

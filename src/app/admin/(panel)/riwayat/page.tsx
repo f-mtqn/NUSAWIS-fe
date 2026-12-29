@@ -8,15 +8,12 @@ import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
   getAuditActorSuggestions,
   getAuditLogDetail,
-  getAuditLogs,
-  type MockSimulation,
+  getAuditLogs
 } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { AuditActorSuggestion, AuditLogDetail, AuditLogListResult } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Riwayat Perubahan" };
-
-const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
 
 type Params = PageProps<"/admin/riwayat">["searchParams"];
 
@@ -48,15 +45,14 @@ export default function AdminAuditLogPage({ searchParams }: PageProps<"/admin/ri
 async function AuditLogContent({ searchParams }: { searchParams: Params }) {
   await requireWorkspaceSession("admin");
   const state = parseAuditParams(await searchParams);
-  const simulate = SIMULATIONS.find((s) => s === state.simulate);
 
   let data: [AuditLogListResult, AuditActorSuggestion[], AuditLogDetail | null];
   try {
     data = await Promise.all([
-      getAuditLogs(state.query, simulate),
+      getAuditLogs(state.query),
       getAuditActorSuggestions(),
       // ?log=<id> membuka panel rincian, meski catatannya di luar halaman/filter aktif
-      state.logId && simulate !== "empty" ? getAuditLogDetail(state.logId) : Promise.resolve(null),
+      state.logId ? getAuditLogDetail(state.logId) : Promise.resolve(null),
     ]);
   } catch (error) {
     // Pesan error server hanya ditampilkan saat development
@@ -69,7 +65,7 @@ async function AuditLogContent({ searchParams }: { searchParams: Params }) {
   return (
     <AuditLogView
       result={result}
-      actors={simulate === "empty" ? [] : actors}
+      actors={actors}
       state={state}
       initialDetail={initialDetail}
       routes={{

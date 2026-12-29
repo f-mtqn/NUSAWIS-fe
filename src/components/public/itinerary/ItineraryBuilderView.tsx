@@ -282,7 +282,7 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
         return;
       }
       const updated = applySaved(result.itinerary);
-      const replacement = updated.days[dayIndex]?.stops.find((s) => s.id === String(itemId));
+      const replacement = updated.days[dayIndex]?.stops.find((s) => s.id === itemId);
       setToast(
         replacement ? `${target?.destinationName} diganti ${replacement.destinationName}.` : result.message
       );

@@ -5,7 +5,7 @@ import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataActions } from "./types";
 import { useMasterDataMutation } from "./useMasterDataMutation";
 
-/** Konfirmasi hapus fasilitas yang tidak dipakai destinasi mana pun. */
+/** Konfirmasi hapus pilihan fasilitas. */
 export default function DeleteFacilityDialog({
   facility,
   open,
@@ -29,7 +29,7 @@ export default function DeleteFacilityDialog({
       open={open}
       onClose={onClose}
       title={`Hapus fasilitas ${facility.name}?`}
-      description="Fasilitas akan hilang dari daftar dan dari pilihan Form Destinasi. Tindakan ini tidak dapat dibatalkan."
+      description="Fasilitas hilang dari pilihan Form Destinasi dan filter pencarian. Destinasi yang sudah memakainya tetap menampilkannya."
       pending={mutation.pending}
       pendingLabel="Menghapus…"
       failure={mutation.failure}

@@ -2,11 +2,18 @@ import HorizontalBarChart from "@/components/admin/charts/HorizontalBarChart";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { SectionCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
-import type { RatingBucket } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
 import { formatRating } from "./shared";
 
-/** "Distribusi rating": jumlah ulasan per bintang (5 → 1). */
+interface RatingBucket {
+  stars: number;
+  count: number;
+}
+
+/**
+ * "Distribusi rating": jumlah ulasan per bintang (5 → 1).
+ * BELUM DIPASANG: backend belum punya endpoint jumlah ulasan per bintang.
+ */
 export default function RatingDistributionCard({
   ratings,
   average,

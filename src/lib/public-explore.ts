@@ -3,7 +3,7 @@
  * Fungsi murni (tanpa React) sehingga dipakai bersama oleh halaman (server),
  * komponen klien, dan service mock. URL adalah sumber kebenaran filter & paginasi.
  *
- *   /jelajahi?q=danau&kategori=objek-wisata&kategori=kuliner&kecamatan=seroja
+ *   /jelajahi?q=danau&kategori=kuliner&kecamatan=3
  *            &harga=150000&fasilitas=parkir&keramaian=sepi&rating=4.5&halaman=2
  *
  * Nilai bawaan tidak ditulis ke URL; nilai tidak valid diabaikan.
@@ -45,7 +45,7 @@ export const MIN_RATING_OPTIONS: { value: MinRating; label: string }[] = [
 const CROWD_LEVELS: CrowdLevel[] = ["SEPI", "SEDANG", "RAMAI"];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const EMPTY_EXPLORE_FILTERS: ExploreFilters = { categoryIds: [], facilityIds: [], crowdLevels: [] };
+export const EMPTY_EXPLORE_FILTERS: ExploreFilters = { facilityIds: [], crowdLevels: [] };
 
 /* ---------- Parsing ---------- */
 
@@ -86,9 +86,7 @@ export function parseExploreParams(params: RawParams): ExplorePageState {
   return {
     query: {
       search,
-      categoryIds: unique(all(params[EXPLORE_PARAMS.category])).filter((id): id is PublicCategoryId =>
-        SLUG.test(id)
-      ),
+      categoryId: [first(params[EXPLORE_PARAMS.category])].find((id): id is PublicCategoryId => !!id && SLUG.test(id)),
       districtId: [first(params[EXPLORE_PARAMS.district])].find((id) => id && SLUG.test(id)),
       maxPrice,
       facilityIds: unique(all(params[EXPLORE_PARAMS.facility])).filter((id) => SLUG.test(id)),
@@ -113,7 +111,7 @@ export function buildExploreSearch(
   const search = new URLSearchParams();
   const q = filters.search?.trim();
   if (q) search.set(EXPLORE_PARAMS.search, q);
-  filters.categoryIds?.forEach((id) => search.append(EXPLORE_PARAMS.category, id));
+  if (filters.categoryId) search.set(EXPLORE_PARAMS.category, filters.categoryId);
   if (filters.districtId) search.set(EXPLORE_PARAMS.district, filters.districtId);
   if (filters.maxPrice !== undefined && filters.maxPrice < EXPLORE_PRICE_SCALE.max) {
     search.set(EXPLORE_PARAMS.price, String(filters.maxPrice));
@@ -133,7 +131,7 @@ export const buildExploreHref = (filters: Partial<ExploreFilters>, options?: { p
 /** Jumlah filter aktif (tanpa kata kunci), untuk badge tombol filter mobile. */
 export function countActiveFilters(filters: ExploreFilters) {
   return (
-    filters.categoryIds.length +
+    (filters.categoryId ? 1 : 0) +
     (filters.districtId ? 1 : 0) +
     (filters.maxPrice !== undefined ? 1 : 0) +
     filters.facilityIds.length +

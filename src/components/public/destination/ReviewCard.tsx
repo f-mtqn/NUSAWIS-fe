@@ -15,7 +15,7 @@ export default function ReviewCard({ review }: { review: PublicReview }) {
             {review.authorName.charAt(0)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">{review.authorName}</p>
+            <p className="truncate text-sm font-semibold text-ink">{review.isMine ? `${review.authorName} (Anda)` : review.authorName}</p>
             <p className="mt-0.5 text-xs text-muted">
               <time dateTime={review.createdAt}>{formatDateLong(review.createdAt)}</time>
             </p>
@@ -24,7 +24,9 @@ export default function ReviewCard({ review }: { review: PublicReview }) {
         <StarRatingDisplay value={review.rating} starClassName="h-3.5 w-3.5" className="mt-1" />
       </div>
 
-      <p className="mt-3 text-sm leading-relaxed text-ink/85">{review.comment}</p>
+      {review.comment && (
+        <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-ink/85">{review.comment}</p>
+      )}
     </article>
   );
 }

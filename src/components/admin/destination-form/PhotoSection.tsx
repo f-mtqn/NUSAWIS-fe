@@ -62,7 +62,8 @@ export default function PhotoSection({
           key: `baru-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
           url: URL.createObjectURL(file),
           objectUrl: true,
-          fileName: file.name,
+          label: file.name,
+          file,
           sizeBytes: file.size,
           mimeType: file.type,
           isCover: false,
@@ -88,13 +89,13 @@ export default function PhotoSection({
     onChange(next);
     setConfirmKey(null);
     setRejected([]);
-    setAnnouncement(`${photo.fileName} dihapus.${photo.isCover && next.length ? ` ${next[0].fileName} menjadi sampul.` : ""}`);
+    setAnnouncement(`${photo.label} dihapus.${photo.isCover && next.length ? ` ${next[0].label} menjadi sampul.` : ""}`);
     uploadButtonRef.current?.focus();
   };
 
   const makeCover = (photo: PhotoItem) => {
     onChange(photos.map((p) => ({ ...p, isCover: p.key === photo.key })));
-    setAnnouncement(`${photo.fileName} dijadikan foto sampul.`);
+    setAnnouncement(`${photo.label} dijadikan foto sampul.`);
   };
 
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
@@ -149,7 +150,7 @@ export default function PhotoSection({
               <li key={photo.key} className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
                 <div className="relative aspect-[4/3] bg-slate-100">
                   {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau blob:/data: lokal */}
-                  <img src={photo.url} alt={`Foto ${photo.fileName}`} className="h-full w-full object-cover" />
+                  <img src={photo.url} alt={photo.label} className="h-full w-full object-cover" />
                   {photo.isCover && (
                     <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white shadow">
                       Sampul
@@ -163,13 +164,13 @@ export default function PhotoSection({
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-2.5">
                   <p className="min-w-0 text-xs">
-                    <span className="block truncate font-medium text-ink" title={photo.fileName}>
-                      {photo.fileName}
+                    <span className="block truncate font-medium text-ink" title={photo.label}>
+                      {photo.label}
                     </span>
-                    <span className="text-muted">{formatFileSize(photo.sizeBytes)}</span>
+                    <span className="text-muted">{photo.file ? formatFileSize(photo.sizeBytes) : "Tersimpan"}</span>
                   </p>
                   {confirmKey === photo.key ? (
-                    <div className="mt-auto flex flex-col gap-1.5" role="group" aria-label={`Konfirmasi hapus ${photo.fileName}`}>
+                    <div className="mt-auto flex flex-col gap-1.5" role="group" aria-label={`Konfirmasi hapus ${photo.label}`}>
                       <span className="text-xs font-medium text-danger">Hapus foto ini?</span>
                       <div className="flex gap-1.5">
                         <Button size="sm" onClick={() => remove(photo)} className="flex-1 bg-danger hover:bg-danger/90 active:bg-danger" autoFocus>
@@ -192,7 +193,7 @@ export default function PhotoSection({
                         variant="outline"
                         disabled={disabled}
                         onClick={() => setConfirmKey(photo.key)}
-                        aria-label={`Hapus foto ${photo.fileName}`}
+                        aria-label={`Hapus foto ${photo.label}`}
                         className="flex-1 px-2 text-xs hover:border-danger hover:text-danger"
                       >
                         Hapus foto
@@ -229,7 +230,7 @@ export default function PhotoSection({
 
       {rejected.length > 0 && (
         <div role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
-          <p className="font-medium">Sebagian berkas tidak diunggah:</p>
+          <p className="font-medium">Sebagian berkas tidak ditambahkan:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
             {rejected.map((r) => (
               <li key={r} className="break-words">
@@ -243,12 +244,12 @@ export default function PhotoSection({
       <div className="flex flex-wrap items-center gap-3">
         <Button ref={uploadButtonRef} variant="outline" disabled={disabled || full} onClick={() => inputRef.current?.click()} aria-describedby={hintId}>
           <AdminIcon name="plus" className="h-4 w-4" />
-          Unggah foto
+          Pilih foto
         </Button>
         <p id={hintId} className="text-xs text-muted">
           {full
             ? `Batas ${rules.maxFiles} foto tercapai. Hapus foto untuk menggantinya.`
-            : `${photos.length}/${rules.maxFiles} foto · bisa pilih beberapa sekaligus.`}
+            : `${photos.length}/${rules.maxFiles} foto · bisa pilih beberapa sekaligus. Diunggah saat destinasi disimpan.`}
         </p>
       </div>
 

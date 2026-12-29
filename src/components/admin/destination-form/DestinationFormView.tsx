@@ -15,6 +15,8 @@ import {
   validateDestinationForm,
   type DestinationFormValues,
 } from "@/lib/admin-destination-form";
+import { deleteDestinationPhoto, updateDestinationPhoto, uploadDestinationPhoto } from "@/services/destination-photos";
+import { apiErrorMessage } from "@/services/backend";
 import type {
   DestinationDetail,
   DestinationFormErrors,
@@ -48,8 +50,8 @@ const toPhotoItems = (detail: DestinationDetail | null): PhotoItem[] =>
     key: p.id,
     id: p.id,
     url: p.url,
-    fileName: p.fileName,
-    sizeBytes: p.sizeBytes,
+    label: p.caption || "Foto destinasi",
+    sizeBytes: 0,
     mimeType: "",
     isCover: p.isCover,
   }));
@@ -59,7 +61,7 @@ const photoSignature = (photos: PhotoItem[]) => photos.map((p) => `${p.key}:${p.
 /**
  * Orkestrator Form Destinasi (buat baru & ubah).
  * Data referensi, detail awal, dan aksi simpan diterima lewat props sehingga
- * komponen ini tidak tahu sumber datanya (mock atau API).
+ * komponen ini tidak tahu sumber datanya. Foto diunggah dari browser setelah data tersimpan.
  */
 export default function DestinationFormView({
   options,
@@ -90,6 +92,10 @@ export default function DestinationFormView({
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const [categoryNotice, setCategoryNotice] = useState<CategoryNotice | null>(null);
   const [saved, setSaved] = useState(false);
+  /** Destinasi baru yang datanya sudah tersimpan tetapi fotonya belum: percobaan berikutnya menjadi "ubah" */
+  const [createdId, setCreatedId] = useState<string>();
+  const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([]);
+  const [progress, setProgress] = useState<string>();
   /** Pengguna memilih membuang perubahan dan sedang berpindah halaman */
   const [leaving, setLeaving] = useState(false);
 
@@ -110,7 +116,7 @@ export default function DestinationFormView({
     () =>
       toFormInput(
         values,
-        photos.map((p) => ({ id: p.id, fileName: p.fileName, sizeBytes: p.sizeBytes, mimeType: p.mimeType, isCover: p.isCover }))
+        photos.map((p) => ({ id: p.id, sizeBytes: p.sizeBytes, mimeType: p.mimeType, isCover: p.isCover }))
       ),
     [values, photos]
   );
@@ -172,6 +178,9 @@ export default function DestinationFormView({
   };
 
   const onPhotosChange = (next: PhotoItem[]) => {
+    const kept = new Set(next.map((p) => p.key));
+    const removed = photos.flatMap((p) => (p.id && !kept.has(p.key) ? [p.id] : []));
+    if (removed.length > 0) setRemovedPhotoIds((prev) => [...prev, ...removed]);
     setPhotos(next);
     touch("photos");
     setServerErrors({});
@@ -217,20 +226,52 @@ export default function DestinationFormView({
     requestAnimationFrame(() => focusField(keys[0]));
   };
 
+  /** Samakan foto di backend dengan daftar di form. Yang sudah berhasil dicatat agar percobaan ulang tidak menggandakannya. */
+  const syncPhotos = async (destinationId: string) => {
+    for (const id of removedPhotoIds) {
+      await deleteDestinationPhoto(destinationId, id);
+      setRemovedPhotoIds((prev) => prev.filter((x) => x !== id));
+    }
+    const pending = photos.filter((p) => p.file);
+    let coverId = photos.find((p) => p.isCover)?.id;
+    for (const [i, photo] of pending.entries()) {
+      setProgress(`Mengunggah foto ${i + 1} dari ${pending.length}…`);
+      const uploaded = await uploadDestinationPhoto(destinationId, photo.file!);
+      if (photo.isCover) coverId = String(uploaded.id);
+      setPhotos((prev) =>
+        prev.map((p) => (p.key === photo.key ? { ...p, id: String(uploaded.id), file: undefined, sizeBytes: 0 } : p))
+      );
+    }
+    const wasCover = initialPhotos.find((p) => p.isCover)?.id;
+    if (coverId && (coverId !== wasCover || removedPhotoIds.length > 0)) {
+      await updateDestinationPhoto(destinationId, coverId, { sort_order: 0 });
+    }
+  };
+
   const save = (confirmDuplicate: boolean) => {
     setSaveError(null);
     startSaving(async () => {
       let result: SaveDestinationResult;
       try {
-        result = await saveAction({ id: initial?.id, input, confirmDuplicate });
+        result = await saveAction({ id: initial?.id ?? createdId, input, confirmDuplicate });
       } catch {
         result = { ok: false, reason: "error", message: "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi." };
       }
 
       if (result.ok) {
-        setSaved(true);
         setDuplicates(null);
-        router.push(detailHref(result.id, result.mode));
+        if (!initial) setCreatedId(result.id);
+        try {
+          await syncPhotos(result.id);
+        } catch (error) {
+          const reason = apiErrorMessage(error, "koneksi ke server terputus.");
+          setSaveError(`Data destinasi sudah tersimpan, tetapi fotonya belum lengkap: ${reason} Tekan Simpan untuk mencoba lagi.`);
+          return;
+        } finally {
+          setProgress(undefined);
+        }
+        setSaved(true);
+        router.push(detailHref(result.id, initial ? "updated" : "created"));
         return;
       }
       switch (result.reason) {
@@ -279,8 +320,7 @@ export default function DestinationFormView({
         </Link>
         {initial && (
           <p className="text-xs text-muted">
-            Terakhir diubah oleh <span className="font-medium text-ink">{initial.updatedBy.name}</span> ·{" "}
-            <time dateTime={initial.updatedAt}>{formatDateTimeWib(initial.updatedAt)}</time>
+            Terakhir diubah <time dateTime={initial.updatedAt}>{formatDateTimeWib(initial.updatedAt)}</time>
           </p>
         )}
       </div>
@@ -297,7 +337,7 @@ export default function DestinationFormView({
 
           <BasicInfoSection form={form} categories={options.categories} onCategoryChange={onCategoryChange} />
           <LocationSection form={form} districts={options.districts} bounds={options.regionBounds} onPointChange={onPointChange} />
-          <PricingHoursSection form={form} weekdays={options.weekdays} facilities={options.facilities} />
+          <PricingHoursSection form={form} weekdays={options.weekdays} facilities={options.facilities} variedHours={initial?.variedHours} />
           <CategoryAttributesSection
             form={form}
             categoryName={category?.name}
@@ -345,7 +385,7 @@ export default function DestinationFormView({
                   {isSaving || saved ? (
                     <>
                       <AdminIcon name="refresh" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-                      Menyimpan…
+                      {progress ?? "Menyimpan…"}
                     </>
                   ) : (
                     "Simpan destinasi"

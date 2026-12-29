@@ -17,12 +17,12 @@ export const BUSINESS_STATUS_META: Record<
   BusinessSubmissionStatus,
   { label: string; tone: BadgeTone; hint: string; /** Keterangan singkat untuk legenda */ short: string }
 > = {
-  PENDING: { label: "PENDING", tone: "warning", hint: "Menunggu keputusan admin.", short: "menunggu" },
+  PENDING: { label: "PENDING", tone: "warning", hint: "Menunggu keputusan pengelola atau admin.", short: "menunggu" },
   APPROVED: {
     label: "APPROVED",
     tone: "success",
     hint: "Disetujui; pemilik tercatat sebagai Pelaku Usaha.",
     short: "disetujui",
   },
-  REJECTED: { label: "REJECTED", tone: "danger", hint: "Ditolak; alasan dikirim kepada pemilik.", short: "ditolak" },
+  REJECTED: { label: "REJECTED", tone: "danger", hint: "Ditolak; alasan dapat dibaca pemilik.", short: "ditolak" },
 };

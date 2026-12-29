@@ -18,10 +18,13 @@ export default function PricingHoursSection({
   form,
   weekdays,
   facilities,
+  variedHours,
 }: {
   form: FormBindings;
   weekdays: { id: Weekday; name: string; short: string }[];
   facilities: ReferenceOption[];
+  /** Jam tersimpan berbeda antarhari, mis. "Senin–Jumat 08.00–17.00 · Sabtu–Minggu 07.00–18.00" */
+  variedHours?: string;
 }) {
   const { values, setValue, errorFor, touch, disabled } = form;
 
@@ -31,14 +34,13 @@ export default function PricingHoursSection({
   return (
     <FormSection id="operasional" step={3} title="Harga & operasional" description="Tiket, jadwal buka, kapasitas, dan fasilitas.">
       <div className="grid gap-5 sm:grid-cols-2">
-        <PriceInput form={form} field="priceMin" errorKey="price.min" label="Harga minimum" hint="Nilai ≥ 0 dan tidak melebihi harga maksimum." />
-        <PriceInput form={form} field="priceMax" errorKey="price.max" label="Harga maksimum" hint="Dalam Rupiah · per orang. Isi 0 bila gratis." />
+        <PriceInput form={form} field="priceMin" errorKey="price.min" label="Harga minimum" hint="Kosongkan bila belum diketahui, isi 0 bila gratis." />
+        <PriceInput form={form} field="priceMax" errorKey="price.max" label="Harga maksimum" hint="Dalam Rupiah · per orang." />
       </div>
 
       <FormFieldset
         id={fieldDomId("operatingDays")}
         legend="Hari operasional"
-        required
         error={errorFor("operatingDays")}
         legendAside={
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pilihan cepat hari operasional">
@@ -88,8 +90,13 @@ export default function PricingHoursSection({
         <TimeInput form={form} field="open" errorKey="hours.open" label="Jam buka" />
         <TimeInput form={form} field="close" errorKey="hours.close" label="Jam tutup" />
       </div>
+      {variedHours && (
+        <p className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
+          Jam tersimpan berbeda antarhari: {variedHours}. Jadwal itu tetap dipakai selama hari dan jam di atas tidak diubah.
+        </p>
+      )}
 
-      <FormField id={fieldDomId("capacity")} label="Kapasitas" required error={errorFor("capacity")} hint="Digunakan untuk menghitung persentase keramaian." className="sm:max-w-xs">
+      <FormField id={fieldDomId("capacity")} label="Kapasitas" error={errorFor("capacity")} hint="Tanpa kapasitas, tingkat keramaian tidak dihitung." className="sm:max-w-xs">
         {(a11y) => (
           <AffixInput
             {...a11y}
@@ -149,7 +156,7 @@ function PriceInput({
   const { values, setValue, errorFor, touch, disabled } = form;
   const error = errorFor(errorKey);
   return (
-    <FormField id={fieldDomId(errorKey)} label={label} required error={error} hint={hint}>
+    <FormField id={fieldDomId(errorKey)} label={label} error={error} hint={hint}>
       {(a11y) => (
         <AffixInput
           {...a11y}
@@ -161,7 +168,7 @@ function PriceInput({
           value={formatThousands(values[field])}
           disabled={disabled}
           // Simpan digit saja; tampilan diberi pemisah ribuan
-          onChange={(e) => setValue(field, e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9))}
+          onChange={(e) => setValue(field, e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 10))}
           onBlur={() => {
             touch("price.min");
             touch("price.max");
@@ -187,14 +194,14 @@ function TimeInput({
   const { values, setValue, errorFor, touch, disabled } = form;
   const error = errorFor(errorKey);
   return (
-    <FormField id={fieldDomId(errorKey)} label={`${label} (WIB)`} required error={error}>
+    <FormField id={fieldDomId(errorKey)} label={`${label} (WIB)`} error={error}>
       {(a11y) => (
         <input
           {...a11y}
           type="time"
           step={300}
           value={values[field]}
-          disabled={disabled}
+          disabled={disabled || values.operatingDays.length === 0}
           onChange={(e) => setValue(field, e.target.value)}
           onBlur={() => {
             touch("hours.open");

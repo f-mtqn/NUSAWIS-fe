@@ -100,7 +100,8 @@ export async function fetcher<T>(
   const res = await fetch(url, {
     credentials: "include",
     headers: {
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      // FormData: browser menetapkan sendiri Content-Type beserta boundary-nya.
+      ...(body !== undefined && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(await serverCookieHeader()),
       ...headers,
     },

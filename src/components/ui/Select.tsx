@@ -15,6 +15,7 @@ export function Select({
   options,
   placeholder,
   hint,
+  error,
   className,
   wrapperClassName,
   id,
@@ -25,11 +26,12 @@ export function Select({
   /** Opsi pertama bernilai "" (mis. "Semua kategori") */
   placeholder?: string;
   hint?: string;
+  error?: string;
   wrapperClassName?: string;
 }) {
   const autoId = useId();
   const selectId = id ?? autoId;
-  const hintId = hint ? `${selectId}-hint` : undefined;
+  const hintId = hint || error ? `${selectId}-hint` : undefined;
 
   return (
     <div className={cn("min-w-0", wrapperClassName)}>
@@ -40,10 +42,12 @@ export function Select({
         <select
           id={selectId}
           aria-describedby={hintId}
+          aria-invalid={error ? true : undefined}
           className={cn(
             "h-11 w-full cursor-pointer appearance-none truncate rounded-lg border border-line bg-white pl-3 pr-10 text-sm text-ink transition-colors",
             "hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",
             "disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-muted",
+            error && "border-danger",
             className
           )}
           {...props}
@@ -68,9 +72,9 @@ export function Select({
           <path d="M6 9l6 6 6-6" />
         </svg>
       </div>
-      {hint && (
-        <p id={hintId} className="mt-1.5 text-xs text-muted">
-          {hint}
+      {(error || hint) && (
+        <p id={hintId} className={cn("mt-1.5 text-xs", error ? "font-medium text-danger" : "text-muted")}>
+          {error || hint}
         </p>
       )}
     </div>

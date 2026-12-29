@@ -31,7 +31,6 @@ export default function UpdateInfoView({
   const [savedAt, setSavedAt] = useState(info.savedAt);
   const [feedback, setFeedback] = useState("");
   const [formError, setFormError] = useState("");
-  const [photoKey, setPhotoKey] = useState(0);
 
   const change = (patch: Partial<UpdateInfoValues>) => {
     setValues((current) => ({ ...current, ...patch }));
@@ -45,6 +44,13 @@ export default function UpdateInfoView({
     });
   };
 
+  const toggleDay = (index: number) =>
+    change({
+      operatingDays: values.operatingDays.includes(index)
+        ? values.operatingDays.filter((day) => day !== index)
+        : [...values.operatingDays, index].sort((a, b) => a - b),
+    });
+
   const toggleFacility = (id: string) => {
     setValues((current) => ({
       ...current,
@@ -52,6 +58,7 @@ export default function UpdateInfoView({
         ? current.facilityIds.filter((facilityId) => facilityId !== id)
         : [...current.facilityIds, id],
     }));
+    setErrors((current) => ({ ...current, facilities: undefined }));
     setFeedback("");
   };
 
@@ -89,60 +96,64 @@ export default function UpdateInfoView({
   };
 
   const reset = () => {
-    setValues({ ...baseline, facilityIds: [...baseline.facilityIds] });
+    setValues(baseline);
     setErrors({});
     setFeedback("");
     setFormError("");
-    setPhotoKey((key) => key + 1);
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5 sm:space-y-6" noValidate>
+    <div className="space-y-5 sm:space-y-6">
       <DestinationIdentityCard destination={info} />
 
-      <VisitInfoCard
-        values={values}
-        errors={errors}
-        facilityOptions={info.facilityOptions}
-        onChange={change}
-        onToggleFacility={toggleFacility}
-      />
+      <form onSubmit={submit} className="space-y-5 sm:space-y-6" noValidate>
 
-      <PhotoGalleryCard key={photoKey} destinationName={info.name} initialPhotos={info.photos} />
+        <VisitInfoCard
+          values={values}
+          errors={errors}
+          facilityOptions={info.facilityOptions}
+          variedHours={info.variedHours}
+          onChange={change}
+          onToggleDay={toggleDay}
+          onToggleFacility={toggleFacility}
+        />
 
-      {formError && (
-        <p role="alert" className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
-          {formError}
+        {formError && (
+          <p role="alert" className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+            {formError}
+          </p>
+        )}
+
+        {feedback && (
+          <p role="status" className="flex items-start gap-2 rounded-lg border border-success/20 bg-success-soft px-3 py-2 text-sm font-medium text-success">
+            <AdminIcon name="tick" className="mt-0.5 h-4 w-4 shrink-0" />
+            {feedback}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={saving} className="min-w-36">
+            {saving ? (
+              <>
+                <AdminIcon name="refresh" className="h-4 w-4 animate-spin" />
+                Menyimpan…
+              </>
+            ) : (
+              "Simpan perubahan"
+            )}
+          </Button>
+          <Button type="button" variant="outline" onClick={reset} disabled={saving}>
+            Batal
+          </Button>
+        </div>
+
+        <p className="text-xs text-muted">
+          Terakhir disimpan {formatDateTimeWib(savedAt)}.
         </p>
-      )}
+      </form>
 
-      {feedback && (
-        <p role="status" className="flex items-start gap-2 rounded-lg border border-success/20 bg-success-soft px-3 py-2 text-sm font-medium text-success">
-          <AdminIcon name="tick" className="mt-0.5 h-4 w-4 shrink-0" />
-          {feedback}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={saving} className="min-w-36">
-          {saving ? (
-            <>
-              <AdminIcon name="refresh" className="h-4 w-4 animate-spin" />
-              Menyimpan…
-            </>
-          ) : (
-            "Simpan perubahan"
-          )}
-        </Button>
-        <Button type="button" variant="outline" onClick={reset} disabled={saving}>
-          Batal
-        </Button>
-      </div>
-
-      <p className="text-xs text-muted">
-        * Wajib diisi ·{" "}
-        {savedAt ? `Terakhir disimpan ${formatDateTimeWib(savedAt)}.` : "Belum pernah disimpan."}
-      </p>
-    </form>
+      {/* Di luar form: setiap perubahan foto langsung tersimpan */}
+      <PhotoGalleryCard destinationId={info.id} destinationName={info.name} initialPhotos={info.photos} />
+    </div>
   );
 }

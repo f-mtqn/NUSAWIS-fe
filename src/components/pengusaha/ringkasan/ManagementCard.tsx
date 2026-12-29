@@ -2,10 +2,9 @@ import Link from "next/link";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PENGUSAHA_ROUTES } from "@/lib/pengusaha-navigation";
-import { formatDateTimeWib } from "@/utils/format";
 
 /** Kartu "Lanjutkan pengelolaan" dengan tautan ke Produk & Galeri. */
-export default function ManagementCard({ updatedAt }: { updatedAt: string }) {
+export default function ManagementCard() {
   return (
     <Card className="rounded-2xl p-4 sm:p-6">
       <h2 className="text-lg font-semibold tracking-tight text-ink">Lanjutkan pengelolaan</h2>
@@ -19,10 +18,6 @@ export default function ManagementCard({ updatedAt }: { updatedAt: string }) {
           Kelola Galeri Foto
         </Link>
       </div>
-
-      {updatedAt && (
-        <p className="mt-4 text-xs text-muted">Profil terakhir diperbarui {formatDateTimeWib(updatedAt)}.</p>
-      )}
     </Card>
   );
 }

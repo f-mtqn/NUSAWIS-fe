@@ -90,7 +90,7 @@ export interface PublicFacility {
 
 /** Destinasi publik lengkap (sumber data kartu, pencarian, dan filter). */
 export interface PublicDestination extends DestinationCardItem {
-  /** id fasilitas dari data dasar admin (parkir, toilet, musala, akses-kursi-roda, ...) */
+  /** Bentuk ringkas nama fasilitas (parkir, toilet, spot-foto, ...) */
   facilityIds: string[];
   /** Kata kunci tambahan untuk pencarian teks */
   keywords: string[];
@@ -101,7 +101,8 @@ export type MinRating = 4 | 4.5;
 /** Filter Jelajahi. Array kosong / undefined = tanpa batasan. */
 export interface ExploreFilters {
   search?: string;
-  categoryIds: PublicCategoryId[];
+  /** Satu saja: backend hanya menerima satu kategori */
+  categoryId?: PublicCategoryId;
   districtId?: string;
   /** Batas harga terendah destinasi (Rp). undefined = "Semua harga". */
   maxPrice?: number;
@@ -147,6 +148,8 @@ export interface PublicReview {
   comment: string;
   /** ISO 8601 */
   createdAt: string;
+  /** Ulasan milik akun yang sedang masuk */
+  isMine?: boolean;
 }
 
 export interface ReviewSummary {

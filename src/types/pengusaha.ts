@@ -1,76 +1,48 @@
 /**
- * Kontrak data Dashboard Usaha (Pengusaha / Business Owner).
- *
- * Pemilik usaha tetap akun USER (Wisatawan); dashboard hanya muncul untuk usaha
- * yang sudah disetujui. Bentuk data dipakai bersama oleh mock, service layer, dan
- * komponen UI. Semua tanggal berupa string ISO 8601.
+ * Tipe Dashboard Usaha (Pemilik Usaha). Pemilik usaha tetap akun USER (Wisatawan);
+ * dashboard hanya terbuka untuk usaha yang sudah disetujui. Semua tanggal string ISO 8601.
  */
 import type { BusinessSubmissionStatus, ReferenceOption } from "./admin";
 
-export interface PengusahaProfile {
-  id: string;
-  name: string;
-  role: "USER";
-  /** Jumlah usaha yang sudah disetujui (pintu masuk dashboard) */
-  approvedBusinessCount: number;
-}
-
-export interface BusinessPhoto {
-  id: string;
-  url: string;
-  alt: string;
-  fileName: string;
-  sizeBytes: number;
-  mimeType: string;
-}
-
+/** Destinasi yang ditautkan peninjau saat menyetujui usaha. */
 export interface LinkedDestination {
   id: string;
   slug: string;
   name: string;
-  /** "Objek Wisata" */
-  category: string;
-  /** "Aruna" */
-  district: string;
+  /** false = belum terbit, jadi belum punya halaman publik */
+  published: boolean;
+  /** Halaman destinasi dilihat, 30 hari terakhir */
+  views30d: number;
 }
 
 export interface BusinessProfile {
-  /** id pengajuan usaha yang disetujui, mis. "usa-087" */
   id: string;
-  /** slug halaman publik, mis. "warung-rasa-desa" */
-  slug: string;
   name: string;
   category: ReferenceOption;
   description: string;
   address: string;
   contact: string;
-  /** Kecamatan usaha, mis. "Aruna" */
-  district: string;
-  owner: { id: string; name: string };
-  status: Extract<BusinessSubmissionStatus, "APPROVED">;
+  ownerName: string;
+  status: BusinessSubmissionStatus;
   /** Waktu usaha disetujui */
-  approvedAt: string;
+  approvedAt: string | null;
   destination: LinkedDestination | null;
-  photo: BusinessPhoto | null;
-  /** Profil terakhir diperbarui */
-  updatedAt: string;
 }
 
-/** Konteks yang dipakai header + banner kepemilikan di semua view. */
+/** Konteks yang dipakai semua halaman dashboard. */
 export interface BusinessContext {
-  profile: PengusahaProfile;
   business: BusinessProfile;
+  counts: { products: number; photos: number };
 }
 
-export interface BusinessDashboardSummary {
-  metrics: {
-    products: number;
-    photos: number;
-    statusLabel: string;
-    statusCaption: string;
-  };
-  updatedAt: string;
+/** Pengajuan terakhir bila dashboard belum terbuka. */
+export interface PendingSubmission {
+  name: string;
+  status: BusinessSubmissionStatus;
+  rejectReason: string | null;
 }
+
+export type BusinessAccess = { ok: true; context: BusinessContext } | { ok: false; submission: PendingSubmission | null };
 
 export interface BusinessProfileInput {
   name: string;
@@ -78,13 +50,9 @@ export interface BusinessProfileInput {
   address: string;
   contact: string;
   description: string;
-  destinationId: string | null;
-  photo: BusinessPhoto | null;
 }
 
-export type BusinessProfileErrors = Partial<
-  Record<"name" | "categoryId" | "address" | "contact" | "description" | "photo", string>
->;
+export type BusinessProfileErrors = Partial<Record<keyof BusinessProfileInput, string>>;
 
 export type SaveBusinessProfileResult =
   | { ok: true; savedAt: string }
@@ -96,47 +64,42 @@ export interface BusinessProduct {
   id: string;
   name: string;
   description: string;
-  /** Rupiah, bilangan bulat ≥ 0 */
-  price: number;
-  photo: BusinessPhoto | null;
-}
-
-export interface BusinessProductsData {
-  items: BusinessProduct[];
-  updatedAt: string;
+  /** Rupiah; null = hubungi penjual */
+  price: number | null;
+  photoUrl?: string;
 }
 
 export interface BusinessProductInput {
   name: string;
   description: string;
-  price: number;
-  photo: BusinessPhoto | null;
+  price: number | null;
 }
 
-export type BusinessProductErrors = Partial<Record<"name" | "description" | "price" | "photo", string>>;
+export type BusinessProductErrors = Partial<Record<keyof BusinessProductInput | "photo", string>>;
 
 export type BusinessProductMutationResult =
-  | { ok: true; items: BusinessProduct[]; updatedAt: string }
+  | { ok: true; product: BusinessProduct }
   | { ok: false; errors: BusinessProductErrors; message?: string };
+
+export type DeleteProductResult = { ok: true } | { ok: false; message: string };
 
 /* ---------- Galeri Foto ---------- */
 
-export interface BusinessGalleryPhoto extends BusinessPhoto {
+export interface BusinessGalleryPhoto {
+  id: string;
+  url: string;
   caption: string;
+  sortOrder: number;
 }
 
-export interface BusinessGalleryData {
-  items: BusinessGalleryPhoto[];
-  updatedAt: string;
-}
+/* ---------- Pemilih destinasi (DestinationLinkDialog, belum dipasang) ---------- */
 
-export type SaveBusinessGalleryResult =
-  | { ok: true; items: BusinessGalleryPhoto[]; updatedAt: string }
-  | { ok: false; message: string };
-
-/* ---------- Pemilih destinasi ---------- */
-
-export interface LinkableDestination extends LinkedDestination {
+export interface LinkableDestination {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  district: string;
   imageUrl?: string;
   imageAlt: string;
 }

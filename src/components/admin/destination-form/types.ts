@@ -19,7 +19,11 @@ export interface PhotoItem {
   key: string;
   id?: string;
   url: string;
-  fileName: string;
+  /** Nama berkas baru atau keterangan foto tersimpan */
+  label: string;
+  /** Berkas yang belum diunggah; kosong untuk foto tersimpan */
+  file?: File;
+  /** 0 untuk foto tersimpan (ukurannya tidak dikirim backend) */
   sizeBytes: number;
   mimeType: string;
   isCover: boolean;

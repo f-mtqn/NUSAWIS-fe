@@ -6,19 +6,19 @@ import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/Card";
 import ListMeta, { NoNextPage } from "@/components/ui/ListMeta";
 import TablePager from "@/components/ui/TablePager";
-import { PRODUCT_PAGE_SIZE } from "@/lib/pengusaha";
+import { PRODUCT_LIMITS, PRODUCT_PAGE_SIZE } from "@/lib/pengusaha";
 import type {
   BusinessProduct,
   BusinessProductInput,
   BusinessProductMutationResult,
-  BusinessProductsData,
   BusinessProfile,
+  DeleteProductResult,
 } from "@/types/pengusaha";
 import DeleteProductDialog from "./DeleteProductDialog";
 import ProductFormDialog from "./ProductFormDialog";
 import ProductList from "./ProductList";
 
-/** Halaman Produk/Jasa dengan CRUD di state + Server Actions. */
+/** Halaman Produk/Jasa: CRUD lewat Server Action, daftar di state diperbarui dari jawabannya. */
 export default function ProdukView({
   business,
   initial,
@@ -27,12 +27,12 @@ export default function ProdukView({
   remove,
 }: {
   business: BusinessProfile;
-  initial: BusinessProductsData;
+  initial: BusinessProduct[];
   add: (input: BusinessProductInput) => Promise<BusinessProductMutationResult>;
   update: (request: { id: string; input: BusinessProductInput }) => Promise<BusinessProductMutationResult>;
-  remove: (id: string) => Promise<BusinessProductMutationResult>;
+  remove: (id: string) => Promise<DeleteProductResult>;
 }) {
-  const [items, setItems] = useState<BusinessProduct[]>(initial.items);
+  const [items, setItems] = useState<BusinessProduct[]>(initial);
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<BusinessProduct | null>(null);
@@ -41,6 +41,8 @@ export default function ProdukView({
   const [deleting, setDeleting] = useState(false);
   const [deleteFailure, setDeleteFailure] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [warning, setWarning] = useState("");
+  const full = items.length >= PRODUCT_LIMITS.count;
 
   const totalPages = Math.max(1, Math.ceil(items.length / PRODUCT_PAGE_SIZE));
   const activePage = Math.min(page, totalPages);
@@ -58,24 +60,13 @@ export default function ProdukView({
     setFormOpen(true);
   };
 
-  const handleSaved = (
-    result: { ok: true; items: BusinessProduct[]; updatedAt: string },
-    mode: "add" | "edit"
-  ) => {
-    const saved =
-      mode === "edit" && editing
-        ? result.items.find((item) => item.id === editing.id)
-        : result.items[result.items.length - 1];
-    setItems(result.items);
+  const handleSaved = (product: BusinessProduct, photoProblem?: string) => {
+    const next = editing ? items.map((item) => (item.id === product.id ? product : item)) : [...items, product];
+    setItems(next);
+    if (!editing) setPage(Math.ceil(next.length / PRODUCT_PAGE_SIZE));
     setFormOpen(false);
-    setFeedback(
-      mode === "add"
-        ? `${saved?.name ?? "Produk"} ditambahkan.`
-        : `Perubahan ${saved?.name ?? "produk"} tersimpan.`
-    );
-    if (mode === "add") {
-      setPage(Math.max(1, Math.ceil(result.items.length / PRODUCT_PAGE_SIZE)));
-    }
+    setFeedback(editing ? `Perubahan ${product.name} tersimpan.` : `${product.name} ditambahkan.`);
+    setWarning(photoProblem ? `Data ${product.name} tersimpan, tetapi fotonya gagal diunggah: ${photoProblem}` : "");
   };
 
   const handleDelete = async () => {
@@ -87,12 +78,12 @@ export default function ProdukView({
     try {
       const result = await remove(target.id);
       if (!result.ok) {
-        setDeleteFailure(result.message ?? "Produk gagal dihapus.");
+        setDeleteFailure(result.message);
         return;
       }
-      setItems(result.items);
-      setPage(Math.min(page, Math.max(1, Math.ceil(result.items.length / PRODUCT_PAGE_SIZE))));
+      setItems((current) => current.filter((item) => item.id !== target.id));
       setDeleteTarget(null);
+      setWarning("");
       setFeedback(`${target.name} dihapus.`);
     } catch {
       setDeleteFailure("Produk gagal dihapus. Periksa koneksi lalu coba lagi.");
@@ -104,11 +95,11 @@ export default function ProdukView({
   return (
     <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={openAdd}>
+        <Button onClick={openAdd} disabled={full}>
           <AdminIcon name="plus" className="h-4 w-4" />
           Tambah Produk
         </Button>
-        <p className="text-sm text-muted">{items.length} produk · Harga dalam Rupiah</p>
+        <p className="text-sm text-muted">{items.length} dari maksimal {PRODUCT_LIMITS.count} produk · Harga dalam Rupiah</p>
       </div>
 
       {feedback && (
@@ -118,6 +109,12 @@ export default function ProdukView({
         >
           <AdminIcon name="tick" className="mt-0.5 h-4 w-4 shrink-0" />
           {feedback}
+        </p>
+      )}
+
+      {warning && (
+        <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2 text-sm font-medium text-warning">
+          {warning}
         </p>
       )}
 

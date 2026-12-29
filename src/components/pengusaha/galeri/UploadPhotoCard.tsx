@@ -14,16 +14,17 @@ export default function UploadPhotoCard({
   samplePhoto,
   onFiles,
   problems,
-  announcement,
+  pending,
   disabled,
-  footer,
+  children,
 }: {
   samplePhoto: BusinessGalleryPhoto | null;
   onFiles: (files: File[]) => void;
   problems: string[];
-  announcement: string;
+  pending?: boolean;
   disabled?: boolean;
-  footer?: ReactNode;
+  /** Isian tambahan di bawah area unggah, mis. keterangan foto */
+  children?: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -92,10 +93,12 @@ export default function UploadPhotoCard({
         }}
       />
 
+      {children}
+
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button onClick={() => inputRef.current?.click()} disabled={disabled}>
-          <AdminIcon name="plus" className="h-4 w-4" />
-          Pilih foto
+          <AdminIcon name={pending ? "refresh" : "plus"} className={cn("h-4 w-4", pending && "animate-spin")} />
+          {pending ? "Mengunggah…" : "Pilih foto"}
         </Button>
         <p className="text-xs text-muted">Maksimal 2 MB per foto · {PHOTO_TYPE_LABEL}</p>
       </div>
@@ -113,11 +116,6 @@ export default function UploadPhotoCard({
         </div>
       )}
 
-      <p aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
-
-      {footer}
     </Card>
   );
 }

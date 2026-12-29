@@ -1,11 +1,22 @@
+import { unstable_rethrow } from "next/navigation";
 import { Skeleton } from "@/components/ui/States";
-import { getPengusahaProfile } from "@/services/pengusaha";
+import { requireBusinessUser } from "@/services/pengusaha";
 import PengusahaUserMenu from "./PengusahaUserMenu";
+
+/** Null bila backend tidak terjangkau: shell tetap tampil, error ditampilkan halaman. */
+async function loadUser() {
+  try {
+    return await requireBusinessUser();
+  } catch (error) {
+    unstable_rethrow(error); // redirect ke halaman masuk
+    return null;
+  }
+}
 
 /** Slot server untuk menu akun di topbar Dashboard Usaha. */
 export async function PengusahaUserMenuSlot() {
-  const profile = await getPengusahaProfile();
-  return <PengusahaUserMenu profile={profile} />;
+  const user = await loadUser();
+  return user ? <PengusahaUserMenu user={user} /> : <PengusahaUserMenuFallback />;
 }
 
 export function PengusahaUserMenuFallback() {
@@ -18,11 +29,12 @@ export function PengusahaUserMenuFallback() {
 
 /** Slot server untuk identitas pemilik di kepala sidebar. */
 export async function PengusahaSidebarProfileSlot() {
-  const profile = await getPengusahaProfile();
+  const user = await loadUser();
+  if (!user) return <PengusahaSidebarProfileFallback />;
   return (
     <div>
       <p className="text-base font-bold tracking-tight text-ink">Dashboard Usaha</p>
-      <p className="mt-1 text-sm font-semibold text-ink">{profile.name} · Akun Wisatawan</p>
+      <p className="mt-1 text-sm font-semibold text-ink">{user.name} · Akun Wisatawan</p>
     </div>
   );
 }

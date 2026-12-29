@@ -32,7 +32,7 @@ export function BusinessStatusLegend() {
 }
 
 /** Catatan di bagian bawah halaman (desain), dengan tautan ke Riwayat Perubahan. */
-export function VerificationNote({ historyHref }: { historyHref: string }) {
+export function VerificationNote({ historyHref }: { historyHref?: string }) {
   return (
     <aside
       aria-label="Catatan verifikasi"
@@ -40,11 +40,15 @@ export function VerificationNote({ historyHref }: { historyHref: string }) {
     >
       <AdminIcon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
       <p>
-        Periksa identitas, alamat, foto, dan relasi destinasi sebelum memutuskan. Persetujuan/penolakan dicatat di{" "}
-        <Link href={historyHref} className="-my-3 inline-block py-3 font-medium text-primary hover:underline lg:-my-1.5 lg:py-1.5">
-          Riwayat Perubahan
-        </Link>
-        . Alasan penolakan wajib diisi dan dikirim kepada pemilik.
+        Periksa pemilik, alamat, kontak, dan kategori usaha sebelum memutuskan. Persetujuan/penolakan dicatat di{" "}
+        {historyHref ? (
+          <Link href={historyHref} className="-my-3 inline-block py-3 font-medium text-primary hover:underline lg:-my-1.5 lg:py-1.5">
+            Riwayat Perubahan
+          </Link>
+        ) : (
+          "Riwayat Perubahan"
+        )}
+        . Alasan penolakan wajib diisi dan dapat dibaca pemilik.
       </p>
     </aside>
   );

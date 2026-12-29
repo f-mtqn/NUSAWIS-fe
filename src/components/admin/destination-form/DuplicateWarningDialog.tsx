@@ -39,7 +39,7 @@ export default function DuplicateWarningDialog({
                 Kemungkinan destinasi duplikat
               </h2>
               <p id={DESC_ID} className="mt-1 text-sm text-muted">
-                {candidates.length === 1 ? "Ada 1 destinasi" : `Ada ${candidates.length} destinasi`} dengan nama atau alamat yang sama.
+                {candidates.length === 1 ? "Ada 1 destinasi" : `Ada ${candidates.length} destinasi`} dengan nama yang mirip.
                 Periksa dahulu agar data tidak ganda.
               </p>
             </div>
@@ -53,9 +53,7 @@ export default function DuplicateWarningDialog({
                     {c.name}
                     <DestinationStatusBadge status={c.status} />
                   </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {c.address} · Kec. {c.district}
-                  </p>
+                  <p className="mt-0.5 text-xs text-muted">Kec. {c.district}</p>
                 </div>
                 <a
                   href={reviewHref(c.id)}

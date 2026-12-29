@@ -1,35 +1,31 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import {
-  coerceBusinessProfileInput,
-  validateBusinessProfileInput,
-} from "@/lib/pengusaha";
+import { coerceBusinessProfileInput, validateBusinessProfileInput } from "@/lib/pengusaha";
 import { PENGUSAHA_ROUTES } from "@/lib/pengusaha-navigation";
-import { saveBusinessProfile } from "@/services/pengusaha";
+import { ApiError } from "@/services/api";
+import { apiErrorMessage } from "@/services/backend";
+import { requireBusinessUser, saveBusinessProfile } from "@/services/pengusaha";
 import type { SaveBusinessProfileResult } from "@/types/pengusaha";
 
-/**
- * Server Action Profil Usaha. Payload divalidasi ulang di server (wajib isi,
- * batas panjang, serta tipe/ukuran foto).
- */
+/** Simpan Profil Usaha. Payload divalidasi ulang di server dengan batas yang sama dengan backend. */
 export async function saveBusinessProfileAction(request: unknown): Promise<SaveBusinessProfileResult> {
-  const parsed = coerceBusinessProfileInput(request);
-  if (!parsed.ok) return { ok: false, errors: parsed.errors, message: parsed.message };
-
-  const errors = validateBusinessProfileInput(parsed.input);
+  await requireBusinessUser();
+  const input = coerceBusinessProfileInput(request);
+  const errors = validateBusinessProfileInput(input);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   try {
-    const saved = await saveBusinessProfile(parsed.input);
+    await saveBusinessProfile(input);
     revalidatePath(PENGUSAHA_ROUTES.summary);
     revalidatePath(PENGUSAHA_ROUTES.profile);
-    return { ok: true, savedAt: saved.savedAt };
+    return { ok: true, savedAt: new Date().toISOString() };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("NOT_FOUND:")) {
-      return { ok: false, errors: {}, message: message.slice(10).trim() };
-    }
-    return { ok: false, errors: {}, message: "Profil usaha gagal disimpan. Periksa koneksi lalu coba lagi." };
+    const { category_id: categoryId, ...fields } = error instanceof ApiError ? error.details : {};
+    return {
+      ok: false,
+      errors: categoryId ? { ...fields, categoryId } : fields,
+      message: apiErrorMessage(error, "Profil usaha gagal disimpan. Periksa koneksi lalu coba lagi."),
+    };
   }
 }

@@ -6,7 +6,8 @@ import { Dialog } from "@/components/ui/Dialog";
 import type { DestinationRatingInput, PublicReview, ReviewRating } from "@/types/public";
 import { StarRatingInput } from "./StarRating";
 
-const MAX_COMMENT = 500;
+/** Sama dengan RATING_COMMENT_MAX_LENGTH backend */
+const MAX_COMMENT = 1000;
 
 /**
  * Modal "Beri rating". Latar memakai backdrop transparan + blur (bukan layar
@@ -86,7 +87,7 @@ export default function RatingDialog({
 
           <div className="mt-6">
             <label htmlFor="rating-comment" className="text-sm font-semibold text-ink">
-              Komentar
+              Komentar <span className="font-normal text-muted">(opsional)</span>
             </label>
             <textarea
               id="rating-comment"

@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { FormField, inputClasses } from "@/components/ui/FormField";
-import { ITINERARY_MAX_TITLE_LENGTH } from "@/lib/public-itinerary";
+import { ITINERARY_MAX_PARTICIPANTS, ITINERARY_MAX_TITLE_LENGTH } from "@/lib/public-itinerary";
 import type { Itinerary } from "@/types/public";
 import { MoneyInput } from "./shared";
 
@@ -94,7 +94,7 @@ export default function ItineraryTripInfoCard({
               {...field}
               type="number"
               min={1}
-              max={50}
+              max={ITINERARY_MAX_PARTICIPANTS}
               value={draft.participants}
               onChange={(event) => onChange({ participants: Number(event.target.value) || 0 })}
               disabled={disabled}

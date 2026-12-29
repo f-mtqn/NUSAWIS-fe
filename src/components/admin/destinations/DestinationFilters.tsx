@@ -85,7 +85,7 @@ export default function DestinationFilters({
               maxLength={100}
               value={draft.search}
               onChange={(e) => setDraft({ ...draft, search: e.target.value })}
-              placeholder="Cari nama atau alamat destinasi"
+              placeholder="Cari nama destinasi"
               aria-describedby={dirty ? dirtyId : undefined}
               className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-11 text-sm text-ink transition-colors placeholder:text-muted/80 hover:border-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 [&::-webkit-search-cancel-button]:hidden"
             />

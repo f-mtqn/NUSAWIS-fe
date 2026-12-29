@@ -8,6 +8,8 @@ import PhotoTile from "@/components/ui/PhotoTile";
 import type { BusinessProduct } from "@/types/pengusaha";
 import { formatRupiah } from "@/utils/format";
 
+const priceLabel = ({ price }: BusinessProduct) => (price === null ? "Hubungi penjual" : formatRupiah(price));
+
 /** Daftar produk: tabel berbaris kartu di desktop, kartu bertumpuk di mobile. */
 export default function ProductList({
   items,
@@ -52,17 +54,17 @@ export default function ProductList({
                 <tr key={product.id} className="bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                   <td className="rounded-l-xl border-y border-l border-slate-200 px-4 py-3">
                     <PhotoTile
-                      src={product.photo?.url}
-                      alt={product.photo?.alt ?? product.name}
+                      src={product.photoUrl}
+                      alt={product.name}
                       fallbackLabel={product.name}
                       sizes="64px"
                       className="h-14 w-16 rounded-lg border border-slate-200"
                     />
                   </td>
                   <td className="border-y border-slate-200 px-4 py-3 font-medium text-ink">{product.name}</td>
-                  <td className="border-y border-slate-200 px-4 py-3 text-muted">{product.description}</td>
+                  <td className="border-y border-slate-200 whitespace-pre-line break-words px-4 py-3 text-muted">{product.description}</td>
                   <td className="whitespace-nowrap border-y border-slate-200 px-4 py-3 tabular-nums text-ink">
-                    {formatRupiah(product.price)}
+                    {priceLabel(product)}
                   </td>
                   <td className="rounded-r-xl border-y border-r border-slate-200 px-4 py-3">
                     <div className="flex flex-wrap gap-2">
@@ -97,15 +99,15 @@ export default function ProductList({
             <Card className="rounded-2xl p-4">
               <div className="flex items-start gap-3">
                 <PhotoTile
-                  src={product.photo?.url}
-                  alt={product.photo?.alt ?? product.name}
+                  src={product.photoUrl}
+                  alt={product.name}
                   fallbackLabel={product.name}
                   sizes="80px"
                   className="h-16 w-20 shrink-0 rounded-lg border border-slate-200"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink">{product.name}</p>
-                  <p className="mt-0.5 text-sm font-medium text-primary">{formatRupiah(product.price)}</p>
+                  <p className="mt-0.5 text-sm font-medium text-primary">{priceLabel(product)}</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">{product.description}</p>
                 </div>
               </div>

@@ -9,7 +9,10 @@ import { EmptyState } from "@/components/ui/States";
 import { normalizeText } from "@/lib/public-explore";
 import type { LinkableDestination } from "@/types/pengusaha";
 
-/** Modal pencarian destinasi terkait untuk Profil Usaha. */
+/**
+ * Modal pencarian destinasi terkait untuk Profil Usaha.
+ * BELUM DIPASANG: di backend, tautan destinasi hanya ditetapkan peninjau saat menyetujui usaha.
+ */
 export default function DestinationLinkDialog({
   open,
   currentId,

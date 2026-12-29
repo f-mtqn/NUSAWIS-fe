@@ -1,137 +1,134 @@
 /**
- * Service layer area Pengusaha — SATU-SATUNYA tempat yang tahu sumber data.
- *
- * Semua data diambil dari backend NUSAWIS (/api/v1). Endpoint area ini belum dibuat di
- * backend, jadi halaman menampilkan error state sampai backend menyediakannya.
- * Sesuaikan path di *_ENDPOINTS bila backend memakai path berbeda.
+ * Service Dashboard Usaha (server): satu-satunya tempat halaman & Server Action usaha
+ * mengambil data dari backend (/api/v1/businesses/me*). Unggah/hapus foto berjalan dari
+ * browser, lihat ./photos.
  */
 import { cache } from "react";
+import { redirect } from "next/navigation";
+import { PENGUSAHA_HOME } from "@/lib/pengusaha-navigation";
+import { PUBLIC_ROUTES, authHref } from "@/lib/public-routes";
+import { ApiError } from "@/services/api";
+import { getMe, getMyBusiness } from "@/services/auth";
+import { apiGet, apiSend, toOption } from "@/services/backend";
 import type { ReferenceOption } from "@/types/admin";
+import type { UserOut } from "@/types/auth";
+import type { BackendBusinessDashboard, BackendCategoryCount, BackendPhoto, BackendProduct } from "@/types/backend";
 import type {
+  BusinessAccess,
   BusinessContext,
-  BusinessDashboardSummary,
-  BusinessGalleryData,
   BusinessGalleryPhoto,
+  BusinessProduct,
   BusinessProductInput,
-  BusinessProductsData,
   BusinessProfileInput,
-  LinkableDestination,
-  PengusahaProfile,
 } from "@/types/pengusaha";
 
+const MINE = "/businesses/me";
+const productPath = (id: string) => `${MINE}/products/${encodeURIComponent(id)}`;
 
-export type PengusahaServiceSimulation = "empty" | "error" | "slow";
+/* ---------- Sesi & hak akses ---------- */
 
-async function apiFetch<T>(endpoint: string, init?: RequestInit): Promise<T> {
-  const { fetcher } = await import("@/services/api");
-  // Path di *_ENDPOINTS relatif terhadap prefix API backend.
-  return fetcher<T>(`/api/v1${endpoint}`, { cache: "no-store", ...init });
-}
-
-export const PENGUSAHA_ENDPOINTS = {
-  context: "/business/me",
-  summary: "/business/me/summary",
-  profile: "/business/me/profile",
-  categories: "/business/categories",
-  destinations: (query?: string) =>
-    `/business/destinations${query ? `?${new URLSearchParams({ q: query })}` : ""}`,
-  products: "/business/me/products",
-  product: (id: string) => `/business/me/products/${encodeURIComponent(id)}`,
-  gallery: "/business/me/gallery",
-} as const;
-
-export const getPengusahaProfile = cache(async (): Promise<PengusahaProfile> => {
-  return apiFetch<PengusahaProfile>(PENGUSAHA_ENDPOINTS.profile);
+/** Pemilik sesi menurut backend; tanpa sesi → /login lalu kembali ke Dashboard Usaha. */
+export const requireBusinessUser = cache(async (): Promise<UserOut> => {
+  let user: UserOut | null;
+  try {
+    user = await getMe();
+  } catch (error) {
+    // 403 = akun dinonaktifkan; alasan lengkapnya tampil saat mencoba masuk
+    if (!(error instanceof ApiError && error.status === 403)) throw error;
+    user = null;
+  }
+  if (!user) redirect(authHref(PUBLIC_ROUTES.login, PENGUSAHA_HOME));
+  return user;
 });
 
-/** Profil + usaha untuk header/banner kepemilikan (tanpa simulasi). */
-export async function getBusinessContext(): Promise<BusinessContext | null> {
+function toContext(d: BackendBusinessDashboard, user: UserOut): BusinessContext {
+  const { business: b, destination } = d;
+  return {
+    business: {
+      id: b.id,
+      name: b.name,
+      category: toOption(b.category),
+      description: b.description ?? "",
+      address: b.address ?? "",
+      contact: b.contact ?? "",
+      ownerName: user.name,
+      status: b.status,
+      approvedAt: b.reviewed_at,
+      destination: destination && {
+        id: destination.id,
+        slug: destination.slug,
+        name: destination.name,
+        published: destination.status === "PUBLISHED",
+        views30d: destination.views_30d,
+      },
+    },
+    counts: { products: d.product_count, photos: d.photo_count },
+  };
+}
+
+/** Usaha yang disetujui, atau status pengajuan terakhir bila dashboard belum terbuka (403). */
+export const getBusinessAccess = cache(async (): Promise<BusinessAccess> => {
+  const user = await requireBusinessUser();
   try {
-    return await apiFetch<BusinessContext>(PENGUSAHA_ENDPOINTS.context);
-  } catch {
-    return null;
+    return { ok: true, context: toContext(await apiGet<BackendBusinessDashboard>(`${MINE}/dashboard`), user) };
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 403)) throw error;
   }
-}
+  const latest = user.role === "USER" ? await getMyBusiness() : null;
+  return {
+    ok: false,
+    submission: latest && { name: latest.name, status: latest.status, rejectReason: latest.reject_reason },
+  };
+});
 
-/** Jumlah produk/foto + status untuk kartu ringkasan. */
-export async function getBusinessSummary(
-  simulate?: PengusahaServiceSimulation
-): Promise<BusinessDashboardSummary> {
-  return apiFetch<BusinessDashboardSummary>(PENGUSAHA_ENDPOINTS.summary);
-}
+/* ---------- Profil ---------- */
 
-/** Enam kategori tetap dari data dasar admin. */
-export async function getBusinessCategories(): Promise<ReferenceOption[]> {
-  return apiFetch<ReferenceOption[]>(PENGUSAHA_ENDPOINTS.categories);
-}
+export const getBusinessCategories = async (): Promise<ReferenceOption[]> =>
+  (await apiGet<BackendCategoryCount[]>("/categories")).map(toOption);
 
-export async function getLinkableDestinations(query?: string): Promise<LinkableDestination[]> {
-  return apiFetch<LinkableDestination[]>(PENGUSAHA_ENDPOINTS.destinations(query));
-}
-
-/** Opsi form Profil; simulasi dipakai agar skeleton/error Profil teruji. */
-export async function getBusinessProfileOptions(
-  simulate?: PengusahaServiceSimulation
-): Promise<{ categories: ReferenceOption[]; destinations: LinkableDestination[] }> {
-      return {
-      categories: await apiFetch<ReferenceOption[]>(PENGUSAHA_ENDPOINTS.categories),
-      destinations: await apiFetch<LinkableDestination[]>(PENGUSAHA_ENDPOINTS.destinations()),
-    };
-  
-}
-
-export async function saveBusinessProfile(input: BusinessProfileInput): Promise<{ savedAt: string }> {
-      return apiFetch<{ savedAt: string }>(PENGUSAHA_ENDPOINTS.profile, {
-      method: "PUT",
-      body: JSON.stringify(input),
-    });
-  
+/** Simpan profil; hanya field yang berubah yang dikirim agar riwayat audit tetap bersih. */
+export async function saveBusinessProfile(input: BusinessProfileInput): Promise<void> {
+  const { business: current } = await apiGet<BackendBusinessDashboard>(`${MINE}/dashboard`);
+  const payload: Record<string, unknown> = {
+    name: input.name,
+    category_id: Number(input.categoryId),
+    address: input.address || null,
+    contact: input.contact || null,
+    description: input.description || null,
+  };
+  const before: Record<string, unknown> = { ...current, category_id: current.category.id };
+  const changes = Object.fromEntries(Object.entries(payload).filter(([key, value]) => (before[key] || null) !== value));
+  if (Object.keys(changes).length > 0) await apiSend(MINE, "PATCH", changes);
 }
 
 /* ---------- Produk/Jasa ---------- */
 
-export async function getBusinessProducts(
-  simulate?: PengusahaServiceSimulation
-): Promise<BusinessProductsData> {
-  return apiFetch<BusinessProductsData>(PENGUSAHA_ENDPOINTS.products);
-}
+const toProduct = (p: BackendProduct): BusinessProduct => ({
+  id: p.id,
+  name: p.name,
+  description: p.description ?? "",
+  price: p.price,
+  photoUrl: p.photo_url ?? undefined,
+});
 
-export async function addBusinessProduct(input: BusinessProductInput): Promise<BusinessProductsData> {
-      return apiFetch<BusinessProductsData>(PENGUSAHA_ENDPOINTS.products, {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
-  
-}
+const toProductPayload = (input: BusinessProductInput) => ({ ...input, description: input.description || null });
 
-export async function updateBusinessProduct(
-  id: string,
-  input: BusinessProductInput
-): Promise<BusinessProductsData> {
-      return apiFetch<BusinessProductsData>(PENGUSAHA_ENDPOINTS.product(id), {
-      method: "PUT",
-      body: JSON.stringify(input),
-    });
-  
-}
+export const getBusinessProducts = async () => (await apiGet<BackendProduct[]>(`${MINE}/products`)).map(toProduct);
 
-export async function deleteBusinessProduct(id: string): Promise<BusinessProductsData> {
-      return apiFetch<BusinessProductsData>(PENGUSAHA_ENDPOINTS.product(id), { method: "DELETE" });
-  
-}
+export const addBusinessProduct = async (input: BusinessProductInput) =>
+  toProduct(await apiSend<BackendProduct>(`${MINE}/products`, "POST", toProductPayload(input)));
+
+export const updateBusinessProduct = async (id: string, input: BusinessProductInput) =>
+  toProduct(await apiSend<BackendProduct>(productPath(id), "PATCH", toProductPayload(input)));
+
+export const deleteBusinessProduct = (id: string) => apiSend<null>(productPath(id), "DELETE");
 
 /* ---------- Galeri Foto ---------- */
 
-export async function getBusinessGallery(
-  simulate?: PengusahaServiceSimulation
-): Promise<BusinessGalleryData> {
-  return apiFetch<BusinessGalleryData>(PENGUSAHA_ENDPOINTS.gallery);
-}
-
-export async function saveBusinessGallery(items: BusinessGalleryPhoto[]): Promise<BusinessGalleryData> {
-      return apiFetch<BusinessGalleryData>(PENGUSAHA_ENDPOINTS.gallery, {
-      method: "PUT",
-      body: JSON.stringify({ items }),
-    });
-  
-}
+export const getBusinessPhotos = async (): Promise<BusinessGalleryPhoto[]> =>
+  (await apiGet<BackendPhoto[]>(`${MINE}/photos`)).map((p) => ({
+    id: String(p.id),
+    url: p.url,
+    caption: p.caption ?? "",
+    sortOrder: p.sort_order,
+  }));

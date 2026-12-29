@@ -3,12 +3,10 @@ import { Suspense } from "react";
 import AdminPageHeader from "@/components/admin/shell/AdminPageHeader";
 import SummarySkeleton from "@/components/admin/summary/SummarySkeleton";
 import SummaryView from "@/components/admin/summary/SummaryView";
-import { getAdminSummary, type MockSimulation } from "@/services/admin";
+import { getAdminSummary } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 
 export const metadata: Metadata = { title: "Ringkasan" };
-
-const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
 
 export default function AdminSummaryPage({ searchParams }: PageProps<"/admin">) {
   return (
@@ -35,8 +33,7 @@ async function SummaryContent({ searchParams }: { searchParams: PageProps<"/admi
   await requireWorkspaceSession("admin");
   const params = await searchParams;
   const periodId = typeof params.periode === "string" ? params.periode : undefined;
-  const simulate = SIMULATIONS.find((s) => s === params.simulate);
 
-  const summary = await getAdminSummary({ periodId }, simulate);
+  const summary = await getAdminSummary({ periodId });
   return <SummaryView summary={summary} />;
 }

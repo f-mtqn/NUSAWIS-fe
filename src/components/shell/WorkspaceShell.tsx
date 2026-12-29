@@ -41,7 +41,7 @@ export default function WorkspaceShell({
   secondaryNavLabel: string;
   userMenu: ReactNode;
   sidebarHeader: ReactNode;
-  /** Server Action logout per peran (Pengelola). Dashboard Usaha tidak memakainya. */
+  /** Pengelola: Server Action logout per peran. Dashboard Usaha: logout akun Wisatawan. */
   logoutAction?: () => Promise<void>;
   children: ReactNode;
 }) {

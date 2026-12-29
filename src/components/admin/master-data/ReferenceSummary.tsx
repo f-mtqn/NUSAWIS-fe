@@ -11,14 +11,12 @@ import { formatNumber } from "@/utils/format";
 export default function ReferenceSummary({
   districtCount,
   facilityCount,
-  inactiveFacilityCount,
   thresholds,
   hrefForTab,
   onSelectTab,
 }: {
   districtCount: number;
   facilityCount: number;
-  inactiveFacilityCount: number;
   thresholds: CrowdThresholds;
   hrefForTab: (tab: MasterDataTab) => string;
   onSelectTab: (tab: MasterDataTab) => void;
@@ -46,10 +44,7 @@ export default function ReferenceSummary({
         {link("kecamatan", `${formatNumber(districtCount)} kecamatan`)}
         <span aria-hidden="true"> · </span>
         <span className="sr-only">, </span>
-        {link(
-          "fasilitas",
-          `${formatNumber(facilityCount)} fasilitas${inactiveFacilityCount ? ` (${formatNumber(inactiveFacilityCount)} nonaktif)` : ""}`
-        )}
+        {link("fasilitas", `${formatNumber(facilityCount)} fasilitas`)}
         <span aria-hidden="true"> · </span>
         <span className="sr-only">, </span>
         Ambang aktif: {link("ambang", formatThresholdSummary(thresholds))}.

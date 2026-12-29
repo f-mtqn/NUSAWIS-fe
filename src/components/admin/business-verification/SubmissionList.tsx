@@ -71,7 +71,7 @@ export default function SubmissionList(props: ListProps) {
                   <span className="block text-xs text-muted">{item.category.name}</span>
                 </th>
                 <td className="px-4 py-3 text-slate-700">{item.owner.name}</td>
-                <td className="px-4 py-3 text-slate-700">{item.destination.name}</td>
+                <td className="px-4 py-3 text-slate-700">{item.destination?.name ?? <span className="text-muted">Belum ditautkan</span>}</td>
                 <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700">
                   <time dateTime={item.submittedAt}>{formatDateShort(item.submittedAt)}</time>
                 </td>
@@ -108,7 +108,7 @@ export default function SubmissionList(props: ListProps) {
                 {item.owner.name}
               </MetaItem>
               <MetaItem icon="map" label="Destinasi terkait">
-                {item.destination.name}
+                {item.destination?.name ?? <span className="text-muted">Belum ditautkan</span>}
               </MetaItem>
               <MetaItem icon="calendar" label="Tanggal pengajuan">
                 Diajukan <time dateTime={item.submittedAt}>{formatDateShort(item.submittedAt)}</time>

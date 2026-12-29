@@ -1,10 +1,11 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
+  PENGELOLA_STATISTICS_MAX_DAYS,
   hasPeriodErrors,
   lastDays,
   validatePeriod,
@@ -27,14 +28,11 @@ export default function PeriodCard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [from, setFrom] = useState(period.from);
   const [to, setTo] = useState(period.to);
   const [errors, setErrors] = useState<PeriodErrors>({});
 
   const push = (params: URLSearchParams) => {
-    const simulate = searchParams.get("simulate");
-    if (simulate) params.set("simulate", simulate);
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
@@ -103,7 +101,7 @@ export default function PeriodCard({
         </Button>
       </div>
 
-      <p className="mt-3 text-xs text-muted">Hari terakhir hingga 10.30 WIB · Hanya destinasi terpilih.</p>
+      <p className="mt-3 text-xs text-muted">Maksimal {PENGELOLA_STATISTICS_MAX_DAYS} hari · Hanya destinasi terpilih.</p>
     </Card>
   );
 }

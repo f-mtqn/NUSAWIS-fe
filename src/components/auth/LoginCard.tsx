@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import TextField from "@/components/ui/TextField";
 import PasswordField from "./PasswordField";
@@ -13,7 +13,14 @@ import { PUBLIC_ROUTES, authHref, safeWisatawanRedirect } from "@/lib/public-rou
 /** Halaman /login hanya untuk akun Wisatawan (termasuk Pelaku Usaha). */
 const WISATAWAN_ROLE = "USER";
 
-export default function LoginCard({ redirectTo = PUBLIC_ROUTES.home }: { redirectTo?: string }) {
+export default function LoginCard({
+  redirectTo = PUBLIC_ROUTES.home,
+  justRegistered = false,
+}: {
+  redirectTo?: string;
+  /** Baru selesai mendaftar (?registered=1) */
+  justRegistered?: boolean;
+}) {
   const router = useRouter();
   const { setUser } = useAuth();
   const [email, setEmail] = useState("");
@@ -21,14 +28,6 @@ export default function LoginCard({ redirectTo = PUBLIC_ROUTES.home }: { redirec
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [registeredNotice, setRegisteredNotice] = useState(false);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("registered") === "1") {
-      setRegisteredNotice(true);
-    }
-  }, []);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,7 +76,7 @@ export default function LoginCard({ redirectTo = PUBLIC_ROUTES.home }: { redirec
         Selamat datang kembali. Masuk dengan akun Wisatawan Anda.
       </p>
 
-      {registeredNotice && (
+      {justRegistered && (
         <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
           Akun berhasil dibuat. Silakan masuk dengan email dan kata sandi Anda.
         </p>

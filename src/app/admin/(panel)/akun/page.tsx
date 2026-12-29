@@ -9,16 +9,13 @@ import {
   getAccountDetail,
   getAccounts,
   getAssignableDestinations,
-  getAssignmentOverview,
-  type MockSimulation,
+  getAssignmentOverview
 } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { AccountDetail, AccountListResult, AssignableDestination, AssignmentOverview } from "@/types/admin";
 import { changeAccountRoleAction, changeAccountStatusAction, saveAssignmentsAction } from "./actions";
 
 export const metadata: Metadata = { title: "Kelola Akun & Peran" };
-
-const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
 
 type Params = PageProps<"/admin/akun">["searchParams"];
 
@@ -53,13 +50,12 @@ export default function AdminAccountsPage({ searchParams }: PageProps<"/admin/ak
 async function AccountsContent({ searchParams }: { searchParams: Params }) {
   await requireWorkspaceSession("admin");
   const state = parseAccountParams(await searchParams);
-  const simulate = SIMULATIONS.find((s) => s === state.simulate);
 
   let data: [AccountListResult, AssignmentOverview, AssignableDestination[], AccountDetail | null, AccountDetail | null];
   try {
     data = await Promise.all([
-      getAccounts(state.query, simulate),
-      getAssignmentOverview(simulate),
+      getAccounts(state.query),
+      getAssignmentOverview(),
       getAssignableDestinations(),
       // ?lihat=<id> / ?tugaskan=<id> membuka panel, meski akunnya di luar halaman/filter aktif
       state.viewId ? getAccountDetail(state.viewId) : Promise.resolve(null),

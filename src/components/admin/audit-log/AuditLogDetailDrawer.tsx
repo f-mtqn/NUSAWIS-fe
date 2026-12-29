@@ -14,7 +14,6 @@ import {
   EntityBadge,
   MetaRow,
   RoleTag,
-  SOURCE_LABELS,
   TARGET_LINK_LABELS,
   auditTargetHref,
 } from "./shared";
@@ -142,12 +141,11 @@ function DrawerBody({
             <MetaRow label="Sasaran">
               <span className="block break-words font-medium">{log.target.name}</span>
               <span className="block text-xs text-muted">
-                {log.target.subtype ? `Data dasar · ${log.target.subtype}` : <EntityBadge type={log.target.type} />}
+                {log.target.subtype ?? <EntityBadge type={log.target.type} />}
                 <span aria-hidden="true"> · </span>
-                <span className="font-mono">{log.target.id}</span>
+                <span className="break-all font-mono">{log.target.id}</span>
               </span>
             </MetaRow>
-            <MetaRow label="Sumber">{SOURCE_LABELS[log.source]}</MetaRow>
           </dl>
         </section>
 

@@ -2,7 +2,6 @@
 
 import { buildDestinationSearch } from "@/lib/admin-destinations";
 import type { CategoryMaster } from "@/types/admin";
-import { formatNumber } from "@/utils/format";
 import CategoryEditDialog from "./CategoryEditDialog";
 import MasterDataListCard from "./MasterDataListCard";
 import { useDialogTarget } from "@/components/ui/FormDialog";
@@ -10,17 +9,15 @@ import type { MasterDataColumn } from "./MasterDataTable";
 import { RowAction, RuleTag, UsageCount, numberWord } from "./shared";
 import type { ListControls, MasterDataActions, MasterDataRoutes } from "./types";
 
-/** Tab "Kategori": enam kategori tetap, hanya deskripsi yang dapat diubah. */
+/** Tab "Kategori": kategori tetap, hanya namanya yang dapat diubah. */
 export default function CategorySection({
   categories,
-  totalDestinations,
   controls,
   routes,
   save,
   onSaved,
 }: {
   categories: CategoryMaster[];
-  totalDestinations: number;
   controls: ListControls;
   routes: MasterDataRoutes;
   save: MasterDataActions["saveCategory"];
@@ -39,31 +36,26 @@ export default function CategorySection({
       cell: (c, layout) => (
         <div className="min-w-0">
           <span className={layout === "card" ? "text-base font-semibold text-ink" : "font-medium text-ink"}>{c.name}</span>
-          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{c.description}</p>
+          <p className="mt-0.5 font-mono text-xs text-muted">{c.slug}</p>
         </div>
       ),
     },
     {
       key: "usage",
-      header: "Digunakan",
+      header: "Destinasi terbit",
       className: "whitespace-nowrap",
       cell: (c) => (
         <UsageCount
           count={c.usageCount}
           label={`berkategori ${c.name}`}
-          href={`${routes.destinations}${buildDestinationSearch({ query: { categoryId: c.id } })}`}
+          href={`${routes.destinations}${buildDestinationSearch({ query: { categoryId: c.id, status: "PUBLISHED" } })}`}
         />
       ),
     },
     {
       key: "rule",
       header: "Ketentuan",
-      cell: (c) =>
-        c.usageCount > 0 ? (
-          <RuleTag tone="locked">Hapus tidak tersedia · masih digunakan</RuleTag>
-        ) : (
-          <RuleTag tone="locked">Hapus tidak tersedia · kategori tetap</RuleTag>
-        ),
+      cell: () => <RuleTag tone="locked">Kategori tetap · tidak ditambah/dihapus</RuleTag>,
     },
     {
       key: "actions",
@@ -71,8 +63,8 @@ export default function CategorySection({
       actions: true,
       className: "whitespace-nowrap text-primary",
       cell: (c, layout) => (
-        <RowAction layout={layout} onClick={() => dialog.show(c)} label={`Ubah deskripsi ${c.name}`}>
-          Ubah deskripsi
+        <RowAction layout={layout} onClick={() => dialog.show(c)} label={`Ubah nama kategori ${c.name}`}>
+          Ubah nama
         </RowAction>
       ),
     },
@@ -83,7 +75,7 @@ export default function CategorySection({
       <MasterDataListCard
         id="kategori"
         title="Kategori destinasi"
-        description={`${numberWord(categories.length).replace(/^./, (ch) => ch.toUpperCase())} kategori tetap. Nama kategori tidak ditambah atau dihapus. Deskripsi dan atribut dapat ditinjau.`}
+        description={`${numberWord(categories.length).replace(/^./, (ch) => ch.toUpperCase())} kategori tetap. Namanya dapat diubah; atributnya dapat ditinjau.`}
         noun="kategori"
         searchPlaceholder="Cari nama kategori"
         items={categories}
@@ -93,19 +85,14 @@ export default function CategorySection({
           title: "Belum ada kategori",
           description: "Data kategori belum tersedia dari server. Muat ulang halaman beberapa saat lagi.",
         }}
-        callout={
-          <>
-            Kategori yang masih digunakan tidak dapat dihapus. Seluruh{" "}
-            <strong className="font-semibold">{formatNumber(totalDestinations)} destinasi</strong> memakai salah satu dari{" "}
-            {numberWord(categories.length)} kategori di atas.
-          </>
-        }
+        callout="Mengganti nama kategori langsung berlaku di situs publik. Alamat halamannya (slug) tetap agar tautan lama tidak putus."
       />
 
       {editing && (
         <CategoryEditDialog
           key={dialog.key}
           category={editing}
+          categories={categories}
           open={dialog.open}
           onClose={dialog.hide}
           onSaved={onSaved}

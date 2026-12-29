@@ -113,7 +113,7 @@ export default function DestinationsView({
 
   /* ---------- Navigasi ---------- */
   const searchFor = (q: DestinationListQuery, detailId?: string) =>
-    buildDestinationSearch({ query: q, detailId, simulate: state.simulate });
+    buildDestinationSearch({ query: q, detailId });
 
   const navigate = (patch: Partial<DestinationListQuery>) => {
     setFeedback(null);
@@ -193,19 +193,17 @@ export default function DestinationsView({
       const updated = res.updatedIds.length;
       setRequest(null);
       setFeedback({
-        tone: "success",
+        tone: res.failedIds.length > 0 ? "error" : "success",
         text:
-          updated === 0
-            ? `Tidak ada perubahan: destinasi sudah berstatus ${label}.`
-            : origin === "detail"
-              ? `Status ${items[0].name} diubah ke ${label}.`
-              : `${formatNumber(updated)} destinasi diubah ke ${label}.` +
-                (res.skippedIds.length ? ` ${formatNumber(res.skippedIds.length)} dilewati.` : ""),
+          origin === "detail"
+            ? `Status ${items[0].name} diubah ke ${label}.`
+            : `${formatNumber(updated)} destinasi diubah ke ${label}.` +
+              (res.failedIds.length ? ` ${formatNumber(res.failedIds.length)} gagal diubah dan tetap dipilih.` : ""),
       });
 
       if (origin === "bulk") {
-        setSelection(new Map());
-        setBulkTarget("");
+        setSelection(new Map(items.filter((i) => res.failedIds.includes(i.id)).map((i) => [i.id, i])));
+        if (res.failedIds.length === 0) setBulkTarget("");
       } else if (detail && res.updatedIds.includes(detail.id)) {
         // Data segar datang lewat refresh; tambal lokal bila destinasi keluar dari halaman ini
         setDetail({ ...detail, status: target });

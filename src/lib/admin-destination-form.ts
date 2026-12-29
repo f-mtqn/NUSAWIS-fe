@@ -12,23 +12,47 @@ import type {
   DestinationStatus,
   GeoBounds,
   GeoPoint,
+  PhotoRules,
   Weekday,
 } from "@/types/admin";
 
 /** Query string halaman form: /admin/destinasi/baru?ubah=<id> */
-export const DESTINATION_FORM_PARAMS = { edit: "ubah", simulate: "simulate" } as const;
+export const DESTINATION_FORM_PARAMS = { edit: "ubah" } as const;
 
 export const DESTINATION_STATUSES: DestinationStatus[] = ["DRAFT", "VERIFIED", "PUBLISHED"];
 export const WEEKDAYS: Weekday[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+export const WEEKDAY_OPTIONS: DestinationFormOptions["weekdays"] = [
+  { id: "MON", name: "Senin", short: "Sen" },
+  { id: "TUE", name: "Selasa", short: "Sel" },
+  { id: "WED", name: "Rabu", short: "Rab" },
+  { id: "THU", name: "Kamis", short: "Kam" },
+  { id: "FRI", name: "Jumat", short: "Jum" },
+  { id: "SAT", name: "Sabtu", short: "Sab" },
+  { id: "SUN", name: "Minggu", short: "Min" },
+];
 
+/** Sama dengan batas backend (DestinationCreate / DestinationUpdate). */
 export const LIMITS = {
-  name: 120,
-  description: 1000,
-  address: 250,
+  nameMin: 2,
+  name: 150,
+  description: 5000,
+  addressMin: 3,
+  address: 500,
   attributeText: 300,
-  price: 100_000_000,
+  price: 2_147_483_647,
   capacity: 1_000_000,
+  facilities: 30,
 } as const;
+
+/** Batas unggah foto backend (POST /destinations/{id}/photos). */
+export const DESTINATION_PHOTO_RULES: PhotoRules = {
+  maxFiles: 20,
+  maxBytes: 2 * 1024 * 1024,
+  acceptedTypes: ["image/jpeg", "image/png", "image/webp"],
+};
+
+/** Kotak wilayah untuk peta skematis: mencakup seluruh titik destinasi yang ada, dengan sedikit jarak tepi. */
+export const REGION_BOUNDS: GeoBounds = { north: -6.72, south: -7.27, west: 107.3, east: 107.82 };
 
 /* ---------- Nilai form (string, sesuai isi input) ---------- */
 
@@ -78,14 +102,14 @@ export function toFormValues(detail: DestinationDetail): DestinationFormValues {
     description: detail.description,
     address: detail.address,
     districtId: detail.district.id,
-    lat: formatCoordinate(detail.location.lat),
-    lng: formatCoordinate(detail.location.lng),
-    priceMin: String(detail.price.min),
-    priceMax: String(detail.price.max),
+    lat: detail.location ? formatCoordinate(detail.location.lat) : "",
+    lng: detail.location ? formatCoordinate(detail.location.lng) : "",
+    priceMin: String(detail.price.min ?? ""),
+    priceMax: String(detail.price.max ?? ""),
     operatingDays: WEEKDAYS.filter((d) => detail.operatingDays.includes(d)),
-    open: detail.hours.open,
-    close: detail.hours.close,
-    capacity: String(detail.capacity),
+    open: detail.hours?.open ?? emptyDestinationFormValues.open,
+    close: detail.hours?.close ?? emptyDestinationFormValues.close,
+    capacity: String(detail.capacity ?? ""),
     facilityIds: [...detail.facilityIds],
     attributes: Object.fromEntries(Object.entries(detail.attributes).map(([k, v]) => [k, String(v)])),
     status: detail.status,
@@ -112,7 +136,9 @@ export const formatCoordinate = (n: number) => n.toFixed(6);
 /** 15000 → "15.000" (untuk tampilan input Rupiah). Sumber tunggal ada di utils/format. */
 export { formatThousands } from "@/utils/format";
 
-/** Nilai form + foto → payload API. Angka yang tidak valid menjadi NaN dan ditangkap validasi. */
+const orBlank = (value: string, parse: (value: string) => number) => (value.trim() ? parse(value) : null);
+
+/** Nilai form + foto → input tersimpan. Isian kosong → null; angka tidak valid → NaN dan ditangkap validasi. */
 export function toFormInput(values: DestinationFormValues, photos: DestinationPhotoInput[]): DestinationFormInput {
   const attributes: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(values.attributes)) {
@@ -124,11 +150,11 @@ export function toFormInput(values: DestinationFormValues, photos: DestinationPh
     description: values.description.trim(),
     address: values.address.trim(),
     districtId: values.districtId,
-    location: { lat: parseDecimal(values.lat), lng: parseDecimal(values.lng) },
-    price: { min: parseInteger(values.priceMin), max: parseInteger(values.priceMax) },
+    location: { lat: orBlank(values.lat, parseDecimal), lng: orBlank(values.lng, parseDecimal) },
+    price: { min: orBlank(values.priceMin, parseInteger), max: orBlank(values.priceMax, parseInteger) },
     operatingDays: WEEKDAYS.filter((d) => values.operatingDays.includes(d)),
     hours: { open: values.open, close: values.close },
-    capacity: parseInteger(values.capacity),
+    capacity: orBlank(values.capacity, parseInteger),
     facilityIds: values.facilityIds,
     attributes,
     photos,
@@ -139,61 +165,69 @@ export function toFormInput(values: DestinationFormValues, photos: DestinationPh
 /* ---------- Validasi ---------- */
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Backend menolak < dan > pada nama & alamat */
+const FORBIDDEN = /[<>]/;
 
 type ValidationOptions = Pick<
   DestinationFormOptions,
   "categories" | "districts" | "facilities" | "categoryAttributes" | "photoRules"
 >;
 
+/** Wajib menurut backend: nama, kategori, alamat, kecamatan. Sisanya boleh kosong dan dilengkapi nanti. */
 export function validateDestinationForm(input: DestinationFormInput, options: ValidationOptions): DestinationFormErrors {
   const errors: DestinationFormErrors = {};
   const ids = (list: { id: string }[]) => new Set(list.map((i) => i.id));
 
   if (!input.name) errors.name = "Nama destinasi wajib diisi.";
-  else if (input.name.length < 3) errors.name = "Nama destinasi minimal 3 karakter.";
+  else if (input.name.length < LIMITS.nameMin) errors.name = `Nama destinasi minimal ${LIMITS.nameMin} karakter.`;
   else if (input.name.length > LIMITS.name) errors.name = `Nama destinasi maksimal ${LIMITS.name} karakter.`;
+  else if (FORBIDDEN.test(input.name)) errors.name = "Nama tidak boleh memuat tanda < atau >.";
 
   if (!input.categoryId) errors.categoryId = "Pilih kategori destinasi.";
   else if (!ids(options.categories).has(input.categoryId)) errors.categoryId = "Kategori tidak dikenal.";
 
-  if (!input.description) errors.description = "Deskripsi wajib diisi.";
-  else if (input.description.length < 20) errors.description = "Deskripsi minimal 20 karakter agar informatif.";
-  else if (input.description.length > LIMITS.description)
+  if (input.description.length > LIMITS.description)
     errors.description = `Deskripsi maksimal ${LIMITS.description} karakter.`;
 
   if (!input.address) errors.address = "Alamat lengkap wajib diisi.";
-  else if (input.address.length < 10) errors.address = "Alamat terlalu singkat. Sertakan jalan, nomor, dan desa.";
+  else if (input.address.length < LIMITS.addressMin) errors.address = "Alamat terlalu singkat. Sertakan jalan, nomor, dan desa.";
   else if (input.address.length > LIMITS.address) errors.address = `Alamat maksimal ${LIMITS.address} karakter.`;
+  else if (FORBIDDEN.test(input.address)) errors.address = "Alamat tidak boleh memuat tanda < atau >.";
 
   if (!input.districtId) errors.districtId = "Pilih kecamatan.";
   else if (!ids(options.districts).has(input.districtId)) errors.districtId = "Kecamatan tidak dikenal.";
 
   const { lat, lng } = input.location;
-  if (Number.isNaN(lat)) errors["location.lat"] = "Isi lintang berupa angka desimal, mis. -7.245120.";
-  else if (lat < -90 || lat > 90) errors["location.lat"] = "Lintang harus di rentang −90 sampai 90.";
-  if (Number.isNaN(lng)) errors["location.lng"] = "Isi bujur berupa angka desimal, mis. 110.385240.";
-  else if (lng < -180 || lng > 180) errors["location.lng"] = "Bujur harus di rentang −180 sampai 180.";
+  if (Number.isNaN(lat) || (lat === null && lng !== null))
+    errors["location.lat"] = "Isi lintang berupa angka desimal, mis. -7.012345.";
+  else if (lat !== null && (lat < -90 || lat > 90)) errors["location.lat"] = "Lintang harus di rentang −90 sampai 90.";
+  if (Number.isNaN(lng) || (lng === null && lat !== null))
+    errors["location.lng"] = "Isi bujur berupa angka desimal, mis. 107.601234.";
+  else if (lng !== null && (lng < -180 || lng > 180)) errors["location.lng"] = "Bujur harus di rentang −180 sampai 180.";
 
   const { min, max } = input.price;
-  if (Number.isNaN(min)) errors["price.min"] = "Harga minimum wajib diisi (isi 0 bila gratis).";
-  else if (min < 0 || min > LIMITS.price) errors["price.min"] = "Harga minimum tidak valid.";
-  if (Number.isNaN(max)) errors["price.max"] = "Harga maksimum wajib diisi (isi 0 bila gratis).";
-  else if (max < 0 || max > LIMITS.price) errors["price.max"] = "Harga maksimum tidak valid.";
-  else if (!Number.isNaN(min) && min > max) errors["price.min"] = "Harga minimum tidak boleh melebihi harga maksimum.";
+  const validPrice = (n: number | null) => n === null || (Number.isInteger(n) && n >= 0 && n <= LIMITS.price);
+  if (!validPrice(min)) errors["price.min"] = "Harga minimum tidak valid.";
+  if (!validPrice(max)) errors["price.max"] = "Harga maksimum tidak valid.";
+  else if (min !== null && max !== null && min > max) errors["price.min"] = "Harga minimum tidak boleh melebihi harga maksimum.";
 
-  if (input.operatingDays.length === 0) errors.operatingDays = "Pilih minimal satu hari operasional.";
-  else if (!input.operatingDays.every((d) => WEEKDAYS.includes(d))) errors.operatingDays = "Hari operasional tidak dikenal.";
+  if (!input.operatingDays.every((d) => WEEKDAYS.includes(d))) errors.operatingDays = "Hari operasional tidak dikenal.";
 
-  if (!TIME.test(input.hours.open)) errors["hours.open"] = "Isi jam buka.";
-  if (!TIME.test(input.hours.close)) errors["hours.close"] = "Isi jam tutup.";
-  else if (TIME.test(input.hours.open) && input.hours.close <= input.hours.open)
-    errors["hours.close"] = "Jam tutup harus setelah jam buka.";
+  // Tanpa hari operasional, jam buka dianggap belum diketahui dan tidak dikirim
+  if (input.operatingDays.length > 0) {
+    if (!TIME.test(input.hours.open)) errors["hours.open"] = "Isi jam buka.";
+    if (!TIME.test(input.hours.close)) errors["hours.close"] = "Isi jam tutup.";
+    else if (TIME.test(input.hours.open) && input.hours.close <= input.hours.open)
+      errors["hours.close"] = "Jam tutup harus setelah jam buka.";
+  }
 
-  if (Number.isNaN(input.capacity)) errors.capacity = "Kapasitas wajib diisi.";
-  else if (input.capacity < 1 || input.capacity > LIMITS.capacity) errors.capacity = "Kapasitas minimal 1 orang.";
+  const { capacity } = input;
+  if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > LIMITS.capacity))
+    errors.capacity = `Kapasitas 1–${LIMITS.capacity.toLocaleString("id-ID")} orang.`;
 
   const facilityIds = ids(options.facilities);
   if (!input.facilityIds.every((f) => facilityIds.has(f))) errors.facilityIds = "Ada fasilitas yang tidak dikenal.";
+  else if (input.facilityIds.length > LIMITS.facilities) errors.facilityIds = `Maksimal ${LIMITS.facilities} fasilitas.`;
 
   for (const field of options.categoryAttributes[input.categoryId] ?? []) {
     const key = `attributes.${field.key}`;
@@ -219,8 +253,6 @@ export function validateDestinationForm(input: DestinationFormInput, options: Va
     errors.photos = "Ada foto yang tidak memenuhi syarat ukuran atau format.";
   else if (input.photos.length > 0 && input.photos.filter((p) => p.isCover).length !== 1)
     errors.photos = "Pilih satu foto sampul.";
-  else if (input.status === "PUBLISHED" && input.photos.length === 0)
-    errors.photos = "Destinasi PUBLISHED wajib memiliki minimal satu foto.";
 
   if (!DESTINATION_STATUSES.includes(input.status)) errors.status = "Pilih status.";
 
@@ -232,6 +264,7 @@ export function validateDestinationForm(input: DestinationFormInput, options: Va
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown, max = 2000) => (typeof v === "string" ? v.slice(0, max) : "");
 const num = (v: unknown) => (typeof v === "number" ? v : Number.NaN);
+const numOrNull = (v: unknown) => (v === null || v === undefined ? null : num(v));
 const strList = (v: unknown, max = 50) =>
   Array.isArray(v) ? v.filter((i): i is string => typeof i === "string").slice(0, max) : [];
 
@@ -248,11 +281,12 @@ export function coerceDestinationFormInput(raw: unknown): DestinationFormInput {
       else if (typeof v === "number" && Number.isFinite(v)) attributes[k.slice(0, 60)] = v;
     }
   }
-  const photos: DestinationPhotoInput[] = (Array.isArray(r.photos) ? r.photos : []).slice(0, 20).map((p) => {
+  const photos: DestinationPhotoInput[] = (Array.isArray(r.photos) ? r.photos : [])
+    .slice(0, DESTINATION_PHOTO_RULES.maxFiles + 1)
+    .map((p) => {
     const photo = isRecord(p) ? p : {};
     return {
       id: typeof photo.id === "string" ? photo.id.slice(0, 80) : undefined,
-      fileName: str(photo.fileName, 200),
       sizeBytes: num(photo.sizeBytes),
       mimeType: str(photo.mimeType, 50),
       isCover: photo.isCover === true,
@@ -265,11 +299,11 @@ export function coerceDestinationFormInput(raw: unknown): DestinationFormInput {
     description: str(r.description, LIMITS.description + 1).trim(),
     address: str(r.address, LIMITS.address + 1).trim(),
     districtId: str(r.districtId, 64),
-    location: { lat: num(location.lat), lng: num(location.lng) },
-    price: { min: num(price.min), max: num(price.max) },
+    location: { lat: numOrNull(location.lat), lng: numOrNull(location.lng) },
+    price: { min: numOrNull(price.min), max: numOrNull(price.max) },
     operatingDays: strList(r.operatingDays, 7) as Weekday[],
     hours: { open: str(hours.open, 5), close: str(hours.close, 5) },
-    capacity: num(r.capacity),
+    capacity: numOrNull(r.capacity),
     facilityIds: strList(r.facilityIds),
     attributes,
     photos,

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import BusinessStatusBadge from "@/components/shared/BusinessStatusBadge";
 import CrowdLevelBadge from "@/components/pengelola/shared/CrowdLevelBadge";
 import InfoBanner from "@/components/ui/InfoBanner";
 import MetricTile from "@/components/ui/MetricTile";
@@ -20,23 +19,22 @@ import {
 
 /** Ringkasan operasional destinasi yang ditugaskan kepada pengelola. */
 export default function RingkasanView({ data }: { data: RingkasanData }) {
-  const { destination, metrics, visits, today, pending } = data;
+  const { destination, visits, today, pending } = data;
+  const { crowd, rating } = destination;
   const visitorsHref = pengelolaHref(PENGELOLA_ROUTES.visitors, { destinationId: destination.id });
-  const verificationHref = `${pengelolaHref(PENGELOLA_ROUTES.verification, {
-    destinationId: destination.id,
-  })}&status=pending`.replace("?&", "?");
+  const verificationHref = `${PENGELOLA_ROUTES.verification}?status=pending`;
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-xs text-muted sm:text-sm">
-        {data.updatedAt ? `Diperbarui ${formatDateTimeWib(data.updatedAt)}` : "Belum ada pembaruan hari ini."}
+        {crowd.updatedAt ? `Pencatatan terakhir ${formatDateTimeWib(crowd.updatedAt)}` : "Belum ada pencatatan hari ini."}
       </p>
 
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <li>
           <MetricTile
             label="Pengunjung saat ini"
-            value={formatNumber(metrics.current)}
+            value={formatNumber(crowd.current)}
             caption="Orang di dalam destinasi"
             icon="users"
           />
@@ -44,16 +42,20 @@ export default function RingkasanView({ data }: { data: RingkasanData }) {
         <li>
           <MetricTile
             label="Kapasitas"
-            value={formatNumber(metrics.capacity)}
-            caption="Pengunjung"
+            value={crowd.capacity === null ? "—" : formatNumber(crowd.capacity)}
+            caption={crowd.capacity === null ? "Belum diisi. Hubungi Admin." : "Pengunjung"}
             icon="map"
           />
         </li>
         <li>
           <MetricTile
             label="Tingkat keramaian"
-            value={`${metrics.percent}%`}
-            caption={`${formatNumber(metrics.current)} dari ${formatNumber(metrics.capacity)} pengunjung`}
+            value={crowd.percent === null ? "—" : `${crowd.percent}%`}
+            caption={
+              crowd.capacity === null
+                ? "Dihitung setelah kapasitas diisi"
+                : `${formatNumber(crowd.current)} dari ${formatNumber(crowd.capacity)} pengunjung`
+            }
             icon="chart"
           />
         </li>
@@ -62,19 +64,21 @@ export default function RingkasanView({ data }: { data: RingkasanData }) {
             label="Rating rata-rata"
             value={
               <>
-                {formatDecimal1(metrics.rating.average)}{" "}
+                {rating.average === null ? "—" : formatDecimal1(rating.average)}{" "}
                 <span className="text-base font-normal text-muted sm:text-lg">/ 5</span>
               </>
             }
-            caption={`${formatNumber(metrics.rating.reviewCount)} ulasan · Kumulatif`}
+            caption={`${formatNumber(rating.reviewCount)} ulasan · Kumulatif`}
             icon="star"
           />
         </li>
       </ul>
 
-      <div>
-        <CrowdLevelBadge level={metrics.level} />
-      </div>
+      {crowd.level && (
+        <div>
+          <CrowdLevelBadge level={crowd.level} />
+        </div>
+      )}
 
       <VisitorTrendCard
         id="pengunjung-harian"
@@ -88,13 +92,13 @@ export default function RingkasanView({ data }: { data: RingkasanData }) {
         <Card className="flex flex-col rounded-2xl p-4 sm:p-5">
           <h2 className="text-lg font-semibold tracking-tight text-ink">Operasional hari ini</h2>
           <p className="mt-3 text-sm font-semibold text-ink">
-            {formatDateLong(today.date)} · {today.updatedAt ? `${formatTimeWib(today.updatedAt)} WIB` : "—"}
+            {formatDateLong(today)} · {crowd.updatedAt ? `${formatTimeWib(crowd.updatedAt)} WIB` : "—"}
           </p>
           <p className="mt-3 text-sm text-ink">
-            {formatNumber(today.entries)} kunjungan masuk · {formatNumber(today.exits)} pengunjung keluar
+            {formatNumber(crowd.entries)} kunjungan masuk · {formatNumber(crowd.exits)} pengunjung keluar
           </p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            {formatNumber(today.inside)} pengunjung masih di dalam. Kunjungan masuk adalah akumulasi hari ini, bukan
+            {formatNumber(crowd.current)} pengunjung masih di dalam. Kunjungan masuk adalah akumulasi hari ini, bukan
             jumlah saat ini.
           </p>
           <Link href={visitorsHref} className={buttonClasses({ className: "mt-5 self-start" })}>
@@ -107,17 +111,14 @@ export default function RingkasanView({ data }: { data: RingkasanData }) {
           <p className="mt-3 text-2xl font-semibold tracking-tight text-ink tabular-nums">
             {formatNumber(pending.total)} pengajuan
           </p>
-          {pending.latest ? (
+          {pending.oldest ? (
             <>
-              <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-                {pending.latest.businessName}
-                <span aria-hidden="true" className="text-muted">
-                  ·
-                </span>
-                <BusinessStatusBadge status={pending.latest.status} />
+              <p className="mt-3 text-sm font-medium text-ink">
+                {pending.oldest.businessName}
+                <span className="font-normal text-muted"> · {pending.oldest.category}</span>
               </p>
               <p className="mt-2 text-xs text-muted sm:text-sm">
-                Terkait {destination.name} · {formatDateLong(pending.latest.submittedAt)}
+                Paling lama menunggu, diajukan {formatDateLong(pending.oldest.submittedAt)}
               </p>
             </>
           ) : (
@@ -130,7 +131,7 @@ export default function RingkasanView({ data }: { data: RingkasanData }) {
       </div>
 
       <InfoBanner>
-        Data hanya untuk {destination.name}. Gunakan pemilih destinasi untuk berpindah ke destinasi lain yang
+        Data pengunjung hanya untuk {destination.name}; pengajuan usaha mencakup seluruh Kabupaten ABC. Gunakan pemilih destinasi untuk berpindah ke destinasi lain yang
         ditugaskan.
       </InfoBanner>
     </div>

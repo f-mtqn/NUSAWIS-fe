@@ -11,7 +11,6 @@ import type {
   AuditActionType,
   AuditEntityType,
   AuditLogListItem,
-  AuditSource,
   AuditTarget,
   AuditValue,
   AuditValueFormat,
@@ -35,14 +34,9 @@ export const ENTITY_ICONS: Record<AuditEntityType, AdminIconName> = {
 const ACTION_TONES: Record<AuditActionType, BadgeTone> = {
   CREATE: "success",
   UPDATE: "primary",
+  DELETE: "danger",
   VERIFY: "warning",
   ASSIGN: "neutral",
-};
-
-export const SOURCE_LABELS: Record<AuditSource, string> = {
-  ADMIN_PANEL: "Panel admin",
-  PENGELOLA_PANEL: "Panel pengelola",
-  PUBLIC_SITE: "Situs utama",
 };
 
 /** "Usaha" dengan ikon; tanpa warna agar aksi tetap paling menonjol. */
@@ -59,7 +53,8 @@ export function ActionBadge({ action, className }: { action: AuditActionType; cl
   return <StatusBadge label={AUDIT_ACTION_LABELS[action]} tone={ACTION_TONES[action]} className={className} />;
 }
 
-export function RoleTag({ role, className }: { role: UserRole; className?: string }) {
+export function RoleTag({ role, className }: { role?: UserRole; className?: string }) {
+  if (!role) return null;
   return (
     <span
       className={cn(

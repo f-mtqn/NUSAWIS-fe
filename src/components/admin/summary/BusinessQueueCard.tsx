@@ -68,7 +68,7 @@ export default function BusinessQueueCard({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink">{item.businessName}</span>
                       <span className="block truncate text-xs text-muted">
-                        {item.ownerName} · {item.destinationName} · {formatDateShort(item.submittedAt)}
+                        {item.ownerName} · {item.categoryName} · {formatDateShort(item.submittedAt)}
                       </span>
                     </span>
                     <StatusBadge label={meta.label} tone={meta.tone} className="hidden min-[420px]:inline-flex" />

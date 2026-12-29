@@ -4,15 +4,8 @@ export interface StatisticsRoutes {
   destinations: string;
   /** Ringkasan (definisi angka periode sama) */
   summary: string;
-  /** Route handler ekspor: ?dari&sampai&format=csv|json */
+  /** Route handler ekspor: ?hari&format=csv|json */
   export: string;
-}
-
-export type StatisticsFeedbackTone = "info" | "success" | "warning" | "error";
-
-export interface StatisticsFeedback {
-  tone: StatisticsFeedbackTone;
-  text: string;
 }
 
 /** Status ekspor yang sedang/baru berjalan */

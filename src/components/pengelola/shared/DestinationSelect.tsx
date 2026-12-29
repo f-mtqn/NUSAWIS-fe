@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
-import { DESTINATION_PARAM, PENGELOLA_SIMULATIONS, SIMULATE_PARAM } from "@/lib/pengelola";
+import { DESTINATION_PARAM } from "@/lib/pengelola";
 import type { AssignedDestination } from "@/types/pengelola";
 
 /**
@@ -18,17 +18,11 @@ export default function DestinationSelect({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const current = destinations.find((d) => d.id === currentId) ?? destinations[0];
   if (!current) return null;
 
   const onChange = (id: string) => {
-    const params = new URLSearchParams();
-    params.set(DESTINATION_PARAM, id);
-    const simulate = searchParams.get(SIMULATE_PARAM);
-    if (simulate && PENGELOLA_SIMULATIONS.includes(simulate as (typeof PENGELOLA_SIMULATIONS)[number])) {
-      params.set(SIMULATE_PARAM, simulate);
-    }
+    const params = new URLSearchParams({ [DESTINATION_PARAM]: id });
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 

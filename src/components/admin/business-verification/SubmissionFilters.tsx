@@ -11,7 +11,6 @@ import type {
   BusinessSubmissionListResult,
   ReferenceOption,
 } from "@/types/admin";
-import { formatNumber } from "@/utils/format";
 import { BusinessStatusLegend } from "./shared";
 import SubmissionStatusTabs from "./SubmissionStatusTabs";
 
@@ -74,7 +73,7 @@ export default function SubmissionFilters({
   };
 
   // Destinasi pada URL yang tidak lagi punya pengajuan tetap ditampilkan agar pilihan tidak "hilang"
-  const options = destinations.map((d) => ({ value: d.id, label: `${d.name} (${formatNumber(d.submissionCount)})` }));
+  const options = destinations.map((d) => ({ value: d.id, label: d.name }));
   if (applied.destinationId && !destinations.some((d) => d.id === applied.destinationId)) {
     options.unshift({ value: applied.destinationId, label: "Destinasi tidak ditemukan" });
   }
@@ -127,7 +126,7 @@ export default function SubmissionFilters({
 
         <Select
           label="Destinasi terkait"
-          placeholder="Semua destinasi Kabupaten ABC"
+          placeholder="Semua pengajuan"
           value={applied.destinationId}
           disabled={pending}
           onChange={(e) => onDestinationChange(e.target.value)}

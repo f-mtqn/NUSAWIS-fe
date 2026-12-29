@@ -8,11 +8,8 @@ import { RingkasanSkeleton } from "@/components/pengelola/shared/PengelolaSkelet
 import PengelolaPageHeader from "@/components/pengelola/shell/PengelolaPageHeader";
 import {
   DESTINATION_PARAM,
-  SIMULATE_PARAM,
   parseDestinationParam,
-  parsePengelolaSimulation,
   pengelolaHref,
-  toMockSimulation,
 } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 import { getPengelolaContext, getRingkasan, type PengelolaContext } from "@/services/pengelola";
@@ -42,7 +39,6 @@ async function RingkasanContent({
   await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
-  const simulate = toMockSimulation(parsePengelolaSimulation(params[SIMULATE_PARAM]));
 
   let context: PengelolaContext;
   try {
@@ -76,7 +72,7 @@ async function RingkasanContent({
   let data: RingkasanData | null = null;
   let errorMessage: string | undefined;
   try {
-    data = await getRingkasan(destination.id, simulate);
+    data = await getRingkasan(destination);
   } catch (error) {
     errorMessage = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
   }

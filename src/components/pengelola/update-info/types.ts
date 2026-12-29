@@ -1,9 +1,10 @@
-import type { DestinationInfo, DestinationInfoErrors } from "@/types/pengelola";
+import type { DestinationInfo, DestinationInfoErrors, DestinationInfoInput } from "@/types/pengelola";
 
 /** Nilai form Update Info (harga disimpan sebagai digit agar mudah diformat). */
 export interface UpdateInfoValues {
   description: string;
-  operatingDays: string;
+  /** Indeks hari buka, 0 = Senin */
+  operatingDays: number[];
   open: string;
   close: string;
   contact: string;
@@ -23,34 +24,33 @@ export const UPDATE_INFO_FIELD_IDS: Record<string, string> = {
   contact: "update-contact",
   priceMin: "update-price-min",
   priceMax: "update-price-max",
+  facilities: "update-facilities",
 };
 
 export function toUpdateInfoValues(info: DestinationInfo): UpdateInfoValues {
   return {
     description: info.description,
-    operatingDays: info.operatingDays,
-    open: info.hours.open,
-    close: info.hours.close,
+    operatingDays: [...info.operatingDays],
+    open: info.hours?.open ?? "08:00",
+    close: info.hours?.close ?? "17:00",
     contact: info.contact,
-    priceMin: info.price.min ? String(info.price.min) : "",
-    priceMax: info.price.max ? String(info.price.max) : "",
+    priceMin: String(info.price.min ?? ""),
+    priceMax: String(info.price.max ?? ""),
     facilityIds: [...info.facilityIds],
   };
 }
 
-const parseIntOrNaN = (value: string) => {
-  const digits = value.trim();
-  return digits ? Number.parseInt(digits, 10) : Number.NaN;
-};
+/** Kosong = belum diketahui (null) */
+const parsePrice = (value: string) => (value.trim() ? Number(value) : null);
 
-export function toDestinationInfoInput(info: DestinationInfo, values: UpdateInfoValues) {
+export function toDestinationInfoInput(info: DestinationInfo, values: UpdateInfoValues): DestinationInfoInput {
   return {
     destinationId: info.id,
     description: values.description.trim(),
-    operatingDays: values.operatingDays.trim(),
+    operatingDays: values.operatingDays,
     hours: { open: values.open, close: values.close },
     contact: values.contact.trim(),
-    price: { min: parseIntOrNaN(values.priceMin), max: parseIntOrNaN(values.priceMax) },
+    price: { min: parsePrice(values.priceMin), max: parsePrice(values.priceMax) },
     facilityIds: values.facilityIds,
   };
 }
@@ -65,6 +65,7 @@ export function focusFirstError(errors: DestinationInfoErrors) {
     "contact",
     "priceMin",
     "priceMax",
+    "facilities",
   ];
   const first = order.find((key) => errors[key]);
   if (!first) return;

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import BusinessStatusBadge from "@/components/shared/BusinessStatusBadge";
-import type { BusinessSubmissionRow } from "@/types/pengelola";
+import type { BusinessSubmissionListItem } from "@/types/admin";
 import { formatDateLong } from "@/utils/format";
 
 /** Daftar pengajuan: tabel berbaris kartu di desktop, kartu bertumpuk di mobile. */
@@ -13,7 +13,7 @@ export default function SubmissionList({
   items,
   onOpen,
 }: {
-  items: BusinessSubmissionRow[];
+  items: BusinessSubmissionListItem[];
   onOpen: (id: string) => void;
 }) {
   if (items.length === 0) {
@@ -21,7 +21,7 @@ export default function SubmissionList({
       <EmptyState
         icon={<AdminIcon name="store" className="h-8 w-8" />}
         title="Tidak ada pengajuan pada filter ini"
-        description="Ubah filter status untuk melihat pengajuan lain yang terkait destinasi Anda."
+        description="Ubah filter status untuk melihat pengajuan lain."
       />
     );
   }
@@ -31,7 +31,7 @@ export default function SubmissionList({
       <div className="hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-y-2 text-sm">
-            <caption className="sr-only">Pengajuan usaha yang terkait destinasi</caption>
+            <caption className="sr-only">Pengajuan usaha di Kabupaten ABC</caption>
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-muted">
                 {["Nama usaha", "Pemilik", "Tanggal pengajuan", "Status", "Aksi"].map((label) => (
@@ -50,9 +50,9 @@ export default function SubmissionList({
                 <tr key={item.id} className="bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                   <td className="rounded-l-xl border-y border-l border-slate-200 px-4 py-3.5">
                     <p className="font-medium text-ink">{item.businessName}</p>
-                    <p className="mt-0.5 text-xs text-muted">{item.category}</p>
+                    <p className="mt-0.5 text-xs text-muted">{item.category.name}</p>
                   </td>
-                  <td className="border-y border-slate-200 px-4 py-3.5 text-ink">{item.ownerName}</td>
+                  <td className="border-y border-slate-200 px-4 py-3.5 text-ink">{item.owner.name}</td>
                   <td className="border-y border-slate-200 px-4 py-3.5 text-ink">
                     {formatDateLong(item.submittedAt)}
                   </td>
@@ -83,14 +83,14 @@ export default function SubmissionList({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{item.businessName}</p>
-                  <p className="mt-0.5 text-xs text-muted">{item.category}</p>
+                  <p className="mt-0.5 text-xs text-muted">{item.category.name}</p>
                 </div>
                 <BusinessStatusBadge status={item.status} />
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                 <div>
                   <dt className="text-muted">Pemilik</dt>
-                  <dd className="mt-0.5 font-medium text-ink">{item.ownerName}</dd>
+                  <dd className="mt-0.5 font-medium text-ink">{item.owner.name}</dd>
                 </div>
                 <div>
                   <dt className="text-muted">Tanggal pengajuan</dt>

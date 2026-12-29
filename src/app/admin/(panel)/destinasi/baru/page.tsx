@@ -10,7 +10,7 @@ import AdminPageHeader from "@/components/admin/shell/AdminPageHeader";
 import { Skeleton } from "@/components/ui/States";
 import { DESTINATION_FORM_PARAMS } from "@/lib/admin-destination-form";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
-import { getDestinationDetail, getDestinationFormOptions, type MockSimulation } from "@/services/admin";
+import { getDestinationDetail, getDestinationFormOptions } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { DestinationDetail, DestinationFormOptions } from "@/types/admin";
 import { saveDestinationAction } from "./actions";
@@ -19,14 +19,10 @@ export const metadata: Metadata = { title: "Form Destinasi" };
 
 type SearchParams = PageProps<"/admin/destinasi/baru">["searchParams"];
 
-const SIMULATIONS: MockSimulation[] = ["error", "slow"];
-
 async function readParams(searchParams: SearchParams) {
   const params = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const editId = first(params[DESTINATION_FORM_PARAMS.edit])?.trim().slice(0, 64) || undefined;
-  const simulate = SIMULATIONS.find((s) => s === first(params[DESTINATION_FORM_PARAMS.simulate]));
-  return { editId, simulate };
+  return { editId: first(params[DESTINATION_FORM_PARAMS.edit])?.trim().slice(0, 64) || undefined };
 }
 
 /**
@@ -68,13 +64,13 @@ async function HeaderDescription({ searchParams }: { searchParams: SearchParams 
 
 async function FormContent({ searchParams }: { searchParams: SearchParams }) {
   await requireWorkspaceSession("admin");
-  const { editId, simulate } = await readParams(searchParams);
+  const { editId } = await readParams(searchParams);
 
   let options: DestinationFormOptions;
   let initial: DestinationDetail | null = null;
   try {
     [options, initial] = await Promise.all([
-      getDestinationFormOptions(simulate, editId),
+      getDestinationFormOptions(editId),
       editId ? getDestinationDetail(editId) : Promise.resolve(null),
     ]);
   } catch (error) {

@@ -24,7 +24,7 @@ export default function BasicInfoSection({
         id={fieldDomId("name")}
         label="Nama destinasi"
         required
-        hint="Nama dan alamat digunakan untuk memeriksa potensi duplikasi."
+        hint="Nama yang mirip dengan destinasi lain akan diperiksa saat menyimpan."
         error={errorFor("name")}
       >
         {(a11y) => (
@@ -33,7 +33,7 @@ export default function BasicInfoSection({
             type="text"
             autoComplete="off"
             maxLength={LIMITS.name}
-            placeholder="mis. Bukit Embun Aruna"
+            placeholder="mis. Curug Cimahi"
             value={values.name}
             disabled={disabled}
             onChange={(e) => setValue("name", e.target.value)}
@@ -61,7 +61,6 @@ export default function BasicInfoSection({
       <FormField
         id={fieldDomId("description")}
         label="Deskripsi"
-        required
         error={errorFor("description")}
         hint="Ceritakan daya tarik utama, suasana, dan hal yang perlu diketahui wisatawan."
         labelAside={
@@ -76,8 +75,9 @@ export default function BasicInfoSection({
         {(a11y) => (
           <textarea
             {...a11y}
-            rows={4}
-            placeholder="mis. Kawasan wisata alam di perbukitan Aruna dengan jalur jalan santai, area piknik, dan pemandangan lembah."
+            rows={5}
+            maxLength={LIMITS.description}
+            placeholder="mis. Air terjun di kawasan perbukitan dengan jalur jalan santai, area piknik, dan pemandangan lembah."
             value={values.description}
             disabled={disabled}
             onChange={(e) => setValue("description", e.target.value)}

@@ -9,6 +9,7 @@ import { FormField, inputClasses } from "@/components/ui/FormField";
 import {
   parseItineraryCreateInput,
   parseItineraryGenerateInput,
+  ITINERARY_MAX_PARTICIPANTS,
   ITINERARY_MAX_TITLE_LENGTH,
 } from "@/lib/public-itinerary";
 import type { ItineraryCategoryOption, ItineraryListItem, ItineraryPace } from "@/types/public";
@@ -188,7 +189,7 @@ export default function CreateItineraryDialog({
                 {...field}
                 type="number"
                 min={1}
-                max={50}
+                max={ITINERARY_MAX_PARTICIPANTS}
                 value={participants}
                 onChange={(event) => setParticipants(Number(event.target.value) || 0)}
                 className={inputClasses({ invalid: Boolean(fieldErrors.participants), className: "h-11" })}

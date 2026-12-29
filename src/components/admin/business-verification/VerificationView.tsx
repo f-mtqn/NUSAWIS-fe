@@ -19,6 +19,7 @@ import type {
   BusinessSubmissionListItem,
   BusinessSubmissionListResult,
   BusinessSubmissionQuery,
+  ReferenceOption,
 } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
@@ -41,6 +42,7 @@ export default function VerificationView({
   destinations,
   state,
   initialDetail,
+  linkableDestinations,
   routes,
   decide,
 }: {
@@ -48,6 +50,7 @@ export default function VerificationView({
   destinations: BusinessDestinationOption[];
   state: BusinessPageState;
   initialDetail: BusinessSubmissionDetail | null;
+  linkableDestinations: ReferenceOption[];
   routes: BusinessVerificationRoutes;
   decide: DecideSubmission;
 }) {
@@ -59,7 +62,7 @@ export default function VerificationView({
   /* ---------- Umpan balik (termasuk ?tinjau= yang tidak ditemukan) ---------- */
   const missingFeedback = (id?: string): VerificationFeedback | null =>
     id && !initialDetail
-      ? { tone: "error", text: `Pengajuan "${id}" tidak ditemukan. Mungkin sudah dihapus atau tautannya salah.` }
+      ? { tone: "error", text: `Pengajuan tidak ditemukan. Mungkin sudah dihapus atau tautannya salah.` }
       : null;
   const [feedback, setFeedback] = useState<VerificationFeedback | null>(() => missingFeedback(state.reviewId));
   const [feedbackSource, setFeedbackSource] = useState(state.reviewId);
@@ -70,7 +73,7 @@ export default function VerificationView({
 
   /* ---------- URL ---------- */
   const searchFor = (q: BusinessSubmissionQuery, reviewId?: string) =>
-    buildBusinessSearch({ query: q, reviewId, simulate: state.simulate });
+    buildBusinessSearch({ query: q, reviewId });
 
   const navigate = (patch: Partial<BusinessSubmissionQuery>) => {
     setFeedback(null);
@@ -201,7 +204,7 @@ export default function VerificationView({
             <EmptyState
               icon={<AdminIcon name="store" className="h-8 w-8" />}
               title="Belum ada pengajuan usaha"
-              description="Pengajuan usaha dari wisatawan di seluruh destinasi Kabupaten ABC akan muncul di sini."
+              description="Pengajuan usaha dari wisatawan di seluruh Kabupaten ABC akan muncul di sini."
             />
           ) : result.totalItems === 0 && query.status === "PENDING" && !fieldFilters ? (
             <EmptyState
@@ -244,6 +247,7 @@ export default function VerificationView({
 
       <SubmissionReviewDrawer
         submission={initialDetail}
+        linkableDestinations={linkableDestinations}
         open={reviewOpen}
         routes={routes}
         decide={decide}
@@ -253,10 +257,12 @@ export default function VerificationView({
           setFeedback({
             tone: "success",
             text: message,
-            action: {
-              label: status === "APPROVED" ? `Lihat akun ${submission.owner.name}` : "Lihat akun pemilik",
-              href: `${routes.accounts}?lihat=${encodeURIComponent(submission.owner.id)}`,
-            },
+            action: routes.accounts
+              ? {
+                  label: status === "APPROVED" ? `Lihat akun ${submission.owner.name}` : "Lihat akun pemilik",
+                  href: `${routes.accounts}?lihat=${encodeURIComponent(submission.owner.id)}`,
+                }
+              : undefined,
           });
         }}
       />

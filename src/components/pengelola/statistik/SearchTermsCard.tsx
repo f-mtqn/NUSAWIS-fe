@@ -4,7 +4,10 @@ import { EmptyState } from "@/components/ui/States";
 import type { SearchTermRow } from "@/types/pengelola";
 import { formatNumber, formatPercentDecimal } from "@/utils/format";
 
-/** Tabel kata pencarian populer dengan bar proporsi. */
+/**
+ * Tabel kata pencarian populer dengan bar proporsi.
+ * BELUM DIPASANG: backend belum punya datanya per destinasi.
+ */
 export default function SearchTermsCard({
   terms,
   total,

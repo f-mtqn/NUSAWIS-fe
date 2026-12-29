@@ -3,13 +3,13 @@ import { SectionCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import ListMeta, { NoNextPage } from "@/components/ui/ListMeta";
 import TablePager from "@/components/ui/TablePager";
-import type { VisitorLogEntry, VisitorLogTotals } from "@/types/pengelola";
+import type { CrowdSnapshot, VisitorLogEntry } from "@/types/pengelola";
 import { formatDateLong, formatNumber, formatTimeWib } from "@/utils/format";
 
 /** Tabel riwayat pencatatan hari ini + total di dalam + paginasi. */
 export default function VisitorLogCard({
   entries,
-  totals,
+  crowd,
   date,
   page,
   pageSize,
@@ -17,7 +17,7 @@ export default function VisitorLogCard({
   onPageChange,
 }: {
   entries: VisitorLogEntry[];
-  totals: VisitorLogTotals;
+  crowd: CrowdSnapshot;
   date: string;
   page: number;
   pageSize: number;
@@ -77,9 +77,9 @@ export default function VisitorLogCard({
           </div>
 
           <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-muted">
-            Total MASUK <span className="font-semibold text-ink">{formatNumber(totals.entries)}</span> − KELUAR{" "}
-            <span className="font-semibold text-ink">{formatNumber(totals.exits)}</span> ={" "}
-            <span className="font-semibold text-ink">{formatNumber(totals.inside)}</span> pengunjung di dalam.
+            Total MASUK <span className="font-semibold text-ink">{formatNumber(crowd.entries)}</span> − KELUAR{" "}
+            <span className="font-semibold text-ink">{formatNumber(crowd.exits)}</span> ={" "}
+            <span className="font-semibold text-ink">{formatNumber(crowd.current)}</span> pengunjung di dalam.
           </p>
         </>
       ) : (

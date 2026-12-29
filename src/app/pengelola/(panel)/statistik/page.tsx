@@ -9,24 +9,18 @@ import StatisticsView from "@/components/pengelola/statistik/StatisticsView";
 import {
   DESTINATION_PARAM,
   parseDestinationParam,
-  parsePengelolaSimulation,
   pengelolaHref,
-  toMockSimulation,
 } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
-import {
-  PENGELOLA_STATISTICS_RANGE,
-  hasPeriodErrors,
-  parseStatisticsParams,
-  validatePeriod,
-} from "@/lib/pengelola-statistics";
+import { parseStatisticsParams } from "@/lib/pengelola-statistics";
 import { getPengelolaContext, getPengelolaStatistics, type PengelolaContext } from "@/services/pengelola";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { PengelolaStatistics } from "@/types/pengelola";
+import { wibDate } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Statistik" };
 
-/** Statistik destinasi: periode laporan, KPI, kunjungan, pencarian, dan rating. */
+/** Statistik destinasi: periode laporan, KPI, dan kunjungan harian. */
 export default function PengelolaStatisticsPage({ searchParams }: PageProps<"/pengelola/statistik">) {
   return (
     <Suspense fallback={<StatisticsSkeleton />}>
@@ -43,8 +37,7 @@ async function StatisticsContent({
   await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
-  const state = parseStatisticsParams(params);
-  const simulate = toMockSimulation(parsePengelolaSimulation(state.simulate));
+  const state = parseStatisticsParams(params, wibDate(new Date()));
 
   let context: PengelolaContext;
   try {
@@ -71,14 +64,11 @@ async function StatisticsContent({
     />
   );
   const contextCard = <DestinationContextCard destinations={context.destinations} currentId={destination.id} />;
-  const rangeInvalid = state.period
-    ? hasPeriodErrors(validatePeriod(state.period.from, state.period.to, PENGELOLA_STATISTICS_RANGE))
-    : false;
 
   let data: PengelolaStatistics | null = null;
   let errorMessage: string | undefined;
   try {
-    data = await getPengelolaStatistics(destination.id, state.period, simulate);
+    data = await getPengelolaStatistics(destination.id, state.period);
   } catch (error) {
     errorMessage = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
   }
@@ -108,7 +98,7 @@ async function StatisticsContent({
           key={`${destination.id}-${data.period.from}-${data.period.to}`}
           data={data}
           destination={destination}
-          invalidPeriod={Boolean(state.periodInvalid || rangeInvalid)}
+          invalidPeriod={state.periodInvalid}
         />
       </div>
     </>

@@ -1,17 +1,11 @@
-import type {
-  CategoryUpdateInput,
-  CrowdThresholdsInput,
-  DistrictUpdateInput,
-  FacilityInput,
-  MasterDataMutationResult,
-} from "@/types/admin";
+import type { CrowdThresholdsInput, MasterDataMutationResult, MasterNameInput } from "@/types/admin";
 
 /** Server Action yang disuntikkan halaman; komponen tidak tahu implementasinya. */
 export interface MasterDataActions {
-  saveCategory: (request: { id: string; input: CategoryUpdateInput }) => Promise<MasterDataMutationResult>;
-  saveDistrict: (request: { id: string; input: DistrictUpdateInput }) => Promise<MasterDataMutationResult>;
+  saveCategory: (request: { id: string; input: MasterNameInput }) => Promise<MasterDataMutationResult>;
+  saveDistrict: (request: { id: string; input: MasterNameInput }) => Promise<MasterDataMutationResult>;
   /** Tanpa id = tambah */
-  saveFacility: (request: { id?: string; input: FacilityInput }) => Promise<MasterDataMutationResult>;
+  saveFacility: (request: { id?: string; input: MasterNameInput }) => Promise<MasterDataMutationResult>;
   deleteFacility: (request: { id: string }) => Promise<MasterDataMutationResult>;
   saveThresholds: (request: { input: CrowdThresholdsInput }) => Promise<MasterDataMutationResult>;
 }

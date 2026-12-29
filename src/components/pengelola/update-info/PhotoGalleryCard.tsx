@@ -1,187 +1,189 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type ChangeEvent } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import FormDialog, { useDialogTarget } from "@/components/ui/FormDialog";
 import PhotoTile from "@/components/ui/PhotoTile";
-import type { DestinationPhotoSlot } from "@/types/pengelola";
+import { DESTINATION_PHOTO_RULES } from "@/lib/admin-destination-form";
+import { apiErrorMessage } from "@/services/backend";
+import { deleteDestinationPhoto, updateDestinationPhoto, uploadDestinationPhoto } from "@/services/destination-photos";
+import type { ManagedPhoto } from "@/types/pengelola";
 import { cn } from "@/utils/cn";
 import { formatFileSize } from "@/utils/format";
 
-const MAX_PHOTOS = 4;
-const MAX_BYTES = 2 * 1024 * 1024;
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
-const GALLERY_SLOTS = 3;
+const { maxFiles, maxBytes, acceptedTypes } = DESTINATION_PHOTO_RULES;
 
-/**
- * Galeri foto destinasi. Foto contoh memakai Unsplash dengan cadangan gradien;
- * berkas yang dipilih pengguna hanya menjadi pratinjau sesi (object URL) karena
- * rancangan ini tidak memiliki endpoint unggah.
- */
+/** Galeri foto destinasi. Tambah, hapus, dan ganti foto utama langsung tersimpan di backend. */
 export default function PhotoGalleryCard({
+  destinationId,
   destinationName,
   initialPhotos,
 }: {
+  destinationId: string;
   destinationName: string;
-  initialPhotos: DestinationPhotoSlot[];
+  initialPhotos: ManagedPhoto[];
 }) {
-  const [photos, setPhotos] = useState<DestinationPhotoSlot[]>(initialPhotos.slice(0, MAX_PHOTOS));
+  const router = useRouter();
+  const [photos, setPhotos] = useState(initialPhotos);
   const [selectedId, setSelectedId] = useState<string | null>(initialPhotos[0]?.id ?? null);
   const [problems, setProblems] = useState<string[]>([]);
-  const [announcement, setAnnouncement] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [busy, setBusy] = useState<"upload" | "delete" | "main" | null>(null);
+  const deleteDialog = useDialogTarget<ManagedPhoto>();
   const inputRef = useRef<HTMLInputElement>(null);
-  const objectUrls = useRef<Set<string>>(new Set());
 
-  useEffect(() => {
-    const urls = objectUrls.current;
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, []);
+  const selected = photos.find((photo) => photo.id === selectedId);
+  const describe = (photo: ManagedPhoto) =>
+    photo.caption || (photos[0]?.id === photo.id ? `Foto utama ${destinationName}` : `Foto ${photos.indexOf(photo) + 1} ${destinationName}`);
 
-  const revoke = (url: string) => {
-    if (objectUrls.current.has(url)) {
-      URL.revokeObjectURL(url);
-      objectUrls.current.delete(url);
-    }
-  };
-
-  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const onFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(event.target.files ?? [])];
     event.target.value = "";
-    if (!file) return;
+    if (files.length === 0) return;
 
-    if (!ACCEPTED.includes(file.type)) {
-      setProblems([`${file.name}: format tidak didukung (gunakan JPG/PNG/WebP).`]);
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setProblems([`${file.name}: ${formatFileSize(file.size)}, melebihi batas 2 MB.`]);
-      return;
-    }
-
-    const url = URL.createObjectURL(file);
-    const selectedIndex = photos.findIndex((photo) => photo.id === selectedId);
-
-    if (selectedIndex >= 0) {
-      revoke(photos[selectedIndex].url);
-      objectUrls.current.add(url);
-      setPhotos((current) =>
-        current.map((photo, index) =>
-          index === selectedIndex ? { ...photo, url, fileName: file.name } : photo
-        )
-      );
-      setAnnouncement(`${file.name} menggantikan ${photos[selectedIndex].caption}.`);
-      setProblems([]);
-      return;
-    }
-
-    if (photos.length >= MAX_PHOTOS) {
-      URL.revokeObjectURL(url);
-      setProblems([`Maksimal ${MAX_PHOTOS} foto. Pilih foto yang ingin diganti terlebih dahulu.`]);
-      return;
-    }
-
-    const id = `foto-baru-${Date.now().toString(36)}`;
-    objectUrls.current.add(url);
-    setPhotos((current) => [...current, { id, url, caption: "Foto baru", fileName: file.name }]);
-    setSelectedId(id);
-    setAnnouncement(`${file.name} ditambahkan.`);
+    const failed: string[] = [];
+    let current = photos;
+    setBusy("upload");
     setProblems([]);
+    setFeedback("");
+    // Satu per satu agar urutannya sesuai pilihan
+    for (const file of files) {
+      if (!acceptedTypes.includes(file.type)) failed.push(`${file.name}: format tidak didukung (gunakan JPG/PNG/WebP).`);
+      else if (file.size > maxBytes) failed.push(`${file.name}: ${formatFileSize(file.size)}, melebihi batas ${formatFileSize(maxBytes)}.`);
+      else if (current.length >= maxFiles) failed.push(`${file.name}: galeri sudah berisi ${maxFiles} foto.`);
+      else {
+        try {
+          const saved = await uploadDestinationPhoto(destinationId, file);
+          current = [...current, { id: String(saved.id), url: saved.url, caption: saved.caption ?? "" }];
+          setPhotos(current);
+        } catch (error) {
+          failed.push(`${file.name}: ${apiErrorMessage(error, "gagal diunggah. Periksa koneksi lalu coba lagi.")}`);
+        }
+      }
+    }
+    const added = current.length - photos.length;
+    setBusy(null);
+    setProblems(failed);
+    if (added > 0) {
+      setSelectedId(current[current.length - 1].id);
+      setFeedback(`${added} foto ditambahkan.`);
+      router.refresh();
+    }
   };
 
-  const removeSelected = () => {
-    const index = photos.findIndex((photo) => photo.id === selectedId);
-    if (index < 0) return;
-
-    const removed = photos[index];
-    revoke(removed.url);
-    const next = photos
-      .filter((photo) => photo.id !== selectedId)
-      .map((photo, i) => (i === 0 ? { ...photo, caption: `Foto utama ${destinationName}` } : photo));
-    setPhotos(next);
-    setSelectedId(next[0]?.id ?? null);
+  const makeMain = async () => {
+    if (!selected) return;
+    setBusy("main");
     setProblems([]);
-    setAnnouncement(`${removed.fileName} dihapus.${next.length ? ` ${next[0].caption} menjadi foto utama.` : ""}`);
+    setFeedback("");
+    try {
+      await updateDestinationPhoto(destinationId, selected.id, { sort_order: 0 });
+      setPhotos([selected, ...photos.filter((photo) => photo.id !== selected.id)]);
+      setFeedback("Foto utama diganti.");
+      router.refresh();
+    } catch (error) {
+      setProblems([apiErrorMessage(error, "Foto utama gagal diganti. Coba lagi.")]);
+    } finally {
+      setBusy(null);
+    }
   };
 
-  const main = photos[0];
-  const gallery = photos.slice(1);
+  const remove = async (photo: ManagedPhoto) => {
+    setBusy("delete");
+    setProblems([]);
+    setFeedback("");
+    try {
+      await deleteDestinationPhoto(destinationId, photo.id);
+      const next = photos.filter((item) => item.id !== photo.id);
+      setPhotos(next);
+      setSelectedId(next[0]?.id ?? null);
+      setFeedback("Foto dihapus.");
+      router.refresh();
+    } catch (error) {
+      setProblems([apiErrorMessage(error, "Foto gagal dihapus. Coba lagi.")]);
+    } finally {
+      setBusy(null);
+      deleteDialog.hide();
+    }
+  };
+
+  const [main, ...gallery] = photos;
 
   return (
     <Card className="rounded-2xl p-4 sm:p-6">
       <h2 className="text-lg font-semibold tracking-tight text-ink">Foto destinasi</h2>
+      <p className="mt-1 text-sm text-muted">Perubahan foto langsung tersimpan, terpisah dari tombol Simpan perubahan.</p>
 
       <div className="mt-4 space-y-3">
         {main ? (
           <PhotoChoice
-            photo={main}
+            photo={{ ...main, caption: describe(main) }}
             selected={selectedId === main.id}
             onSelect={() => setSelectedId(main.id)}
-            className="aspect-[16/8] w-full sm:aspect-[16/5]"
+            className="block aspect-[16/8] w-full sm:aspect-[16/5]"
             sizes="(max-width: 1024px) 100vw, 900px"
             priority
           />
         ) : (
-          <EmptySlot
-            label="Belum ada foto utama"
-            className="aspect-[16/8] w-full sm:aspect-[16/5]"
-          />
+          <EmptySlot label="Belum ada foto utama" className="aspect-[16/8] w-full sm:aspect-[16/5]" />
         )}
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {Array.from({ length: GALLERY_SLOTS }, (_, index) => {
-            const photo = gallery[index];
-            return photo ? (
+        {gallery.length > 0 && (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+            {gallery.map((photo) => (
               <PhotoChoice
                 key={photo.id}
-                photo={photo}
+                photo={{ ...photo, caption: describe(photo) }}
                 selected={selectedId === photo.id}
                 onSelect={() => setSelectedId(photo.id)}
                 className="aspect-[4/3]"
-                sizes="(max-width: 640px) 33vw, 260px"
+                sizes="(max-width: 640px) 33vw, 220px"
               />
-            ) : (
-              <EmptySlot key={`slot-${index}`} label="Slot foto" className="aspect-[4/3]" />
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPTED.join(",")}
+        multiple
+        accept={acceptedTypes.join(",")}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
-        onChange={onFile}
+        onChange={onFiles}
       />
 
-      <p className="mt-4 text-xs text-muted">{photos.length} foto tersimpan</p>
+      <p className="mt-4 text-xs text-muted">
+        {photos.length} dari {maxFiles} foto · Maksimal {formatFileSize(maxBytes)} per foto · JPG/PNG/WebP
+      </p>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => inputRef.current?.click()}>
-          <AdminIcon name="plus" className="h-4 w-4" />
-          Pilih / ganti foto
+        <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={busy !== null || photos.length >= maxFiles}>
+          <AdminIcon name={busy === "upload" ? "refresh" : "plus"} className={cn("h-4 w-4", busy === "upload" && "animate-spin")} />
+          {busy === "upload" ? "Mengunggah…" : "Tambah foto"}
+        </Button>
+        <Button type="button" variant="outline" onClick={makeMain} disabled={busy !== null || !selected || selected.id === main?.id}>
+          {busy === "main" ? "Menyimpan…" : "Jadikan foto utama"}
         </Button>
         <Button
+          type="button"
           variant="outline"
-          onClick={removeSelected}
-          disabled={!selectedId}
+          onClick={() => selected && deleteDialog.show(selected)}
+          disabled={busy !== null || !selected}
           className="hover:border-danger hover:text-danger"
         >
           Hapus foto terpilih
         </Button>
       </div>
 
-      <p className="mt-3 text-xs text-muted">Maksimal 2 MB per foto · JPG/PNG/WebP</p>
-
       {problems.length > 0 && (
         <div role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
-          <p className="font-medium">Foto tidak dapat ditambahkan:</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+          <ul className="space-y-0.5">
             {problems.map((problem) => (
               <li key={problem} className="break-words">
                 {problem}
@@ -191,9 +193,24 @@ export default function PhotoGalleryCard({
         </div>
       )}
 
-      <p aria-live="polite" className="sr-only">
-        {announcement}
+      <p role="status" className="mt-3 text-sm font-medium text-success empty:hidden">
+        {feedback}
       </p>
+
+      {deleteDialog.target && (
+        <FormDialog
+          key={deleteDialog.key}
+          open={deleteDialog.open}
+          onClose={deleteDialog.hide}
+          title="Hapus foto ini?"
+          description={`${describe(deleteDialog.target)} akan dihapus dari halaman destinasi. Tindakan ini tidak dapat dibatalkan.`}
+          pending={busy === "delete"}
+          pendingLabel="Menghapus…"
+          submitLabel="Hapus foto"
+          submitTone="danger"
+          onSubmit={() => remove(deleteDialog.target!)}
+        />
+      )}
     </Card>
   );
 }
@@ -206,7 +223,7 @@ function PhotoChoice({
   sizes,
   priority,
 }: {
-  photo: DestinationPhotoSlot;
+  photo: ManagedPhoto;
   selected: boolean;
   onSelect: () => void;
   className?: string;

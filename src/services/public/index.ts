@@ -2,14 +2,15 @@
  * Service layer situs publik — SATU-SATUNYA tempat yang tahu sumber data publik.
  *
  * Semua data berasal dari backend NUSAWIS (/api/v1); tidak ada data lokal di frontend.
- * - Sudah tersedia di backend: GET /destinations, GET /destinations/{slug},
- *   POST /destinations/{id}/ratings, PUT/DELETE /me/favorites/{id}.
+ * - GET /destinations, GET /destinations/{slug}, GET /categories, /districts, /facilities.
+ * - GET /destinations/{slug}/ratings, POST /destinations/{id}/ratings, PUT/DELETE /me/favorites/{id}.
  * - Itinerary & itinerary cerdas: GET/POST/PUT/PATCH/DELETE /itineraries, /generate,
  *   /regenerate, /items/{id}/reroll. Respons backend dipetakan ke bentuk frontend di sini.
- * - Belum tersedia: daftar ulasan publik.
  */
 import { cache } from "react";
+import { facilityNames } from "@/constants/facilities";
 import { ApiError } from "@/services/api";
+import type { BackendCategoryCount, BackendDistrictCount, BackendNamed } from "@/types/backend";
 import type {
   CrowdLevel,
   CrowdStatusItem,
@@ -40,6 +41,7 @@ import type {
   PublicCategoryId,
   PublicDestinationDetail,
   PublicDistrict,
+  PublicFacility,
   ReviewRating,
 } from "@/types/public";
 import { EXPLORE_PRICE_SCALE, MIN_RATING_OPTIONS } from "@/lib/public-explore";
@@ -64,7 +66,6 @@ export const PUBLIC_ENDPOINTS = {
   destination: (slug: string) => `/api/v1/destinations/${encodeURIComponent(slug)}`,
   rateDestination: (id: string) => `/api/v1/destinations/${encodeURIComponent(id)}/ratings`,
   favorite: (id: string) => `/api/v1/me/favorites/${encodeURIComponent(id)}`,
-  /** Belum ada di backend — daftar ulasan publik satu wisata. */
   reviews: (slug: string) => `/api/v1/destinations/${encodeURIComponent(slug)}/ratings`,
   recommendations: "/api/v1/recommendations",
   /** SDD 8.2 + itinerary cerdas (generate / regenerate / reroll). */
@@ -73,9 +74,11 @@ export const PUBLIC_ENDPOINTS = {
   itineraryItems: (id: string) => `/api/v1/itineraries/${encodeURIComponent(id)}/items`,
   generateItinerary: "/api/v1/itineraries/generate",
   regenerateItinerary: (id: string) => `/api/v1/itineraries/${encodeURIComponent(id)}/regenerate`,
-  rerollItineraryItem: (id: string, itemId: number) =>
-    `/api/v1/itineraries/${encodeURIComponent(id)}/items/${itemId}/reroll`,
+  rerollItineraryItem: (id: string, itemId: string) =>
+    `/api/v1/itineraries/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/reroll`,
   categories: "/api/v1/categories",
+  districts: "/api/v1/districts",
+  facilities: "/api/v1/facilities",
 } as const;
 
 type Query = Record<string, string | number | boolean | Array<string | number> | undefined | null>;
@@ -305,66 +308,51 @@ function mapBackendDetailToPublicDetail(d: BackendDestinationDetail): PublicDest
 }
 
 
-/* ---------- Katalog (kategori & kecamatan dari data destinasi backend) ---------- */
+/* ---------- Data dasar & katalog ---------- */
 
-interface Catalog {
-  items: BackendDestinationItem[];
-  total: number;
-  categories: Array<PublicCategory & { apiId: number }>;
-  districts: PublicDistrict[];
-}
-
-/**
- * Belum ada endpoint daftar kategori / kecamatan di SDD 8.2, jadi keduanya dikumpulkan
- * dari seluruh destinasi terbit. cache() = sekali per request.
- */
-const getCatalog = cache(async (): Promise<Catalog> => {
-  const items: BackendDestinationItem[] = [];
-  const perPage = 50;
-  let total = 0;
-  for (let page = 1; page <= 40; page++) {
-    const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
-      per_page: perPage,
-      page,
-    });
-    total = res.meta.total;
-    items.push(...res.data);
-    if (page * perPage >= total || res.data.length === 0) break;
-  }
-
-  const categories = new Map<number, PublicCategory & { apiId: number }>();
-  const districts = new Map<string, PublicDistrict>();
-  for (const item of items) {
-    if (!categories.has(item.category.id)) {
-      categories.set(item.category.id, {
-        apiId: item.category.id,
-        id: mapCategoryId(item.category),
-        name: item.category.name,
-      });
-    }
-    const districtId = String(item.district.id);
-    if (!districts.has(districtId)) districts.set(districtId, { id: districtId, name: item.district.name });
-  }
-
-  return {
-    items,
-    total,
-    categories: [...categories.values()].sort((a, b) => a.apiId - b.apiId),
-    districts: [...districts.values()].sort((a, b) => a.name.localeCompare(b.name, "id")),
-  };
-});
+/** cache() = sekali per request walau dipakai beberapa bagian halaman. */
+const getCategories = cache(() => apiFetch<BackendCategoryCount[]>(PUBLIC_ENDPOINTS.categories));
 
 /** Kategori dari backend + id angka (`category_id`), mis. untuk form ajukan usaha. */
 export async function getPublicCategories(): Promise<Array<PublicCategory & { apiId: number }>> {
-  return (await getCatalog()).categories;
+  return (await getCategories()).map((c) => ({ apiId: c.id, id: mapCategoryId(c), name: c.name }));
 }
+
+async function getPublicDistricts(): Promise<PublicDistrict[]> {
+  const rows = await apiFetch<BackendDistrictCount[]>(PUBLIC_ENDPOINTS.districts);
+  return rows.map(({ id, name }) => ({ id: String(id), name }));
+}
+
+/** Backend menyaring fasilitas berdasarkan nama; `id` hanya bentuk ringkasnya untuk URL. */
+async function getPublicFacilities(): Promise<PublicFacility[]> {
+  const rows = await apiFetch<BackendNamed[]>(PUBLIC_ENDPOINTS.facilities);
+  return facilityNames(rows).map((name) => ({ id: toFacilityId(name), name }));
+}
+
+/** Seluruh destinasi terbit (hanya untuk pemilih destinasi di builder itinerary). */
+async function getAllDestinations(): Promise<BackendDestinationItem[]> {
+  const items: BackendDestinationItem[] = [];
+  const perPage = 50;
+  for (let page = 1; page <= 40; page++) {
+    const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, { per_page: perPage, page });
+    items.push(...res.data);
+    if (page * perPage >= res.meta.total || res.data.length === 0) break;
+  }
+  return items;
+}
+
+/**
+ * Detail destinasi. cache() wajib: backend mencatat setiap GET detail sebagai satu kunjungan,
+ * sedangkan satu halaman detail membutuhkannya di beberapa bagian.
+ */
+const getDetail = cache((slug: string) => apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug)));
 
 /* ---------- Beranda ---------- */
 
 export async function getHomeData(_simulate?: MockSimulation): Promise<HomeData> {
-  const [res, catalog] = await Promise.all([
+  const [res, categories] = await Promise.all([
     apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, { per_page: 12, sort: "rating" }),
-    getCatalog(),
+    getPublicCategories(),
   ]);
   const crowd: CrowdStatusItem[] = res.data
     .filter((d) => d.crowd?.level)
@@ -381,7 +369,7 @@ export async function getHomeData(_simulate?: MockSimulation): Promise<HomeData>
   return {
     hero: HOME_HERO,
     promo: HOME_PROMO,
-    categories: catalog.categories.map(({ id, name }) => ({ id, name })),
+    categories: categories.map(({ id, name }) => ({ id, name })),
     popular: res.data.map(mapBackendItemToCard),
     crowd,
     generatedAt: new Date().toISOString(),
@@ -390,50 +378,49 @@ export async function getHomeData(_simulate?: MockSimulation): Promise<HomeData>
 
 /* ---------- Jelajahi ---------- */
 
-export async function getExploreFilterOptions(): Promise<ExploreFilterOptions> {
-  let catalog: Catalog | null = null;
-  try {
-    catalog = await getCatalog();
-  } catch {
-    // Backend mati: opsi filter kosong, hasil pencarian menampilkan error state.
-  }
+/** Bagian yang gagal dimuat menjadi kosong; hasil pencarian tetap menampilkan error state-nya sendiri. */
+export const getExploreFilterOptions = cache(async (): Promise<ExploreFilterOptions> => {
+  const [categories, districts, facilities] = await Promise.all([
+    getPublicCategories().catch(() => []),
+    getPublicDistricts().catch(() => []),
+    getPublicFacilities().catch(() => []),
+  ]);
   return {
-    categories: catalog?.categories.map(({ id, name }) => ({ id, name })) ?? [],
-    districts: catalog?.districts ?? [],
-    // Daftar fasilitas belum tersedia di backend (tidak ada di respons daftar & SDD 8.2).
-    facilities: [],
+    categories: categories.map(({ id, name }) => ({ id, name })),
+    districts,
+    facilities,
     price: EXPLORE_PRICE_SCALE,
     ratings: MIN_RATING_OPTIONS,
   };
-}
+});
 
+/** Buang pilihan di URL yang tidak ada di data backend (mis. tautan lama). */
 function sanitizeFilters(query: ExploreQuery, options: ExploreFilterOptions): ExploreFilters {
+  const known = (list: { id: string }[], id?: string) => (list.some((item) => item.id === id) ? id : undefined);
   return {
     search: query.search,
-    categoryIds: query.categoryIds,
-    districtId: options.districts.some((d) => d.id === query.districtId) ? query.districtId : undefined,
+    categoryId: known(options.categories, query.categoryId),
+    districtId: known(options.districts, query.districtId),
     maxPrice: query.maxPrice,
-    facilityIds: [],
+    facilityIds: query.facilityIds.filter((id) => known(options.facilities, id)),
     crowdLevels: query.crowdLevels,
     minRating: query.minRating,
   };
 }
 
 export async function searchDestinations(query: ExploreQuery, _simulate?: MockSimulation): Promise<ExploreResult> {
-  const [options, catalog] = await Promise.all([getExploreFilterOptions(), getCatalog()]);
+  const [options, categories] = await Promise.all([getExploreFilterOptions(), getPublicCategories()]);
   const filters = sanitizeFilters(query, options);
-  // Backend hanya menerima satu category_id; kategori pertama yang dipilih yang dipakai.
-  const categoryId = filters.categoryIds[0]
-    ? catalog.categories.find((c) => c.id === filters.categoryIds[0])?.apiId
-    : undefined;
 
   const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
     q: filters.search,
-    category_id: categoryId,
+    category_id: categories.find((c) => c.id === filters.categoryId)?.apiId,
     district_id: filters.districtId ? Number(filters.districtId) : undefined,
     max_price: filters.maxPrice,
     min_rating: filters.minRating,
-    crowd_level: filters.crowdLevels.length > 0 ? filters.crowdLevels.join(",") : undefined,
+    // Wajib punya semua fasilitas yang dipilih; dikirim berulang dengan nama aslinya
+    facilities: options.facilities.filter((f) => filters.facilityIds.includes(f.id)).map((f) => f.name),
+    crowd_level: filters.crowdLevels,
     page: query.page,
     per_page: Math.min(query.pageSize, 50),
   });
@@ -453,20 +440,10 @@ export async function searchDestinations(query: ExploreQuery, _simulate?: MockSi
 
 export async function getPublicDestinationBySlug(slug: string): Promise<DestinationCardItem | null> {
   try {
-    return mapBackendItemToCard(await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug)));
+    return mapBackendItemToCard(await getDetail(slug));
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
-  }
-}
-
-export async function getPublicDestinationSlugs(): Promise<string[]> {
-  try {
-    const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, { per_page: 50 });
-    return res.data.map((d) => d.slug);
-  } catch {
-    // Backend mati saat build: tidak ada halaman yang di-prerender, semua dirender saat diminta.
-    return [];
   }
 }
 
@@ -475,7 +452,7 @@ export async function getPublicDestinationDetail(
   _simulate?: MockSimulation
 ): Promise<PublicDestinationDetail | null> {
   try {
-    return mapBackendDetailToPublicDetail(await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug)));
+    return mapBackendDetailToPublicDetail(await getDetail(slug));
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;
@@ -488,18 +465,16 @@ interface BackendReview {
   score: number;
   comment: string | null;
   created_at: string;
+  is_mine: boolean;
 }
 
-/**
- * Daftar ulasan publik. Endpoint belum ada di backend (tidak ada di SDD 8.2).
- * Respons yang diharapkan: { data: BackendReview[], meta } — selama belum ada, error state.
- */
+/** 50 ulasan terbaru (batas satu halaman backend). Nama pengulas sudah disamarkan backend. */
 export async function getPublicDestinationReviews(
   slug: string,
   _simulate?: MockSimulation
 ): Promise<DestinationReviewsData> {
   const [detail, res] = await Promise.all([
-    apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug)),
+    getDetail(slug),
     apiFetch<{ data: BackendReview[] }>(PUBLIC_ENDPOINTS.reviews(slug), { per_page: 50 }),
   ]);
   return {
@@ -511,6 +486,7 @@ export async function getPublicDestinationReviews(
       rating: r.score as DestinationRatingInput["rating"],
       comment: r.comment ?? "",
       createdAt: r.created_at,
+      isMine: r.is_mine,
     })),
   };
 }
@@ -519,7 +495,7 @@ export async function getPublicRelatedBusinesses(
   slug: string,
   _simulate?: MockSimulation
 ): Promise<DestinationCardItem[]> {
-  const current = await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug));
+  const current = await getDetail(slug);
   const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
     district_id: current.district.id,
     per_page: 12,
@@ -534,7 +510,7 @@ export async function getPublicSimilarDestinations(
   slug: string,
   _simulate?: MockSimulation
 ): Promise<DestinationCardItem[]> {
-  const current = await apiFetch<BackendDestinationDetail>(PUBLIC_ENDPOINTS.destination(slug));
+  const current = await getDetail(slug);
   const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
     category_id: current.category.id,
     per_page: 6,
@@ -570,7 +546,7 @@ export async function setDestinationFavorite(
 /* ---------- Itinerary & itinerary cerdas (SDD 7.7 / 8.2) ---------- */
 
 interface BackendItineraryItem {
-  id: number;
+  id: string;
   day_no: number;
   date: string;
   start_time: string | null;
@@ -613,7 +589,7 @@ const hhmm = (time: string | null | undefined, fallback: string) => (time ? time
 function mapBackendItineraryItem(item: BackendItineraryItem): ItineraryStop {
   const d = item.destination;
   return {
-    id: String(item.id),
+    id: item.id,
     destinationId: d.id,
     destinationSlug: d.slug,
     destinationName: d.name,
@@ -689,8 +665,7 @@ export async function getPublicItineraries(_simulate?: MockSimulation): Promise<
 
 /** Pilihan destinasi untuk builder = seluruh destinasi terbit dari backend. */
 async function getItineraryDestinationOptions(): Promise<ItineraryDestinationOption[]> {
-  const catalog = await getCatalog();
-  return catalog.items.map((item) => {
+  return (await getAllDestinations()).map((item) => {
     const card = mapBackendItemToCard(item);
     return {
       id: card.id,
@@ -713,10 +688,7 @@ async function getItineraryDestinationOptions(): Promise<ItineraryDestinationOpt
 
 /** Kategori untuk pilihan "yang kamu suka" (GET /categories, publik). */
 export async function getItineraryCategoryOptions(): Promise<ItineraryCategoryOption[]> {
-  const rows = await apiFetch<Array<{ id: number; slug: string; name: string; destination_count: number }>>(
-    PUBLIC_ENDPOINTS.categories
-  );
-  return rows.map((row) => ({ id: row.id, slug: row.slug, name: row.name, destinationCount: row.destination_count }));
+  return (await getCategories()).map((row) => ({ id: row.id, slug: row.slug, name: row.name, destinationCount: row.destination_count }));
 }
 
 export async function getPublicItinerary(
@@ -797,7 +769,7 @@ export async function regeneratePublicItinerary(
 }
 
 /** Ganti satu jadwal dengan alternatif lain. */
-export async function rerollPublicItineraryStop(id: string, itemId: number): Promise<SmartItineraryResult> {
+export async function rerollPublicItineraryStop(id: string, itemId: string): Promise<SmartItineraryResult> {
   const detail = await apiSend<BackendItineraryDetail>(PUBLIC_ENDPOINTS.rerollItineraryItem(id, itemId), "POST", {});
   return { itinerary: mapBackendItinerary(detail), notes: detail.notes ?? [] };
 }

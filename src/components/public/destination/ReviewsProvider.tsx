@@ -22,7 +22,7 @@ type DestinationReviewsValue = {
   summary: ReviewSummary;
   viewer: PublicViewer | null;
   canRate: boolean;
-  /** Ulasan milik pengunjung saat ini (hasil submit di sesi ini). */
+  /** Ulasan milik pengunjung saat ini (dari backend atau hasil submit di sesi ini). */
   myReview: PublicReview | null;
   submitRating: (input: DestinationRatingInput) => Promise<void>;
 };
@@ -49,7 +49,9 @@ export function DestinationReviewsProvider({
   const { user } = useAuth();
   const [reviews, setReviews] = useState<PublicReview[]>(initialReviews);
   const [summary, setSummary] = useState<ReviewSummary>(initialSummary);
-  const [myReviewId, setMyReviewId] = useState<string | null>(null);
+  const [myReviewId, setMyReviewId] = useState<string | null>(
+    () => initialReviews.find((review) => review.isMine)?.id ?? null
+  );
 
   const viewer: PublicViewer | null = useMemo(() => {
     if (user) return { id: user.id, name: user.name };

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Dialog } from "@/components/ui/Dialog";
 import { inputClasses } from "@/components/ui/FormField";
+import { Select } from "@/components/ui/Select";
 import { auditHistoryHref } from "@/lib/admin-audit-log";
 import {
   REJECTION_REASON_MAX,
@@ -22,6 +23,7 @@ import type {
   BusinessReviewCheckId,
   BusinessSubmissionDetail,
   BusinessSubmissionStatus,
+  ReferenceOption,
 } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
@@ -30,7 +32,6 @@ import {
   DecisionSummary,
   DestinationSection,
   OwnerSection,
-  PhotoGallery,
 } from "./ReviewDetailSections";
 import { BusinessStatusBadge } from "./shared";
 import type { BusinessVerificationRoutes, DecideSubmission } from "./types";
@@ -47,6 +48,7 @@ const DANGER = "bg-danger text-white hover:bg-danger/90 active:bg-danger";
  */
 export default function SubmissionReviewDrawer({
   submission,
+  linkableDestinations,
   open,
   routes,
   decide,
@@ -54,6 +56,8 @@ export default function SubmissionReviewDrawer({
   onDecided,
 }: {
   submission: BusinessSubmissionDetail | null;
+  /** Destinasi yang masih bisa ditautkan saat menyetujui */
+  linkableDestinations: ReferenceOption[];
   open: boolean;
   routes: BusinessVerificationRoutes;
   decide: DecideSubmission;
@@ -83,6 +87,7 @@ export default function SubmissionReviewDrawer({
         <ReviewBody
           key={`${submission.id}:${submission.status}`}
           submission={submission}
+          linkableDestinations={linkableDestinations}
           routes={routes}
           decide={decide}
           confirmDiscard={guard.confirmDiscard}
@@ -106,6 +111,7 @@ type Mode = "review" | "confirmApprove" | "reject";
 
 function ReviewBody({
   submission,
+  linkableDestinations,
   routes,
   decide,
   confirmDiscard,
@@ -115,6 +121,7 @@ function ReviewBody({
   onDecided,
 }: {
   submission: BusinessSubmissionDetail;
+  linkableDestinations: ReferenceOption[];
   routes: BusinessVerificationRoutes;
   decide: DecideSubmission;
   confirmDiscard: boolean;
@@ -133,6 +140,8 @@ function ReviewBody({
   const [checked, setChecked] = useState<Set<BusinessReviewCheckId>>(() => new Set());
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string>();
+  const [destinationId, setDestinationId] = useState("");
+  const [destinationError, setDestinationError] = useState<string>();
   const [failure, setFailure] = useState<{ text: string; stale?: boolean }>();
 
   const isPending = submission.status === "PENDING";
@@ -172,6 +181,10 @@ function ReviewBody({
         const result = await decide({ id: submission.id, input });
         if (result.ok) return onDecided({ message: result.message, status: result.status });
         if (result.reason === "validation" && result.field === "reason") setReasonError(result.message);
+        else if (result.reason === "validation" && result.field === "destination") {
+          setDestinationError(result.message);
+          setMode("review");
+        }
         else setFailure({ text: result.message, stale: result.reason === "conflict" || result.reason === "not_found" });
       } catch {
         setFailure({ text: "Tidak dapat terhubung ke server. Coba lagi." });
@@ -181,7 +194,7 @@ function ReviewBody({
     });
   };
 
-  const approve = () => submit({ decision: "APPROVED", checklist: [...checked] });
+  const approve = () => submit({ decision: "APPROVED", destinationId: destinationId || undefined });
 
   const reject = () => {
     const error = validateRejectionReason(reason);
@@ -197,7 +210,7 @@ function ReviewBody({
       <header className="flex items-start gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Pengajuan usaha · <span className="font-mono normal-case">{submission.id}</span>
+            Pengajuan usaha
           </p>
           <h2 id={TITLE_ID} className="mt-1 text-xl font-semibold tracking-tight text-ink">
             {submission.businessName}
@@ -222,7 +235,6 @@ function ReviewBody({
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6">
         <DecisionSummary submission={submission} />
-        <PhotoGallery submission={submission} />
         <BusinessIdentitySection submission={submission} />
         <OwnerSection submission={submission} routes={routes} />
         <DestinationSection submission={submission} routes={routes} />
@@ -270,6 +282,22 @@ function ReviewBody({
           </fieldset>
         )}
 
+        {isPending && mode !== "reject" && (
+          <Select
+            label="Tautkan ke destinasi (opsional)"
+            placeholder="Tidak ditautkan"
+            value={destinationId}
+            disabled={pending}
+            error={destinationError}
+            hint="Pilih bila usaha ini adalah salah satu destinasi yang sudah terdaftar. Hanya bisa ditetapkan saat menyetujui."
+            onChange={(e) => {
+              setDestinationId(e.target.value);
+              setDestinationError(undefined);
+            }}
+            options={linkableDestinations.map((d) => ({ value: d.id, label: d.name }))}
+          />
+        )}
+
         {isPending && mode === "reject" && (
           <section aria-labelledby={`${reasonId}-judul`} className="space-y-3 rounded-lg border border-danger/20 bg-danger-soft/50 p-3 sm:p-4">
             <h3 id={`${reasonId}-judul`} className="text-sm font-semibold text-danger">
@@ -313,7 +341,7 @@ function ReviewBody({
                 </p>
               )}
               <p id={`${reasonId}-petunjuk`} className="mt-1.5 text-xs text-muted">
-                Minimal {REJECTION_REASON_MIN} karakter. Alasan dikirim kepada {owner.name} dan dicatat di Riwayat Perubahan.
+                Minimal {REJECTION_REASON_MIN} karakter. Alasan dapat dibaca {owner.name} dan dicatat di Riwayat Perubahan.
               </p>
             </div>
             <div>
@@ -379,13 +407,15 @@ function ReviewBody({
           </>
         ) : !isPending ? (
           <>
-            <Link
-              href={auditHistoryHref(routes.history, "BUSINESS", submission.id)}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-primary hover:underline sm:mr-auto"
-            >
-              <AdminIcon name="clock" className="h-4 w-4" />
-              Riwayat Perubahan
-            </Link>
+            {routes.history && (
+              <Link
+                href={auditHistoryHref(routes.history, "BUSINESS", submission.id)}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-medium text-primary hover:underline sm:mr-auto"
+              >
+                <AdminIcon name="clock" className="h-4 w-4" />
+                Riwayat Perubahan
+              </Link>
+            )}
             <Button type="button" variant="outline" onClick={onRequestClose}>
               Tutup
             </Button>
@@ -394,9 +424,7 @@ function ReviewBody({
           <>
             <p role="status" className="text-sm text-success sm:mr-auto">
               <strong className="font-semibold">Setujui {submission.businessName}?</strong>{" "}
-              {owner.approvedCount === 0
-                ? `${owner.name} akan tercatat sebagai Pelaku Usaha.`
-                : `Usaha ditambahkan ke ${owner.name}.`}
+              {owner.name} akan tercatat sebagai Pelaku Usaha.
             </p>
             <Button type="button" variant="outline" autoFocus onClick={() => setMode("review")} disabled={pending}>
               Batal

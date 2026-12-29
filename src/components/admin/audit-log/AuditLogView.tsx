@@ -61,7 +61,7 @@ export default function AuditLogView({
   }
 
   /* ---------- URL ---------- */
-  const searchFor = (q: AuditLogQuery, logId?: string) => buildAuditSearch({ query: q, logId, simulate: state.simulate });
+  const searchFor = (q: AuditLogQuery, logId?: string) => buildAuditSearch({ query: q, logId });
 
   const navigate = (patch: Partial<AuditLogQuery>) => {
     setFeedback(null);
@@ -184,6 +184,13 @@ export default function AuditLogView({
         <p aria-live="polite" className="sr-only">
           {summary}
         </p>
+
+        {result.truncated && (
+          <p role="status" className="mb-4 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
+            Catatan terlalu banyak untuk disaring sekaligus, jadi hanya yang terbaru yang diperiksa. Persempit rentang waktu
+            atau entitas agar hasilnya lengkap.
+          </p>
+        )}
 
         {feedback && (
           <div

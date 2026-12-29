@@ -2,7 +2,7 @@
  * Logika murni Verifikasi Usaha: parameter URL, pemeriksaan sebelum memutus, dan
  * validasi alasan penolakan (dipakai klien DAN Server Action). Tanpa React / sumber data.
  *
- *   ?q=kedai&destinasi=dst-001&status=pending&pemilik=akn-0001&halaman=2&tinjau=usa-112
+ *   ?q=kedai&destinasi=<uuid>&status=pending&pemilik=<uuid>&halaman=2&tinjau=<uuid>
  */
 import type {
   BusinessDecisionInput,
@@ -11,6 +11,7 @@ import type {
   BusinessSubmissionQuery,
   BusinessSubmissionStatus,
 } from "@/types/admin";
+import { isUuid } from "@/utils/uuid";
 
 /* ---------- URL ---------- */
 
@@ -22,7 +23,6 @@ export const BUSINESS_PARAMS = {
   page: "halaman",
   /** Buka panel tinjau pengajuan */
   review: "tinjau",
-  simulate: "simulate",
 } as const;
 
 /** Desain: "Menampilkan 1–5 dari 44 data · Halaman 1 dari 9" */
@@ -42,7 +42,6 @@ export interface BusinessPageState {
     Pick<BusinessSubmissionQuery, "search" | "destinationId" | "ownerId">;
   /** id pengajuan yang dibuka di panel tinjau */
   reviewId?: string;
-  simulate?: string;
 }
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -62,12 +61,11 @@ export function parseBusinessParams(params: RawParams): BusinessPageState {
       pageSize: BUSINESS_PAGE_SIZE,
     },
     reviewId: id(BUSINESS_PARAMS.review),
-    simulate: first(params[BUSINESS_PARAMS.simulate]) || undefined,
   };
 }
 
 /** Query string ("?..." atau ""); nilai bawaan tidak ditulis. */
-export function buildBusinessSearch(state: { query: BusinessSubmissionQuery; reviewId?: string; simulate?: string }) {
+export function buildBusinessSearch(state: { query: BusinessSubmissionQuery; reviewId?: string }) {
   const { query } = state;
   const sp = new URLSearchParams();
   if (query.search) sp.set(BUSINESS_PARAMS.search, query.search);
@@ -76,7 +74,6 @@ export function buildBusinessSearch(state: { query: BusinessSubmissionQuery; rev
   if (query.ownerId) sp.set(BUSINESS_PARAMS.owner, query.ownerId);
   if (query.page && query.page > 1) sp.set(BUSINESS_PARAMS.page, String(query.page));
   if (state.reviewId) sp.set(BUSINESS_PARAMS.review, state.reviewId);
-  if (state.simulate) sp.set(BUSINESS_PARAMS.simulate, state.simulate);
   const qs = sp.toString();
   return qs ? `?${qs}` : "";
 }
@@ -92,12 +89,12 @@ export const matchesBusinessStatus = (status: BusinessSubmissionStatus, filter: 
 
 /* ---------- Pemeriksaan sebelum memutus ---------- */
 
-/** Urutan mengikuti catatan desain: identitas, alamat, foto, relasi destinasi. */
+/** Panduan peninjau berdasarkan data yang dikirim pemilik. Tidak dikirim ke backend. */
 export const REVIEW_CHECKLIST: { id: BusinessReviewCheckId; label: string; hint: string }[] = [
-  { id: "identitas", label: "Identitas pemilik sesuai", hint: "Nama dan nomor identitas cocok dengan akun pemilik." },
-  { id: "alamat", label: "Alamat usaha jelas", hint: "Alamat lengkap dan berada di area destinasi terkait." },
-  { id: "foto", label: "Foto usaha layak", hint: "Foto jelas, terbaru, dan menunjukkan usaha yang diajukan." },
-  { id: "relasi", label: "Relasi destinasi benar", hint: "Usaha memang melayani pengunjung destinasi tersebut." },
+  { id: "pemilik", label: "Pemilik dapat dikenali", hint: "Nama dan surel akun pemilik wajar untuk usaha ini." },
+  { id: "alamat", label: "Alamat usaha jelas", hint: "Alamat lengkap dan berada di wilayah Kabupaten ABC." },
+  { id: "kontak", label: "Kontak dapat dihubungi", hint: "Nomor telepon usaha terisi dan formatnya benar." },
+  { id: "deskripsi", label: "Usaha sesuai kategori", hint: "Nama dan deskripsi cocok dengan kategori yang dipilih." },
 ];
 
 export const REVIEW_CHECK_IDS = REVIEW_CHECKLIST.map((c) => c.id);
@@ -109,14 +106,15 @@ export const isChecklistComplete = (checked: Iterable<BusinessReviewCheckId>) =>
 
 /* ---------- Alasan penolakan ---------- */
 
-export const REJECTION_REASON_MIN = 15;
+/** Sama dengan batas backend (BusinessReview.reject_reason) */
+export const REJECTION_REASON_MIN = 5;
 export const REJECTION_REASON_MAX = 500;
 
 /** Contoh alasan yang bisa disisipkan (tetap bisa disunting). */
 export const REJECTION_TEMPLATES: { label: string; text: string }[] = [
-  { label: "Identitas tidak sesuai", text: "Nama pada identitas tidak sesuai dengan nama akun pemilik." },
-  { label: "Alamat di luar destinasi", text: "Alamat usaha tidak berada di area destinasi terkait." },
-  { label: "Foto tidak jelas", text: "Foto usaha buram atau tidak menunjukkan usaha yang diajukan." },
+  { label: "Alamat tidak jelas", text: "Alamat usaha belum lengkap atau tidak dapat ditemukan." },
+  { label: "Kontak tidak valid", text: "Nomor kontak usaha tidak dapat dihubungi." },
+  { label: "Kategori tidak sesuai", text: "Kategori yang dipilih tidak sesuai dengan jenis usaha." },
   { label: "Data belum lengkap", text: "Data usaha belum lengkap; lengkapi deskripsi dan kontak usaha." },
 ];
 
@@ -132,25 +130,23 @@ export function validateRejectionReason(raw: string): string | undefined {
 
 /* ---------- Validasi input Server Action ---------- */
 
-export const isSubmissionId = (id: unknown): id is string => typeof id === "string" && /^usa-\d{3,5}$/.test(id);
+export const isSubmissionId = isUuid;
 
 /**
  * Bentuk ulang payload keputusan dari klien. Mengembalikan pesan error bila tidak valid.
- * Persetujuan wajib menyertakan keempat pemeriksaan; penolakan wajib beralasan.
+ * Persetujuan boleh sekaligus menautkan destinasi; penolakan wajib beralasan.
  */
 export function coerceDecisionInput(
   raw: unknown
-): { ok: true; input: BusinessDecisionInput } | { ok: false; message: string; field?: "reason" | "checklist" } {
+): { ok: true; input: BusinessDecisionInput } | { ok: false; message: string; field?: "reason" | "destination" } {
   if (typeof raw !== "object" || raw === null) return { ok: false, message: "Keputusan tidak valid." };
   const value = raw as Record<string, unknown>;
 
   if (value.decision === "APPROVED") {
-    const list = Array.isArray(value.checklist) ? value.checklist : [];
-    const checklist = REVIEW_CHECK_IDS.filter((id) => list.includes(id));
-    if (!isChecklistComplete(checklist)) {
-      return { ok: false, field: "checklist", message: "Lengkapi keempat pemeriksaan sebelum menyetujui." };
-    }
-    return { ok: true, input: { decision: "APPROVED", checklist } };
+    const { destinationId } = value;
+    if (destinationId === undefined || destinationId === "") return { ok: true, input: { decision: "APPROVED" } };
+    if (!isUuid(destinationId)) return { ok: false, field: "destination", message: "Destinasi yang dipilih tidak valid." };
+    return { ok: true, input: { decision: "APPROVED", destinationId } };
   }
 
   if (value.decision === "REJECTED") {

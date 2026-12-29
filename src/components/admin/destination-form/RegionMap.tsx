@@ -2,7 +2,7 @@
 
 import type { KeyboardEvent, PointerEvent } from "react";
 import { isInsideBounds, projectPoint, unprojectPoint } from "@/lib/admin-destination-form";
-import type { DistrictOption, GeoBounds, GeoPoint } from "@/types/admin";
+import type { GeoBounds, GeoPoint } from "@/types/admin";
 import { cn } from "@/utils/cn";
 
 /** Pergeseran pin per tombol panah (derajat); Shift = 5× */
@@ -15,18 +15,14 @@ const KEY_STEP = 0.002;
  */
 export default function RegionMap({
   bounds,
-  districts,
   point,
-  highlightDistrictId,
   onPick,
   label,
   className,
   describedBy,
 }: {
   bounds: GeoBounds;
-  districts: DistrictOption[];
   point: GeoPoint | null;
-  highlightDistrictId?: string;
   /** Bila diisi, peta menjadi interaktif */
   onPick?: (point: GeoPoint) => void;
   label: string;
@@ -91,29 +87,6 @@ export default function RegionMap({
         <path d="M0 62 C18 55 30 70 46 60 S74 40 100 46" fill="none" className="stroke-primary-muted" strokeWidth={2.2} />
         <path d="M12 30 L40 44 L62 38 L88 70" fill="none" stroke="rgb(148 163 184 / 0.6)" strokeWidth={0.8} strokeDasharray="2 1.5" />
       </svg>
-
-      {districts.map((d) => {
-        const p = projectPoint(d.center, bounds);
-        const active = d.id === highlightDistrictId;
-        return (
-          <span
-            key={d.id}
-            aria-hidden="true"
-            style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
-            className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
-          >
-            <span className={cn("h-2 w-2 rounded-full ring-2 ring-white", active ? "bg-primary" : "bg-slate-400")} />
-            <span
-              className={cn(
-                "whitespace-nowrap rounded px-1 text-[10px] font-medium leading-tight sm:text-[11px]",
-                active ? "bg-white/90 text-primary-strong" : "text-slate-500"
-              )}
-            >
-              {d.name}
-            </span>
-          </span>
-        );
-      })}
 
       {pin && (
         <span

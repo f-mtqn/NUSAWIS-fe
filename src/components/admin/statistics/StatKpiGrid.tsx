@@ -26,14 +26,10 @@ export default function StatKpiGrid({
   kpis: StatisticsKpis;
   /** "20–26 Okt 2026" */
   periodLabel: string;
-  /** "13–19 Okt 2026" */
-  previousLabel: string;
+  /** "13–19 Okt 2026"; kosong bila pembandingnya di luar jangkauan data */
+  previousLabel?: string;
 }) {
-  const { visits, activeUsers, searches, rating } = kpis;
-  const ratingDelta =
-    rating.average !== null && rating.previousAverage !== null && rating.previousAverage !== undefined
-      ? Math.round((rating.average - rating.previousAverage) * 10) / 10
-      : undefined;
+  const { visits, pageViews, searches, rating } = kpis;
 
   const items: StatKpi[] = [
     {
@@ -45,12 +41,12 @@ export default function StatKpiGrid({
       change: <ChangeBadge delta={percentChange(visits.total, visits.previousTotal)} comparedTo={previousLabel} />,
     },
     {
-      id: "pengguna",
-      label: "Pengguna aktif",
-      icon: "users",
-      value: formatNumber(activeUsers.total),
-      caption: `Unik · ${periodLabel}`,
-      change: <ChangeBadge delta={percentChange(activeUsers.total, activeUsers.previousTotal)} comparedTo={previousLabel} />,
+      id: "dilihat",
+      label: "Halaman destinasi dilihat",
+      icon: "eye",
+      value: formatNumber(pageViews.total),
+      caption: periodLabel,
+      change: <ChangeBadge delta={percentChange(pageViews.total, pageViews.previousTotal)} comparedTo={previousLabel} />,
     },
     {
       id: "pencarian",
@@ -70,13 +66,11 @@ export default function StatKpiGrid({
           <span className="ml-1 text-base font-medium text-muted sm:text-lg">/ 5</span>
         </>
       ),
-      caption: `${formatNumber(rating.reviewCount)} ulasan · ${periodLabel}`,
+      caption: `Dari seluruh ${formatNumber(rating.reviewCount)} ulasan`,
       change: (
-        <ChangeBadge
-          delta={ratingDelta}
-          comparedTo={previousLabel}
-          format={(v) => `${formatRating(v)} poin`}
-        />
+        <span className="text-xs text-muted">
+          <span className="font-semibold tabular-nums text-ink">{formatNumber(rating.newInPeriod)}</span> ulasan baru pada periode ini
+        </span>
       ),
     },
   ];

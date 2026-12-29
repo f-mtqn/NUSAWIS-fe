@@ -6,9 +6,10 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dropdown, dropdownItemClass } from "@/components/ui/Dropdown";
+import { periodLabel } from "@/lib/admin-statistics";
 import type { ReportingPeriod } from "@/types/admin";
 import { cn } from "@/utils/cn";
-import { formatDateTimeWib, formatRangeLong, formatRangeShort } from "@/utils/format";
+import { formatDateTimeWib, formatRangeLong } from "@/utils/format";
 
 /**
  * Kartu "Periode pelaporan": pilih periode (disimpan di URL ?periode=) dan
@@ -37,7 +38,7 @@ export default function PeriodToolbar({
     setMessage("");
     startTransition(() => {
       router.push(`${pathname}?periode=${encodeURIComponent(period.id)}`, { scroll: false });
-      setMessage(`Menampilkan periode ${formatRangeShort(period.start, period.end)}.`);
+      setMessage(`Menampilkan ${periodLabel(period.days)}.`);
     });
   };
 
@@ -63,7 +64,7 @@ export default function PeriodToolbar({
           trigger={
             <>
               <AdminIcon name="calendar" className="h-5 w-5 shrink-0 text-primary" />
-              <span className="min-w-0 sm:whitespace-nowrap">{formatRangeLong(selected.start, selected.end)}</span>
+              <span className="min-w-0 sm:whitespace-nowrap">{periodLabel(selected.days)}</span>
               <AdminIcon name="chevronDown" className="h-4 w-4 shrink-0 text-muted" />
             </>
           }
@@ -79,13 +80,13 @@ export default function PeriodToolbar({
                   onClick={() => selectPeriod(p)}
                   className={cn(dropdownItemClass, active && "font-semibold text-primary-strong")}
                 >
-                  <span className="flex-1">{formatRangeLong(p.start, p.end)}</span>
+                  <span className="flex-1">{periodLabel(p.days)}</span>
                   {active && <AdminIcon name="tick" className="h-4 w-4 text-primary" />}
                 </button>
               );
             })}
         </Dropdown>
-        <p className="mt-1 text-sm text-muted">Data wilayah diperbarui {formatDateTimeWib(updatedAt)}.</p>
+        <p className="mt-1 text-sm text-muted">{formatRangeLong(selected.start, selected.end)} · diperbarui {formatDateTimeWib(updatedAt)}.</p>
       </div>
 
       <div className="flex items-center gap-3 sm:flex-col sm:items-end">

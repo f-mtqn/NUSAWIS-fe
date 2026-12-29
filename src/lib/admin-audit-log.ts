@@ -3,7 +3,7 @@
  * rentang waktu, serta label entitas/aksi. Tanpa React / sumber data.
  *
  *   ?rentang=kustom&dari=2026-10-01&sampai=2026-10-15&entitas=destinasi&aksi=ubah
- *   &pelaku=sinta&target=dst-018&halaman=2&log=log-0284
+ *   &pelaku=sinta&target=<uuid>&halaman=2&log=284
  *
  * Catatan audit HANYA-BACA: modul ini tidak memuat apa pun untuk mengubah catatan.
  */
@@ -28,7 +28,6 @@ export const AUDIT_PARAMS = {
   page: "halaman",
   /** Buka panel rincian catatan */
   log: "log",
-  simulate: "simulate",
 } as const;
 
 /** Desain: "Menampilkan 1–6 dari 286 data · Halaman 1 dari 48" */
@@ -40,7 +39,7 @@ export const AUDIT_MAX_RANGE_DAYS = 366;
 /* ---------- Entitas & aksi ---------- */
 
 export const AUDIT_ENTITY_ORDER: AuditEntityType[] = ["DESTINATION", "ACCOUNT", "BUSINESS", "MASTER_DATA"];
-export const AUDIT_ACTION_ORDER: AuditActionType[] = ["CREATE", "UPDATE", "VERIFY", "ASSIGN"];
+export const AUDIT_ACTION_ORDER: AuditActionType[] = ["CREATE", "UPDATE", "DELETE", "VERIFY", "ASSIGN"];
 
 export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {
   DESTINATION: "Destinasi",
@@ -52,6 +51,7 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {
 export const AUDIT_ACTION_LABELS: Record<AuditActionType, string> = {
   CREATE: "Tambah",
   UPDATE: "Ubah",
+  DELETE: "Hapus",
   VERIFY: "Verifikasi",
   ASSIGN: "Penugasan",
 };
@@ -66,6 +66,7 @@ const ENTITY_SLUGS: Record<AuditEntityType, string> = {
 const ACTION_SLUGS: Record<AuditActionType, string> = {
   CREATE: "tambah",
   UPDATE: "ubah",
+  DELETE: "hapus",
   VERIFY: "verifikasi",
   ASSIGN: "penugasan",
 };
@@ -149,7 +150,6 @@ export interface AuditPageState {
   logId?: string;
   /** Rentang kustom di URL tidak valid → kembali ke bawaan */
   rangeInvalid?: boolean;
-  simulate?: string;
 }
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -186,12 +186,11 @@ export function parseAuditParams(params: RawParams): AuditPageState {
     },
     logId: id(AUDIT_PARAMS.log),
     rangeInvalid: invalid || undefined,
-    simulate: first(params[AUDIT_PARAMS.simulate]) || undefined,
   };
 }
 
 /** Query string ("?..." atau ""); nilai bawaan tidak ditulis. */
-export function buildAuditSearch(state: { query: AuditLogQuery; logId?: string; simulate?: string }) {
+export function buildAuditSearch(state: { query: AuditLogQuery; logId?: string }) {
   const { query } = state;
   const sp = new URLSearchParams();
   const range = query.range ?? DEFAULT_AUDIT_RANGE;
@@ -208,15 +207,14 @@ export function buildAuditSearch(state: { query: AuditLogQuery; logId?: string; 
   if (query.targetId) sp.set(AUDIT_PARAMS.target, query.targetId);
   if (query.page && query.page > 1) sp.set(AUDIT_PARAMS.page, String(query.page));
   if (state.logId) sp.set(AUDIT_PARAMS.log, state.logId);
-  if (state.simulate) sp.set(AUDIT_PARAMS.simulate, state.simulate);
   const qs = sp.toString();
   return qs ? `?${qs}` : "";
 }
 
 /**
  * Tautan "Riwayat perubahan" dari modul lain, mis. panel destinasi:
- * auditHistoryHref("/admin/riwayat", "DESTINATION", "dst-018")
- * → /admin/riwayat?rentang=semua&entitas=destinasi&target=dst-018
+ * auditHistoryHref("/admin/riwayat", "DESTINATION", "<uuid>")
+ * → /admin/riwayat?rentang=semua&entitas=destinasi&target=<uuid>
  */
 export const auditHistoryHref = (base: string, entity: AuditEntityType, targetId: string) =>
   `${base}${buildAuditSearch({ query: { range: { preset: "all" }, entity, targetId } })}`;
@@ -231,4 +229,4 @@ export const hasAuditFilters = (q: AuditLogQuery) =>
       q.targetId
   );
 
-export const isAuditLogId = (id: unknown): id is string => typeof id === "string" && /^log-[a-z0-9-]{1,40}$/.test(id);
+export const isAuditLogId = (id: unknown): id is string => typeof id === "string" && /^\d{1,18}$/.test(id);

@@ -9,8 +9,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { BADGE_DOT_CLASS } from "@/components/ui/StatusBadge";
 import type { DestinationListItem, DestinationStatus } from "@/types/admin";
 import { cn } from "@/utils/cn";
-import { formatDateTimeWib } from "@/utils/format";
-import { DestinationStatusBadge } from "./shared";
+import { CrowdMeta, DestinationStatusBadge } from "./shared";
 
 const TITLE_ID = "detail-destinasi-judul";
 
@@ -93,13 +92,6 @@ function DrawerBody({
 
       <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
-          <div className="col-span-2">
-            <dt className="text-xs text-muted">Alamat</dt>
-            <dd className="mt-1 flex items-start gap-2 text-ink">
-              <AdminIcon name="map" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              {destination.address}
-            </dd>
-          </div>
           <div>
             <dt className="text-xs text-muted">Kategori</dt>
             <dd className="mt-1 font-medium text-ink">{destination.category.name}</dd>
@@ -109,12 +101,22 @@ function DrawerBody({
             <dd className="mt-1 font-medium text-ink">{destination.district.name}</dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-xs text-muted">Terakhir diperbarui</dt>
+            <dt className="text-xs text-muted">Pengunjung saat ini / kapasitas</dt>
             <dd className="mt-1 text-ink">
-              {formatDateTimeWib(destination.updatedAt)} oleh{" "}
-              <span className="font-medium">{destination.updatedBy.name}</span>
+              <CrowdMeta crowd={destination.crowd} />
             </dd>
           </div>
+          {destination.status === "PUBLISHED" && (
+            <div className="col-span-2">
+              <Link
+                href={`/destinasi/${encodeURIComponent(destination.slug)}`}
+                className="inline-flex min-h-9 items-center gap-1 font-medium text-primary hover:underline"
+              >
+                Lihat di situs publik
+                <AdminIcon name="arrowRight" className="h-3.5 w-3.5 -rotate-45" />
+              </Link>
+            </div>
+          )}
         </dl>
 
         <form

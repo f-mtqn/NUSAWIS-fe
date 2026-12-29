@@ -62,8 +62,7 @@ function RankingTable({
           <tr>
             <th scope="col" className="py-2.5 pl-4 pr-3 sm:pl-6">Peringkat / Destinasi</th>
             <th scope="col" className="px-3 py-2.5">Kategori</th>
-            <th scope="col" className="px-3 py-2.5 text-right">Kunjungan</th>
-            <th scope="col" className="px-3 py-2.5 text-right">Pencarian</th>
+            <th scope="col" className="px-3 py-2.5 text-right">Halaman dilihat</th>
             <th scope="col" className="px-3 py-2.5">Rating / ulasan</th>
             <th scope="col" className="py-2.5 pl-3 pr-4 text-right sm:pr-6 print:hidden">Aksi</th>
           </tr>
@@ -78,8 +77,7 @@ function RankingTable({
                 </span>
               </th>
               <td className="px-3 py-3 text-slate-700">{item.category.name}</td>
-              <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">{formatNumber(item.visits)}</td>
-              <td className="px-3 py-3 text-right tabular-nums text-slate-700">{formatNumber(item.searches)}</td>
+              <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">{formatNumber(item.pageViews)}</td>
               <td className="px-3 py-3 whitespace-nowrap">
                 <RatingCell item={item} />
               </td>
@@ -120,14 +118,10 @@ function RankingCards({ items, routes }: { items: DestinationRankingItem[]; rout
                 <p className="text-sm text-muted">{item.category.name}</p>
               </div>
             </div>
-            <dl className="order-2 grid grid-cols-3 gap-2 text-sm sm:order-3 sm:col-span-2 sm:pl-11">
+            <dl className="order-2 grid grid-cols-2 gap-2 text-sm sm:order-3 sm:col-span-2 sm:pl-11">
               <div>
-                <dt className="text-xs text-muted">Kunjungan</dt>
-                <dd className="font-semibold tabular-nums text-ink">{formatNumber(item.visits)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Pencarian</dt>
-                <dd className="font-semibold tabular-nums text-ink">{formatNumber(item.searches)}</dd>
+                <dt className="text-xs text-muted">Halaman dilihat</dt>
+                <dd className="font-semibold tabular-nums text-ink">{formatNumber(item.pageViews)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">Rating</dt>
@@ -160,7 +154,7 @@ function RankingCards({ items, routes }: { items: DestinationRankingItem[]; rout
 }
 
 /**
- * "Peringkat destinasi": diurutkan berdasarkan kunjungan. Tabel semantik di ≥lg,
+ * "Peringkat destinasi": 10 destinasi yang halamannya paling sering dibuka. Tabel semantik di ≥lg,
  * kartu di bawahnya. Saat cetak/PDF, `printItems` (seluruh peringkat) menggantikan halaman aktif.
  */
 export default function DestinationRanking({
@@ -170,7 +164,6 @@ export default function DestinationRanking({
   periodText,
   hrefForPage,
   onNavigate,
-  onResetPeriod,
   className,
 }: {
   result: DestinationRankingResult;
@@ -180,13 +173,12 @@ export default function DestinationRanking({
   periodText: string;
   hrefForPage: (page: number) => string;
   onNavigate: (page: number, event: MouseEvent<HTMLAnchorElement>) => void;
-  onResetPeriod?: () => void;
   className?: string;
 }) {
   const { items, page, pageSize, totalItems, totalPages } = result;
   const start = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, totalItems);
-  const description = `Diurutkan berdasarkan kunjungan · ${periodText}`;
+  const description = `10 teratas menurut jumlah halaman dilihat · ${periodText}`;
 
   return (
     <SectionCard
@@ -216,14 +208,7 @@ export default function DestinationRanking({
         <EmptyState
           icon={<AdminIcon name="table" className="h-8 w-8" />}
           title="Belum ada peringkat"
-          description="Tidak ada kunjungan destinasi pada periode ini."
-          action={
-            onResetPeriod && (
-              <button type="button" onClick={onResetPeriod} className={buttonClasses({ variant: "outline" })}>
-                Tampilkan 7 hari terakhir
-              </button>
-            )
-          }
+          description="Belum ada halaman destinasi yang dibuka pada periode ini."
         />
       ) : (
         <>

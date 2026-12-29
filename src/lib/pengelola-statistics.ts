@@ -1,6 +1,6 @@
 /**
  * Logika murni Statistik Pengelola: parameter URL, validasi periode, dan label
- * rentang. Dipakai halaman server, kartu periode (klien), dan mock.
+ * rentang. Dipakai halaman server dan kartu periode (klien).
  */
 import type { StatisticsPeriod } from "@/types/admin";
 import { formatDateLong, formatDateShort, formatDayOfMonth, formatRangeShort } from "@/utils/format";
@@ -8,15 +8,13 @@ import { formatDateLong, formatDateShort, formatDayOfMonth, formatRangeShort } f
 export const PENGELOLA_STATISTICS_PARAMS = {
   from: "dari",
   to: "sampai",
-  simulate: "simulate",
 } as const;
 
-/** Rentang periode yang boleh dipilih: sampai hari ini (data dari backend). */
-export const PENGELOLA_STATISTICS_RANGE: StatisticsPeriod = {
-  from: "2000-01-01",
-  to: new Date().toISOString().slice(0, 10),
-};
-export const PENGELOLA_STATISTICS_MAX_DAYS = 366;
+/** Sama dengan batas periode KPI backend */
+export const PENGELOLA_STATISTICS_MAX_DAYS = 90;
+
+/** Rentang tanggal yang boleh dipilih: sampai hari ini (WIB). */
+export const statisticsRange = (today: string): StatisticsPeriod => ({ from: "2000-01-01", to: today });
 
 type RawParams = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -65,20 +63,18 @@ export interface StatisticsPageState {
   /** Periode dari URL; kosong = 7 hari terakhir */
   period?: StatisticsPeriod;
   periodInvalid?: boolean;
-  simulate?: string;
 }
 
-export function parseStatisticsParams(params: RawParams): StatisticsPageState {
+export function parseStatisticsParams(params: RawParams, today: string): StatisticsPageState {
   const from = first(params[PENGELOLA_STATISTICS_PARAMS.from])?.trim();
   const to = first(params[PENGELOLA_STATISTICS_PARAMS.to])?.trim();
   const hasPeriod = Boolean(from || to);
-  const errors = hasPeriod ? validatePeriod(from ?? "", to ?? "") : {};
+  const errors = hasPeriod ? validatePeriod(from ?? "", to ?? "", statisticsRange(today)) : {};
   const valid = hasPeriod && !hasPeriodErrors(errors);
 
   return {
     period: valid ? { from: from!, to: to! } : undefined,
     periodInvalid: hasPeriod && !valid ? true : undefined,
-    simulate: first(params[PENGELOLA_STATISTICS_PARAMS.simulate]) || undefined,
   };
 }
 

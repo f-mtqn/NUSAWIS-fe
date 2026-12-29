@@ -8,24 +8,26 @@ import PhotoTile from "@/components/ui/PhotoTile";
 import {
   ACCEPTED_PHOTO_ATTR,
   PHOTO_TYPE_LABEL,
+  PRODUCT_LIMITS,
   digitsToPrice,
   sanitizePriceDigits,
   validateBusinessProductInput,
   validatePhotoFile,
 } from "@/lib/pengusaha";
 import type {
-  BusinessPhoto,
   BusinessProduct,
   BusinessProductErrors,
   BusinessProductInput,
   BusinessProductMutationResult,
 } from "@/types/pengusaha";
+import { apiErrorMessage } from "@/services/backend";
+import { uploadProductPhoto } from "@/services/pengusaha/photos";
 import { cn } from "@/utils/cn";
 import { formatThousands } from "@/utils/format";
 
 /**
- * Modal tambah/ubah produk. Objek URL foto sengaja tidak direvoke saat dialog
- * ditutup karena URL yang tersimpan dipakai tabel produk pada sesi yang sama.
+ * Modal tambah/ubah produk. Data disimpan lebih dulu lewat Server Action, lalu foto (bila
+ * dipilih) diunggah langsung dari browser karena backend butuh id produknya.
  */
 export default function ProductFormDialog({
   open,
@@ -39,13 +41,15 @@ export default function ProductFormDialog({
   product: BusinessProduct | null;
   onClose: () => void;
   submit: (input: BusinessProductInput) => Promise<BusinessProductMutationResult>;
-  onSaved: (result: { ok: true; items: BusinessProduct[]; updatedAt: string }, mode: "add" | "edit") => void;
+  /** `photoProblem` terisi bila data tersimpan tetapi fotonya gagal diunggah. */
+  onSaved: (product: BusinessProduct, photoProblem?: string) => void;
 }) {
   const mode = product ? "edit" : "add";
   const [name, setName] = useState(product?.name ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
-  const [priceDigits, setPriceDigits] = useState(product ? String(product.price) : "");
-  const [photo, setPhoto] = useState<BusinessPhoto | null>(product?.photo ?? null);
+  const [priceDigits, setPriceDigits] = useState(String(product?.price ?? ""));
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
   const [errors, setErrors] = useState<BusinessProductErrors>({});
   const [failure, setFailure] = useState("");
   const [pending, setPending] = useState(false);
@@ -54,31 +58,29 @@ export default function ProductFormDialog({
   const dirty =
     name !== (product?.name ?? "") ||
     description !== (product?.description ?? "") ||
-    priceDigits !== (product ? String(product.price) : "") ||
-    photo?.url !== product?.photo?.url;
+    priceDigits !== String(product?.price ?? "") ||
+    file !== null;
 
-  const onFile = (file: File) => {
-    const problem = validatePhotoFile(file);
-    if (problem) {
-      setErrors((current) => ({ ...current, photo: problem }));
-      return;
-    }
-    setPhoto({
-      id: `foto-produk-${Date.now().toString(36)}`,
-      url: URL.createObjectURL(file),
-      alt: name.trim() || "Foto produk",
-      fileName: file.name,
-      sizeBytes: file.size,
-      mimeType: file.type,
-    });
-    setErrors((current) => ({ ...current, photo: undefined }));
+  const onFile = (next: File) => {
+    const problem = validatePhotoFile(next);
+    setErrors((current) => ({ ...current, photo: problem ?? undefined }));
+    if (problem) return;
+    discardPreview();
+    setFile(next);
+    setPreview(URL.createObjectURL(next));
     setFailure("");
   };
 
+  const discardPreview = () => {
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview("");
+    setFile(null);
+  };
+
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const chosen = event.target.files?.[0];
     event.target.value = "";
-    if (file) onFile(file);
+    if (chosen) onFile(chosen);
   };
 
   const handleSubmit = async () => {
@@ -86,7 +88,6 @@ export default function ProductFormDialog({
       name: name.trim(),
       description: description.trim(),
       price: digitsToPrice(priceDigits),
-      photo,
     };
     const fieldErrors = validateBusinessProductInput(input);
     if (Object.keys(fieldErrors).length > 0) {
@@ -105,7 +106,16 @@ export default function ProductFormDialog({
         setFailure(result.message ?? "Periksa kembali isian yang ditandai.");
         return;
       }
-      onSaved(result, mode);
+      if (!file) {
+        onSaved(result.product);
+        return;
+      }
+      try {
+        const { photo_url } = await uploadProductPhoto(result.product.id, file);
+        onSaved({ ...result.product, photoUrl: photo_url ?? undefined });
+      } catch (error) {
+        onSaved(result.product, apiErrorMessage(error, "periksa koneksi lalu coba lagi lewat Edit."));
+      }
     } catch {
       setFailure("Produk gagal disimpan. Periksa koneksi lalu coba lagi.");
     } finally {
@@ -120,7 +130,7 @@ export default function ProductFormDialog({
       title={mode === "add" ? "Tambah produk" : "Edit produk"}
       description={
         mode === "add"
-          ? "Produk baru akan tampil di halaman Warung Rasa Desa."
+          ? "Produk baru langsung masuk ke daftar usaha Anda."
           : "Perbarui nama, deskripsi, harga, atau foto produk."
       }
       dirty={dirty}
@@ -135,27 +145,23 @@ export default function ProductFormDialog({
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <PhotoTile
-            src={photo?.url}
-            alt={photo?.alt ?? "Foto produk"}
+            src={preview || product?.photoUrl}
+            alt="Foto produk"
             fallbackLabel="Belum ada foto"
             sizes="96px"
             className="h-20 w-24 shrink-0 rounded-lg border border-slate-200"
           />
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-              Pilih foto
+              {product?.photoUrl ? "Ganti foto" : "Pilih foto"}
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                setPhoto(null);
-                setErrors((current) => ({ ...current, photo: undefined }));
-              }}
-              disabled={!photo}
-              className="hover:border-danger hover:text-danger"
+              onClick={discardPreview}
+              disabled={!file}
             >
-              Hapus
+              Batalkan pilihan
             </Button>
           </div>
         </div>
@@ -168,7 +174,7 @@ export default function ProductFormDialog({
           aria-hidden="true"
           onChange={onFileInput}
         />
-        <p className="mt-2 text-xs text-muted">Maksimal 2 MB · {PHOTO_TYPE_LABEL}. Kosongkan untuk foto contoh.</p>
+        <p className="mt-2 text-xs text-muted">Maksimal 2 MB · {PHOTO_TYPE_LABEL}</p>
         {errors.photo && (
           <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
             {errors.photo}
@@ -180,6 +186,7 @@ export default function ProductFormDialog({
         {(a11y) => (
           <input
             {...a11y}
+            maxLength={PRODUCT_LIMITS.name}
             value={name}
             onChange={(event) => {
               setName(event.target.value);
@@ -190,11 +197,12 @@ export default function ProductFormDialog({
         )}
       </FormField>
 
-      <FormField id="produk-deskripsi" label="Deskripsi" required error={errors.description}>
+      <FormField id="produk-deskripsi" label="Deskripsi" error={errors.description}>
         {(a11y) => (
           <textarea
             {...a11y}
             rows={3}
+            maxLength={PRODUCT_LIMITS.description}
             value={description}
             onChange={(event) => {
               setDescription(event.target.value);
@@ -208,7 +216,7 @@ export default function ProductFormDialog({
         )}
       </FormField>
 
-      <FormField id="produk-harga" label="Harga" required error={errors.price} hint="Harga dalam Rupiah, minimal Rp0.">
+      <FormField id="produk-harga" label="Harga" error={errors.price} hint="Kosongkan bila pengunjung perlu menghubungi Anda untuk harganya.">
         {(a11y) => (
           <AffixInput
             {...a11y}

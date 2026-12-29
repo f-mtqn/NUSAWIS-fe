@@ -39,6 +39,6 @@ export default function LoginPage({ searchParams }: { searchParams: SearchParams
 
 /** ?redirect= hanya diteruskan bila tujuannya area publik/Wisatawan (lihat safeWisatawanRedirect). */
 async function LoginCardWithRedirect({ searchParams }: { searchParams: SearchParams }) {
-  const { redirect } = await searchParams;
-  return <LoginCard redirectTo={safeWisatawanRedirect(redirect)} />;
+  const { redirect, registered } = await searchParams;
+  return <LoginCard redirectTo={safeWisatawanRedirect(redirect)} justRegistered={registered === "1"} />;
 }

@@ -75,7 +75,7 @@ export default function AccountsView({
 
   /* ---------- URL ---------- */
   const searchFor = (q: AccountListQuery, panel: { viewId?: string; assignId?: string } = {}) =>
-    buildAccountSearch({ query: q, ...panel, simulate: state.simulate });
+    buildAccountSearch({ query: q, ...panel });
 
   const navigate = (patch: Partial<AccountListQuery>) => {
     setFeedback(null);

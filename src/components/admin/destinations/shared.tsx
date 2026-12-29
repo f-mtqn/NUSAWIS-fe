@@ -1,7 +1,8 @@
 import { DESTINATION_STATUS_META } from "@/components/admin/status";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { DestinationListItem, DestinationStatus } from "@/types/admin";
-import { formatDateTimeWib, formatDayMonth } from "@/utils/format";
+import { CROWD_LEVEL_META } from "@/lib/admin-master-data";
+import type { DestinationCrowd, DestinationListItem, DestinationStatus } from "@/types/admin";
+import { formatNumber } from "@/utils/format";
 
 /** Props bersama tabel (tablet/desktop) dan daftar kartu (mobile). */
 export interface DestinationRowsProps {
@@ -17,12 +18,15 @@ export function DestinationStatusBadge({ status }: { status: DestinationStatus }
   return <StatusBadge label={meta.label} tone={meta.tone} />;
 }
 
-/** "Sinta · 26 Okt" — tanggal lengkap pada tooltip & untuk pembaca layar. */
-export function UpdatedMeta({ item }: { item: DestinationListItem }) {
+/** "42 / 200 · Sepi": pengunjung di dalam saat ini terhadap kapasitas. */
+export function CrowdMeta({ crowd }: { crowd: DestinationCrowd }) {
+  const { currentVisitors, capacity, level } = crowd;
   return (
-    <time dateTime={item.updatedAt} title={formatDateTimeWib(item.updatedAt)} className="whitespace-nowrap">
-      {item.updatedBy.name} · {formatDayMonth(item.updatedAt)}
-    </time>
+    <span className="whitespace-nowrap tabular-nums">
+      {formatNumber(currentVisitors)}
+      {capacity === null ? " orang" : ` / ${formatNumber(capacity)}`}
+      <span className="text-muted"> · {level ? CROWD_LEVEL_META[level].label : "kapasitas kosong"}</span>
+    </span>
   );
 }
 

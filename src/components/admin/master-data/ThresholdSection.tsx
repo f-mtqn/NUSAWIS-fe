@@ -16,7 +16,6 @@ import {
 } from "@/lib/admin-master-data";
 import type { CrowdThresholds, CrowdThresholdsInput } from "@/types/admin";
 import { cn } from "@/utils/cn";
-import { formatDateTimeWib } from "@/utils/format";
 import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataActions, Notify } from "./types";
 import { useMasterDataMutation } from "./useMasterDataMutation";
@@ -42,7 +41,7 @@ export default function ThresholdSection({
   save: MasterDataActions["saveThresholds"];
   notify: Notify;
 }) {
-  const savedKey = `${thresholds.quietBelow}-${thresholds.busyAbove}-${thresholds.updatedAt}`;
+  const savedKey = `${thresholds.quietBelow}-${thresholds.busyAbove}`;
   const [seenKey, setSeenKey] = useState(savedKey);
   const [quiet, setQuiet] = useState(String(thresholds.quietBelow));
   const [busy, setBusy] = useState(String(thresholds.busyAbove));
@@ -76,6 +75,9 @@ export default function ThresholdSection({
   const ranges = crowdRanges(preview);
   const savedRanges = crowdRanges(thresholds);
   const sampleLevel = crowdLevelFor(sample, preview);
+  // Batas RAMAI boleh sampai 200% kapasitas; bilah diperlebar bila melewati 100%
+  const scale = preview.busyAbove >= 100 ? 200 : 100;
+  const position = (percent: number) => `${(percent / scale) * 100}%`;
 
   const reset = () => {
     setQuiet(String(thresholds.quietBelow));
@@ -101,7 +103,7 @@ export default function ThresholdSection({
           {...field}
           inputMode="numeric"
           autoComplete="off"
-          maxLength={2}
+          maxLength={3}
           value={value}
           suffix="%"
           invalid={Boolean(errorFor(key))}
@@ -147,26 +149,26 @@ export default function ThresholdSection({
             Pratinjau tingkat {dirty && valid && <span className="font-normal text-muted">(draf)</span>}
           </h3>
 
-          {/* Bilah 0–100% */}
+          {/* Bilah 0% sampai `scale` */}
           <div aria-hidden="true">
             <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
               {CROWD_LEVELS.map((level) => (
                 <div
                   key={level}
-                  style={{ width: `${ranges[level].to - ranges[level].from}%` }}
+                  style={{ width: position((level === "RAMAI" ? scale : ranges[level].to) - ranges[level].from) }}
                   className={cn("h-full transition-[width] duration-200 motion-reduce:transition-none", SEGMENT_BG[CROWD_LEVEL_META[level].tone])}
                 />
               ))}
             </div>
             <div className="relative mt-1 h-4 text-[11px] tabular-nums text-muted">
               <span className="absolute left-0">0%</span>
-              <span className="absolute -translate-x-1/2" style={{ left: `${preview.quietBelow}%` }}>
+              <span className="absolute -translate-x-1/2" style={{ left: position(preview.quietBelow) }}>
                 {preview.quietBelow}%
               </span>
-              <span className="absolute -translate-x-1/2" style={{ left: `${preview.busyAbove}%` }}>
+              <span className="absolute -translate-x-1/2" style={{ left: position(preview.busyAbove) }}>
                 {preview.busyAbove}%
               </span>
-              <span className="absolute right-0">100%</span>
+              <span className="absolute right-0">{scale}%</span>
             </div>
           </div>
 
@@ -202,7 +204,7 @@ export default function ThresholdSection({
               id={sampleId}
               type="range"
               min={0}
-              max={100}
+              max={scale}
               value={sample}
               onChange={(e) => setSample(Number(e.target.value))}
               aria-valuetext={`${sample}%, ${sampleLevel}`}
@@ -221,7 +223,7 @@ export default function ThresholdSection({
 
         <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted">
-            Terakhir diubah {formatDateTimeWib(thresholds.updatedAt)} oleh {thresholds.updatedBy.name}.
+            Setiap perubahan ambang tercatat di Riwayat Perubahan.
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button type="button" variant="outline" onClick={reset} disabled={!dirty || mutation.pending}>

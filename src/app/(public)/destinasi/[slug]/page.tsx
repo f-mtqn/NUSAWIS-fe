@@ -14,15 +14,16 @@ import {
   getPublicDestinationBySlug,
   getPublicDestinationDetail,
   getPublicDestinationReviews,
-  getPublicDestinationSlugs,
   getPublicRelatedBusinesses,
   getPublicSimilarDestinations,
 } from "@/services/public";
 
-/** Destinasi yang sudah diketahui diprerender; slug lain dirender saat diminta. */
-export async function generateStaticParams() {
-  return (await getPublicDestinationSlugs()).map((slug) => ({ slug }));
-}
+/*
+ * Tanpa generateStaticParams: isi selalu diambil saat diminta, jadi build tidak bergantung pada
+ * backend dan tidak tercatat sebagai kunjungan (backend mencatat setiap GET detail). "Blocking"
+ * dengan alasan yang sama dengan /itinerary/[id]: Navbar membaca usePathname() di luar Suspense.
+ */
+export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/destinasi/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -77,7 +78,7 @@ async function DestinationContent({
 
   const [destination, loadedReviews, related, similar] = data;
   if (!destination) notFound();
-  // Endpoint daftar ulasan belum ada di backend → daftar kosong, ringkasan dari detail.
+  // Daftar ulasan gagal dimuat → halaman tetap tampil dengan ringkasan dari detail.
   const reviews = loadedReviews ?? { summary: destination.reviewSummary, items: [] };
 
   return (

@@ -1,30 +1,34 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useTransition } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { inputClasses } from "@/components/ui/FormField";
-import PhotoTile from "@/components/ui/PhotoTile";
+import { Select } from "@/components/ui/Select";
 import BusinessStatusBadge from "@/components/shared/BusinessStatusBadge";
-import type { BusinessDecisionPreview, BusinessSubmissionDetail } from "@/types/pengelola";
+import { REJECTION_REASON_MAX, validateRejectionReason } from "@/lib/admin-business-verification";
+import type { BusinessDecisionInput, BusinessDecisionResult, BusinessSubmissionDetail, ReferenceOption } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatDateLong, formatDateTimeWib } from "@/utils/format";
 
 type Decision = "APPROVED" | "REJECTED";
 
-/**
- * Panel tinjau pengajuan usaha. Keputusan hanya PRATINJAU state UI:
- * tidak ada data/backend yang diubah pada rancangan ini.
- */
+/** Panel tinjau pengajuan usaha. Keputusan langsung tersimpan dan tidak dapat diubah lagi. */
 export default function ReviewDialog({
   detail,
   open,
+  linkableDestinations,
+  decide,
   onClose,
+  onDecided,
 }: {
   detail: BusinessSubmissionDetail;
   open: boolean;
+  linkableDestinations: ReferenceOption[];
+  decide: (request: { id: string; input: BusinessDecisionInput }) => Promise<BusinessDecisionResult>;
   onClose: () => void;
+  onDecided: (message: string) => void;
 }) {
   const headingId = useId();
   const descriptionId = useId();
@@ -32,37 +36,51 @@ export default function ReviewDialog({
   const [decision, setDecision] = useState<Decision | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState<BusinessDecisionPreview | null>(null);
+  const [destinationId, setDestinationId] = useState("");
+  const [saving, startSaving] = useTransition();
 
   const isPending = detail.status === "PENDING";
 
   const handleClose = () => {
+    if (saving) return;
     setDecision(null);
     setReason("");
+    setDestinationId("");
     setError("");
-    setPreview(null);
     onClose();
   };
 
   const choose = (next: Decision) => {
     setDecision(next);
     setError("");
-    setPreview(null);
   };
 
-  const submitPreview = () => {
+  const submit = () => {
     if (!decision) {
       setError("Pilih Setujui atau Tolak terlebih dahulu.");
       return;
     }
-    if (decision === "REJECTED" && !reason.trim()) {
-      setError("Alasan penolakan wajib diisi.");
+    const reasonProblem = decision === "REJECTED" ? validateRejectionReason(reason) : undefined;
+    if (reasonProblem) {
+      setError(reasonProblem);
       return;
     }
     setError("");
-    setPreview(
-      decision === "APPROVED" ? { decision: "APPROVED" } : { decision: "REJECTED", reason: reason.trim() }
-    );
+    startSaving(async () => {
+      try {
+        const result = await decide({
+          id: detail.id,
+          input:
+            decision === "APPROVED"
+              ? { decision, destinationId: destinationId || undefined }
+              : { decision, reason: reason.trim() },
+        });
+        if (result.ok) onDecided(result.message);
+        else setError(result.message);
+      } catch {
+        setError("Keputusan gagal disimpan. Periksa koneksi lalu coba lagi.");
+      }
+    });
   };
 
   return (
@@ -80,7 +98,7 @@ export default function ReviewDialog({
             {detail.businessName}
           </h2>
           <p id={descriptionId} className="mt-1 text-sm text-muted">
-            {detail.category} · Diajukan {formatDateLong(detail.submittedAt)}
+            {detail.category.name} · Diajukan {formatDateLong(detail.submittedAt)}
           </p>
         </div>
         <button
@@ -96,10 +114,10 @@ export default function ReviewDialog({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <BusinessStatusBadge status={detail.status} />
-          <span className="text-xs text-muted">Terkait {detail.destinationName}</span>
+          {detail.destination && <span className="text-xs text-muted">Terkait {detail.destination.name}</span>}
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-ink">{detail.description}</p>
+        <p className="mt-3 text-sm leading-relaxed text-ink">{detail.description || "Deskripsi belum diisi."}</p>
 
         <dl className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-surface p-3 text-sm sm:grid-cols-2">
           <div>
@@ -113,39 +131,20 @@ export default function ReviewDialog({
           </div>
           <div>
             <dt className="text-xs text-muted">Telepon</dt>
-            <dd className="mt-0.5 font-medium text-ink">{detail.phone}</dd>
+            <dd className="mt-0.5 font-medium text-ink">{detail.phone || "Belum diisi"}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted">Alamat</dt>
-            <dd className="mt-0.5 text-ink">{detail.address}</dd>
+            <dd className="mt-0.5 text-ink">{detail.address || "Belum diisi"}</dd>
           </div>
         </dl>
-
-        {detail.photos.length > 0 && (
-          <>
-            <h3 className="mt-5 text-sm font-semibold text-ink">Foto pengajuan</h3>
-            <ul className="mt-2 grid grid-cols-3 gap-2">
-              {detail.photos.map((photo) => (
-                <li key={photo.id}>
-                  <PhotoTile
-                    src={photo.url}
-                    alt={photo.caption}
-                    fallbackLabel={photo.caption}
-                    sizes="(max-width: 640px) 30vw, 180px"
-                    className="aspect-[4/3] w-full rounded-lg border border-slate-200"
-                  />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
 
         <div className="mt-5 border-t border-slate-100 pt-4">
           <h3 className="text-sm font-semibold text-ink">Keputusan</h3>
 
           {isPending ? (
             <>
-              <div role="group" aria-label="Pratinjau keputusan" className="mt-2 flex flex-wrap gap-2">
+              <div role="group" aria-label="Pilih keputusan" className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
                   aria-pressed={decision === "APPROVED"}
@@ -176,22 +175,38 @@ export default function ReviewDialog({
                 </button>
               </div>
 
+              {decision === "APPROVED" && (
+                <Select
+                  label="Tautkan ke destinasi (opsional)"
+                  placeholder="Tidak ditautkan"
+                  value={destinationId}
+                  disabled={saving}
+                  hint="Pilih bila usaha ini adalah salah satu destinasi yang Anda kelola."
+                  onChange={(e) => {
+                    setDestinationId(e.target.value);
+                    setError("");
+                  }}
+                  options={linkableDestinations.map((d) => ({ value: d.id, label: d.name }))}
+                  wrapperClassName="mt-3"
+                />
+              )}
+
               {decision === "REJECTED" && (
                 <div className="mt-3">
                   <div className="mb-1.5 flex items-baseline justify-between gap-3">
                     <label htmlFor={reasonId} className="text-sm font-medium text-ink">
                       Alasan penolakan <span className="text-danger">*</span>
                     </label>
-                    <span className="text-xs text-muted">{reason.length}/500</span>
+                    <span className="text-xs text-muted">{reason.length}/{REJECTION_REASON_MAX}</span>
                   </div>
                   <textarea
                     id={reasonId}
                     rows={3}
-                    maxLength={500}
+                    maxLength={REJECTION_REASON_MAX}
+                    disabled={saving}
                     value={reason}
                     onChange={(e) => {
                       setReason(e.target.value);
-                      setPreview(null);
                       setError("");
                     }}
                     className={cn(inputClasses({ invalid: Boolean(error) }), "min-h-24 resize-y py-2.5 leading-relaxed")}
@@ -203,22 +218,6 @@ export default function ReviewDialog({
                 <p role="alert" className="mt-2 text-sm font-medium text-danger">
                   {error}
                 </p>
-              )}
-
-              {preview && (
-                <div role="status" className="mt-3 rounded-xl border border-primary/20 bg-primary-soft px-3 py-3 text-sm">
-                  <p className="font-semibold text-primary-strong">
-                    {preview.decision === "APPROVED"
-                      ? "Pratinjau: pengajuan akan disetujui."
-                      : "Pratinjau: pengajuan akan ditolak."}
-                  </p>
-                  {preview.decision === "REJECTED" && (
-                    <p className="mt-1 text-xs leading-relaxed text-ink">Alasan: {preview.reason}</p>
-                  )}
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    Ini hanya pratinjau tampilan. Tidak ada data pengajuan yang diubah pada rancangan ini.
-                  </p>
-                </div>
               )}
             </>
           ) : (
@@ -241,11 +240,11 @@ export default function ReviewDialog({
 
       <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-6">
         {isPending && (
-          <Button onClick={submitPreview} className="max-sm:w-full">
-            {preview ? "Perbarui pratinjau" : "Simpan keputusan (pratinjau)"}
+          <Button type="button" onClick={submit} disabled={saving} className="max-sm:w-full">
+            {saving ? "Menyimpan…" : "Simpan keputusan"}
           </Button>
         )}
-        <Button variant="outline" onClick={handleClose} className="max-sm:w-full">
+        <Button type="button" variant="outline" onClick={handleClose} disabled={saving} className="max-sm:w-full">
           Tutup
         </Button>
       </footer>

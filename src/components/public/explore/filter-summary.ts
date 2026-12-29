@@ -5,7 +5,7 @@ import type { ExploreFilterOptions, ExploreFilters } from "@/types/public";
 /**
  * Teks ringkasan filter di atas hasil, mis.
  * "Semua kategori · Semua kecamatan · Semua harga" (bawaan) atau
- * "Kuliner, Akomodasi · Kec. Aruna · Maks. Rp150.000 · Parkir · SEPI · Rating 4,5+".
+ * "Kuliner · Kec. Aruna · Maks. Rp150.000 · Parkir · SEPI · Rating 4,5+".
  * Tiga bagian pertama selalu ada; sisanya hanya bila aktif.
  */
 export function summarizeFilters(filters: ExploreFilters, options: ExploreFilterOptions): string {
@@ -13,9 +13,7 @@ export function summarizeFilters(filters: ExploreFilters, options: ExploreFilter
   const district = filters.districtId ? name(options.districts, filters.districtId) : undefined;
 
   const parts = [
-    filters.categoryIds.length > 0
-      ? filters.categoryIds.map((id) => name(options.categories, id)).join(", ")
-      : "Semua kategori",
+    filters.categoryId ? name(options.categories, filters.categoryId) : "Semua kategori",
     district ? `Kec. ${district}` : "Semua kecamatan",
     filters.maxPrice !== undefined ? `Maks. ${formatRupiah(filters.maxPrice)}` : "Semua harga",
   ];
@@ -40,11 +38,11 @@ export function buildFilterChips(filters: ExploreFilters, options: ExploreFilter
   const name = <T extends { id: string; name: string }>(list: T[], id: string) => list.find((x) => x.id === id)?.name ?? id;
   const chips: FilterChip[] = [];
 
-  for (const id of filters.categoryIds) {
+  if (filters.categoryId) {
     chips.push({
-      key: `kategori-${id}`,
-      label: name(options.categories, id),
-      removeHref: href({ categoryIds: filters.categoryIds.filter((x) => x !== id) }),
+      key: "kategori",
+      label: name(options.categories, filters.categoryId),
+      removeHref: href({ categoryId: undefined }),
     });
   }
   if (filters.districtId) {

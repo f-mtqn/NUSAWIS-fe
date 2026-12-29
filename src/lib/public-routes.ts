@@ -61,7 +61,7 @@ export function authHref(base: typeof PUBLIC_ROUTES.login | typeof PUBLIC_ROUTES
 
 /** /jelajahi?q=...&kategori=... (deep link dari Beranda; parameter kosong diabaikan) */
 export function exploreHref(params: { q?: string; kategori?: PublicCategoryId } = {}) {
-  return buildExploreHref({ search: params.q, categoryIds: params.kategori ? [params.kategori] : [] });
+  return buildExploreHref({ search: params.q, categoryId: params.kategori });
 }
 
 export const destinationHref = (slug: string) => `/destinasi/${encodeURIComponent(slug)}`;

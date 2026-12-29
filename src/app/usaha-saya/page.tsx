@@ -5,85 +5,41 @@ import BusinessUnavailableState from "@/components/pengusaha/shared/BusinessUnav
 import OwnershipBanner from "@/components/pengusaha/shared/OwnershipBanner";
 import { RingkasanSkeleton } from "@/components/pengusaha/shared/PengusahaSkeleton";
 import PengusahaPageHeader from "@/components/pengusaha/shell/PengusahaPageHeader";
-import DataErrorState from "@/components/ui/DataErrorState";
-import {
-  parsePengusahaSimulation,
-  toMockSimulation,
-} from "@/lib/pengusaha";
-import { PENGUSAHA_ROUTES } from "@/lib/pengusaha-navigation";
-import { getBusinessContext, getBusinessSummary } from "@/services/pengusaha";
-import type { BusinessDashboardSummary } from "@/types/pengusaha";
+import { getBusinessAccess, getBusinessPhotos } from "@/services/pengusaha";
 
 export const metadata: Metadata = { title: "Ringkasan Usaha" };
 
 /** Ringkasan Usaha: kartu usaha aktif, 3 metrik, dan pintasan pengelolaan. */
-export default function PengusahaSummaryPage({ searchParams }: PageProps<"/usaha-saya">) {
+export default function PengusahaSummaryPage() {
   return (
     <Suspense fallback={<RingkasanSkeleton />}>
-      <SummaryContent searchParams={searchParams} />
+      <SummaryContent />
     </Suspense>
   );
 }
 
-async function SummaryContent({
-  searchParams,
-}: {
-  searchParams: PageProps<"/usaha-saya">["searchParams"];
-}) {
-  const params = await searchParams;
-  const simulate = toMockSimulation(parsePengusahaSimulation(params.simulate));
-  const context = await getBusinessContext();
-
-  if (!context) {
-    return (
-      <>
-        <PengusahaPageHeader
-          title="Ringkasan Usaha"
-          description="Kelola informasi usaha yang sudah disetujui dari satu tempat."
-        />
-        <BusinessUnavailableState />
-      </>
-    );
-  }
-
-  const header = (
-    <PengusahaPageHeader
-      title="Ringkasan Usaha"
-      description="Kelola informasi usaha yang sudah disetujui dari satu tempat."
-    />
-  );
-  const banner = <OwnershipBanner businessName={context.business.name} status={context.business.status} />;
-
-  let summary: BusinessDashboardSummary | null = null;
-  let errorMessage: string | undefined;
-  try {
-    summary = await getBusinessSummary(simulate);
-  } catch (error) {
-    errorMessage = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
-  }
-
-  if (!summary) {
+/** Kegagalan memuat ditangani error.tsx (shell tetap tampil). */
+async function SummaryContent() {
+  const access = await getBusinessAccess();
+  const header = <PengusahaPageHeader title="Ringkasan Usaha" description="Kelola informasi usaha yang sudah disetujui dari satu tempat." />;
+  if (!access.ok) {
     return (
       <>
         {header}
-        {banner}
-        <div className="mt-5">
-          <DataErrorState
-            message={errorMessage}
-            resetHref={PENGUSAHA_ROUTES.summary}
-            resetLabel="Kembali ke Ringkasan Usaha"
-          />
-        </div>
+        <BusinessUnavailableState submission={access.submission} />
       </>
     );
   }
+
+  const { business } = access.context;
+  const photos = await getBusinessPhotos();
 
   return (
     <>
       {header}
-      {banner}
+      <OwnershipBanner businessName={business.name} status={business.status} />
       <div className="mt-5 sm:mt-6">
-        <RingkasanView context={context} summary={summary} />
+        <RingkasanView context={access.context} coverUrl={photos[0]?.url} />
       </div>
     </>
   );

@@ -12,7 +12,7 @@ import {
   openStreetMapUrl,
   parseDecimal,
 } from "@/lib/admin-destination-form";
-import type { DistrictOption, GeoBounds, GeoPoint } from "@/types/admin";
+import type { GeoBounds, GeoPoint, ReferenceOption } from "@/types/admin";
 import FormSection from "./FormSection";
 import MapPointPicker from "./MapPointPicker";
 import RegionMap from "./RegionMap";
@@ -26,7 +26,7 @@ export default function LocationSection({
   onPointChange,
 }: {
   form: FormBindings;
-  districts: DistrictOption[];
+  districts: ReferenceOption[];
   bounds: GeoBounds;
   /** Set lintang & bujur sekaligus (dari peta) */
   onPointChange: (point: GeoPoint) => void;
@@ -49,7 +49,7 @@ export default function LocationSection({
             rows={2}
             maxLength={LIMITS.address}
             autoComplete="street-address"
-            placeholder="mis. Jl. Bukit No. 12, Desa Aruna, Kabupaten ABC"
+            placeholder="mis. Jl. Kolonel Masturi No. 12, Desa Kertawangi"
             value={values.address}
             disabled={disabled}
             onChange={(e) => setValue("address", e.target.value)}
@@ -75,16 +75,14 @@ export default function LocationSection({
       </FormField>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <CoordinateInput form={form} field="lat" errorKey="location.lat" label="Lintang" hint="Rentang −90 sampai 90." placeholder="-7.245120" />
-        <CoordinateInput form={form} field="lng" errorKey="location.lng" label="Bujur" hint="Rentang −180 sampai 180." placeholder="110.385240" />
+        <CoordinateInput form={form} field="lat" errorKey="location.lat" label="Lintang" hint="Rentang −90 sampai 90." placeholder="-7.012345" />
+        <CoordinateInput form={form} field="lng" errorKey="location.lng" label="Bujur" hint="Rentang −180 sampai 180." placeholder="107.601234" />
       </div>
 
       <figure>
         <RegionMap
           bounds={bounds}
-          districts={districts}
           point={point}
-          highlightDistrictId={values.districtId}
           label={point ? `Peta lokasi, pin di ${formatCoordinate(point.lat)}, ${formatCoordinate(point.lng)}` : "Peta lokasi, belum ada titik"}
           className="aspect-[4/3] sm:aspect-video lg:aspect-[21/9]"
         />
@@ -119,11 +117,6 @@ export default function LocationSection({
           <AdminIcon name="map" className="h-4 w-4" />
           Tentukan titik pada peta
         </Button>
-        {!point && district && (
-          <Button variant="ghost" size="sm" onClick={() => onPointChange(district.center)} disabled={disabled}>
-            Pakai titik tengah Kec. {district.name}
-          </Button>
-        )}
       </div>
 
       <MapPointPicker
@@ -135,8 +128,6 @@ export default function LocationSection({
         }}
         initialPoint={point}
         bounds={bounds}
-        districts={districts}
-        districtId={values.districtId}
         destinationName={values.name.trim()}
       />
     </FormSection>
@@ -161,7 +152,7 @@ function CoordinateInput({
   const { values, setValue, errorFor, touch, disabled } = form;
   const error = errorFor(errorKey);
   return (
-    <FormField id={fieldDomId(errorKey)} label={label} required error={error} hint={hint}>
+    <FormField id={fieldDomId(errorKey)} label={label} error={error} hint={hint}>
       {(a11y) => (
         <input
           {...a11y}

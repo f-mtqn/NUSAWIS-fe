@@ -4,10 +4,11 @@ import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import { updateDestinationStatuses } from "@/services/admin";
+import { apiErrorMessage } from "@/services/backend";
 import type { DestinationStatus, DestinationStatusActionResult } from "@/types/admin";
 
 const STATUSES: DestinationStatus[] = ["DRAFT", "VERIFIED", "PUBLISHED"];
-const MAX_IDS = 500;
+const MAX_IDS = 100;
 
 /**
  * Ubah status satu/beberapa destinasi lalu segarkan halaman.
@@ -39,9 +40,6 @@ export async function updateDestinationStatusesAction(input: {
     refresh();
     return { ok: true, ...result };
   } catch (error) {
-    return {
-      ok: false,
-      message: error instanceof Error ? error.message : "Status gagal diperbarui. Coba lagi.",
-    };
+    return { ok: false, message: apiErrorMessage(error, "Status gagal diperbarui. Coba lagi.") };
   }
 }

@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { EXPLORE_PARAMS, EXPLORE_PATH, buildExploreHref } from "@/lib/public-explore";
 import { CROWD_LEVEL_ORDER } from "@/lib/public-routes";
-import type { CrowdLevel, ExploreFilterOptions, ExploreFilters, MinRating, PublicCategoryId } from "@/types/public";
+import type { CrowdLevel, ExploreFilterOptions, ExploreFilters, MinRating } from "@/types/public";
 import { cn } from "@/utils/cn";
 import PriceRangeField from "./PriceRangeField";
 
@@ -50,7 +50,7 @@ export default function FilterPanel({
 
     const next: ExploreFilters = {
       search: filters.search,
-      categoryIds: data.getAll(EXPLORE_PARAMS.category) as PublicCategoryId[],
+      categoryId: text(EXPLORE_PARAMS.category),
       districtId: text(EXPLORE_PARAMS.district),
       maxPrice: price ? Number(price) : undefined,
       facilityIds: data.getAll(EXPLORE_PARAMS.facility) as string[],
@@ -76,18 +76,14 @@ export default function FilterPanel({
       {simulate && <input type="hidden" name={EXPLORE_PARAMS.simulate} value={simulate} />}
 
       <div className={cn("flex flex-col gap-6", inDrawer && "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 sm:px-6")}>
-        <FilterGroup legend="Kategori">
-          {options.categories.map((c) => (
-            <Checkbox
-              key={c.id}
-              name={EXPLORE_PARAMS.category}
-              value={c.id}
-              defaultChecked={filters.categoryIds.includes(c.id)}
-              label={c.name}
-              wrapperClassName="flex lg:min-h-8"
-            />
-          ))}
-        </FilterGroup>
+        <Select
+          label="Kategori"
+          name={EXPLORE_PARAMS.category}
+          placeholder="Semua kategori"
+          defaultValue={filters.categoryId ?? ""}
+          options={options.categories.map((c) => ({ value: c.id, label: c.name }))}
+          className="lg:h-10"
+        />
 
         <Select
           label="Kecamatan"
@@ -101,18 +97,18 @@ export default function FilterPanel({
         <PriceRangeField name={EXPLORE_PARAMS.price} scale={options.price} defaultValue={filters.maxPrice} />
 
         {options.facilities.length > 0 && (
-        <FilterGroup legend="Fasilitas">
-          {options.facilities.map((f) => (
-            <Checkbox
-              key={f.id}
-              name={EXPLORE_PARAMS.facility}
-              value={f.id}
-              defaultChecked={filters.facilityIds.includes(f.id)}
-              label={f.name}
-              wrapperClassName="flex lg:min-h-8"
-            />
-          ))}
-        </FilterGroup>
+          <FilterGroup legend="Fasilitas">
+            {options.facilities.map((f) => (
+              <Checkbox
+                key={f.id}
+                name={EXPLORE_PARAMS.facility}
+                value={f.id}
+                defaultChecked={filters.facilityIds.includes(f.id)}
+                label={f.name}
+                wrapperClassName="flex lg:min-h-8"
+              />
+            ))}
+          </FilterGroup>
         )}
 
         <FilterGroup legend="Tingkat keramaian">

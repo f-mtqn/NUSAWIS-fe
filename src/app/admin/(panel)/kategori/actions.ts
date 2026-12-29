@@ -3,15 +3,12 @@
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import {
-  coerceCategoryInput,
-  coerceDistrictInput,
-  coerceFacilityInput,
+  MASTER_LIMITS,
+  coerceNameInput,
   coerceThresholdsInput,
   formatThresholdSummary,
   isValidId,
-  validateCategoryInput,
-  validateDistrictInput,
-  validateFacilityInput,
+  validateNameInput,
   validateThresholdsInput,
 } from "@/lib/admin-master-data";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
@@ -24,7 +21,15 @@ import {
   updateDistrict,
   updateFacility,
 } from "@/services/admin";
-import type { MasterDataFieldErrors, MasterDataMutationResult } from "@/types/admin";
+import { ApiError } from "@/services/api";
+import { apiErrorMessage } from "@/services/backend";
+import type {
+  MasterData,
+  MasterDataFieldErrors,
+  MasterDataMutationResult,
+  MasterNameInput,
+  ReferenceOption,
+} from "@/types/admin";
 
 /*
  * Server Action Kelola Kategori & Data Dasar.
@@ -46,89 +51,91 @@ function revalidateAfterSave() {
 }
 
 function toFailure(error: unknown): MasterDataMutationResult {
-  const message = error instanceof Error ? error.message : "";
-  if (message.startsWith("NOT_FOUND:")) return { ok: false, reason: "not_found", message: message.slice(10).trim() };
-  if (message.startsWith("IN_USE:")) return { ok: false, reason: "in_use", message: message.slice(7).trim() };
-  return { ok: false, reason: "error", message: "Perubahan gagal disimpan. Periksa koneksi lalu coba lagi." };
+  const message = apiErrorMessage(error, "Perubahan gagal disimpan. Periksa koneksi lalu coba lagi.");
+  if (error instanceof ApiError) {
+    if (error.status === 404) return { ok: false, reason: "not_found", message };
+    // Nama bentrok / tidak valid menurut backend → tampil di bawah isian
+    if (error.details.name) return { ok: false, reason: "validation", errors: { name: error.details.name } };
+  }
+  return { ok: false, reason: "error", message };
+}
+
+/** Ubah nama kategori / kecamatan / fasilitas. */
+async function saveName(
+  request: { id: unknown; input: unknown },
+  config: {
+    pick: (data: MasterData) => ReferenceOption[];
+    label: string;
+    limits: { min: number; max: number };
+    save: (id: string, input: MasterNameInput) => Promise<void>;
+  }
+): Promise<MasterDataMutationResult> {
+  if (!isValidId(request.id)) return INVALID_ID;
+  const input = coerceNameInput(request.input);
+
+  try {
+    const rows = config.pick(await getMasterData());
+    const current = rows.find((row) => row.id === request.id);
+    if (!current) return { ok: false, reason: "not_found", message: `${config.label} tidak ditemukan.` };
+
+    const errors = validateNameInput(input, {
+      label: `Nama ${config.label.toLowerCase()}`,
+      limits: config.limits,
+      otherNames: rows.filter((row) => row.id !== current.id).map((row) => row.name),
+    });
+    if (hasErrors(errors)) return { ok: false, reason: "validation", errors };
+
+    await config.save(current.id, input);
+    revalidateAfterSave();
+    return { ok: true, message: `${config.label} ${current.name} diubah menjadi ${input.name}.` };
+  } catch (error) {
+    return toFailure(error);
+  }
 }
 
 export async function saveCategoryAction(request: { id: unknown; input: unknown }): Promise<MasterDataMutationResult> {
   await requireWorkspaceSession("admin");
-  if (!isValidId(request.id)) return INVALID_ID;
-  const input = coerceCategoryInput(request.input);
-  const errors = validateCategoryInput(input);
-  if (hasErrors(errors)) return { ok: false, reason: "validation", errors };
-
-  try {
-    const { categories } = await getMasterData();
-    const category = categories.find((c) => c.id === request.id);
-    if (!category) return { ok: false, reason: "not_found", message: "Kategori tidak ditemukan." };
-    await updateCategory(category.id, input);
-    revalidateAfterSave();
-    return { ok: true, message: `Deskripsi kategori ${category.name} diperbarui.` };
-  } catch (error) {
-    return toFailure(error);
-  }
+  return saveName(request, {
+    pick: (data) => data.categories,
+    label: "Kategori",
+    limits: MASTER_LIMITS.categoryName,
+    save: updateCategory,
+  });
 }
 
 export async function saveDistrictAction(request: { id: unknown; input: unknown }): Promise<MasterDataMutationResult> {
   await requireWorkspaceSession("admin");
-  if (!isValidId(request.id)) return INVALID_ID;
-  const input = coerceDistrictInput(request.input);
-
-  try {
-    const { districts, regionBounds } = await getMasterData();
-    const district = districts.find((d) => d.id === request.id);
-    if (!district) return { ok: false, reason: "not_found", message: "Kecamatan tidak ditemukan." };
-
-    const errors = validateDistrictInput(input, {
-      bounds: regionBounds,
-      otherNames: districts.filter((d) => d.id !== district.id).map((d) => d.name),
-    });
-    if (hasErrors(errors)) return { ok: false, reason: "validation", errors };
-
-    await updateDistrict(district.id, input);
-    revalidateAfterSave();
-    const renamed = district.name !== input.name;
-    return {
-      ok: true,
-      message: renamed
-        ? `Kecamatan ${district.name} diubah menjadi ${input.name}; ${district.usageCount} destinasi ikut diperbarui.`
-        : `Data Kecamatan ${input.name} diperbarui.`,
-    };
-  } catch (error) {
-    return toFailure(error);
-  }
+  return saveName(request, {
+    pick: (data) => data.districts,
+    label: "Kecamatan",
+    limits: MASTER_LIMITS.districtName,
+    save: updateDistrict,
+  });
 }
 
 /** Tambah (tanpa id) atau ubah fasilitas. */
 export async function saveFacilityAction(request: { id?: unknown; input: unknown }): Promise<MasterDataMutationResult> {
   await requireWorkspaceSession("admin");
-  if (request.id !== undefined && !isValidId(request.id)) return INVALID_ID;
-  const id = request.id as string | undefined;
-  const input = coerceFacilityInput(request.input);
+  if (request.id !== undefined) {
+    return saveName(
+      { id: request.id, input: request.input },
+      { pick: (data) => data.facilities, label: "Fasilitas", limits: MASTER_LIMITS.facilityName, save: updateFacility }
+    );
+  }
+  const input = coerceNameInput(request.input);
 
   try {
     const { facilities } = await getMasterData();
-    const current = id ? facilities.find((f) => f.id === id) : undefined;
-    if (id && !current) return { ok: false, reason: "not_found", message: "Fasilitas tidak ditemukan atau sudah dihapus." };
-
-    const errors = validateFacilityInput(input, {
-      otherNames: facilities.filter((f) => f.id !== id).map((f) => f.name),
+    const errors = validateNameInput(input, {
+      label: "Nama fasilitas",
+      limits: MASTER_LIMITS.facilityName,
+      otherNames: facilities.map((f) => f.name),
     });
     if (hasErrors(errors)) return { ok: false, reason: "validation", errors };
 
-    if (current) await updateFacility(current.id, input);
-    else await createFacility(input);
+    await createFacility(input);
     revalidateAfterSave();
-
-    const state = input.active ? "aktif" : "nonaktif";
-    return {
-      ok: true,
-      message: current
-        ? `Fasilitas ${input.name} diperbarui (${state}).`
-        : `Fasilitas ${input.name} ditambahkan (${state}).`,
-    };
+    return { ok: true, message: `Fasilitas ${input.name} ditambahkan.` };
   } catch (error) {
     return toFailure(error);
   }

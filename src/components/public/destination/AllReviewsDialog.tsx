@@ -57,13 +57,20 @@ export default function AllReviewsDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
           {reviews.length > 0 ? (
-            <ul className="space-y-3">
-              {reviews.map((review) => (
-                <li key={review.id}>
-                  <ReviewCard review={review} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="space-y-3">
+                {reviews.map((review) => (
+                  <li key={review.id}>
+                    <ReviewCard review={review} />
+                  </li>
+                ))}
+              </ul>
+              {summary.count > reviews.length && (
+                <p className="mt-4 text-center text-xs text-muted">
+                  Menampilkan {formatNumber(reviews.length)} ulasan terbaru dari {formatNumber(summary.count)}.
+                </p>
+              )}
+            </>
           ) : (
             <EmptyState
               className="rounded-2xl py-10"

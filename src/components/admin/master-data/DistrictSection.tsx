@@ -1,8 +1,7 @@
 "use client";
 
-import { formatCoordinate } from "@/lib/admin-destination-form";
 import { buildDestinationSearch } from "@/lib/admin-destinations";
-import type { DistrictMaster, GeoBounds } from "@/types/admin";
+import type { DistrictMaster } from "@/types/admin";
 import DistrictEditDialog from "./DistrictEditDialog";
 import { useDialogTarget } from "@/components/ui/FormDialog";
 import MasterDataListCard from "./MasterDataListCard";
@@ -10,17 +9,15 @@ import type { MasterDataColumn } from "./MasterDataTable";
 import { RowAction, RuleTag, UsageCount, numberWord } from "./shared";
 import type { ListControls, MasterDataActions, MasterDataRoutes } from "./types";
 
-/** Tab "Kecamatan": wilayah administratif tetap; nama & titik tengah dapat diperbarui. */
+/** Tab "Kecamatan": wilayah administratif tetap; namanya dapat diperbarui. */
 export default function DistrictSection({
   districts,
-  bounds,
   controls,
   routes,
   save,
   onSaved,
 }: {
   districts: DistrictMaster[];
-  bounds: GeoBounds;
   controls: ListControls;
   routes: MasterDataRoutes;
   save: MasterDataActions["saveDistrict"];
@@ -35,31 +32,19 @@ export default function DistrictSection({
       header: "Nama kecamatan",
       primary: true,
       cell: (d, layout) => (
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className={layout === "card" ? "text-base font-semibold text-ink" : "font-medium text-ink"}>{d.name}</span>
-          <span className="font-mono text-xs text-muted">{d.code}</span>
-        </div>
+        <span className={layout === "card" ? "text-base font-semibold text-ink" : "font-medium text-ink"}>{d.name}</span>
       ),
     },
     {
       key: "usage",
-      header: "Digunakan",
+      header: "Destinasi terbit",
       className: "whitespace-nowrap",
       cell: (d) => (
         <UsageCount
           count={d.usageCount}
           label={`di Kecamatan ${d.name}`}
-          href={`${routes.destinations}${buildDestinationSearch({ query: { districtId: d.id } })}`}
+          href={`${routes.destinations}${buildDestinationSearch({ query: { districtId: d.id, status: "PUBLISHED" } })}`}
         />
-      ),
-    },
-    {
-      key: "center",
-      header: "Titik tengah",
-      cell: (d) => (
-        <span className="font-mono text-xs tabular-nums text-slate-700">
-          {formatCoordinate(d.center.lat)}, {formatCoordinate(d.center.lng)}
-        </span>
       ),
     },
     {
@@ -85,7 +70,7 @@ export default function DistrictSection({
       <MasterDataListCard
         id="kecamatan"
         title="Kecamatan"
-        description={`${numberWord(districts.length).replace(/^./, (ch) => ch.toUpperCase())} kecamatan di Kabupaten ABC. Nama dan titik tengah dapat diperbarui.`}
+        description={`${numberWord(districts.length).replace(/^./, (ch) => ch.toUpperCase())} kecamatan di Kabupaten ABC. Namanya dapat diperbarui.`}
         noun="kecamatan"
         searchPlaceholder="Cari nama kecamatan"
         items={districts}
@@ -95,7 +80,7 @@ export default function DistrictSection({
           title: "Belum ada kecamatan",
           description: "Data wilayah belum tersedia dari server. Muat ulang halaman beberapa saat lagi.",
         }}
-        callout="Titik tengah menjadi posisi awal peta di Form Destinasi. Mengganti nama kecamatan ikut memperbarui destinasi dan alamat yang memakainya."
+        callout="Mengganti nama kecamatan langsung berlaku di semua destinasi yang berada di sana. Teks alamat destinasi tidak ikut berubah."
       />
 
       {editing && (
@@ -103,7 +88,6 @@ export default function DistrictSection({
           key={dialog.key}
           district={editing}
           districts={districts}
-          bounds={bounds}
           open={dialog.open}
           onClose={dialog.hide}
           onSaved={onSaved}

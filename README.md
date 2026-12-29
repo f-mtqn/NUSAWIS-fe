@@ -109,12 +109,13 @@ NEXT_PUBLIC_USE_MOCK=false
 
 Semua service layer berada di `src/services/` dan langsung mengarah ke `/api/v1`:
 
-- **Terintegrasi:**
-  - Auth & Profil (`src/services/auth/`): register, login, logout, `GET`/`PATCH /users/me`, ganti password, `POST /businesses`, `GET /businesses/me`
-  - Publik (`src/services/public/`): daftar/pencarian/detail destinasi, rating, favorit, rekomendasi, serta CRUD & fitur *itinerary cerdas* (`/generate`, `/regenerate`, `/reroll`)
-- **Menunggu endpoint backend:**
-  - Daftar ulasan publik pada detail destinasi
-  - Endpoint area **Admin** (`src/services/admin/`), **Pengelola** (`src/services/pengelola/`), dan **Usaha Saya** (`src/services/pengusaha/`) — menampilkan error state hingga backend menyediakan endpoint terkait.
+- **Auth & Profil** (`auth/`): register, login, logout, `GET`/`PATCH /users/me`, ganti password, ajukan usaha.
+- **Publik** (`public/`): pencarian & filter destinasi, detail, daftar ulasan & beri rating, favorit, rekomendasi, *itinerary cerdas*. Kategori, kecamatan, dan fasilitas diambil dari `/categories`, `/districts`, `/facilities`.
+- **Admin** (`admin/`): destinasi & foto, akun & penugasan, data dasar & ambang keramaian, verifikasi usaha, riwayat, statistik (maks. 90 hari).
+- **Pengelola** (`pengelola/`): ringkasan, input pengunjung, info & foto wisata, verifikasi usaha, statistik.
+- **Usaha Saya** (`pengusaha/`): ringkasan, profil, produk, galeri foto.
+
+Komponen bertanda `BELUM DIPASANG` di kodenya sudah punya tampilan, tetapi backend belum menyediakan datanya: distribusi rating per bintang, tren rating & kata kunci per destinasi, menautkan usaha ke destinasi oleh pemilik, dan mengubah urutan foto usaha.
 
 ---
 

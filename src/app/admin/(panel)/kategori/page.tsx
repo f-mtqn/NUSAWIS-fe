@@ -3,9 +3,8 @@ import { Suspense } from "react";
 import { MasterDataErrorState, MasterDataSkeleton } from "@/components/admin/master-data/MasterDataStates";
 import MasterDataView from "@/components/admin/master-data/MasterDataView";
 import AdminPageHeader from "@/components/admin/shell/AdminPageHeader";
-import { parseMasterDataParams } from "@/lib/admin-master-data";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
-import { getMasterData, type MockSimulation } from "@/services/admin";
+import { getMasterData } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { MasterData } from "@/types/admin";
 import {
@@ -18,14 +17,11 @@ import {
 
 export const metadata: Metadata = { title: "Kelola Kategori & Data Dasar" };
 
-const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
-
 /**
  * Kelola Kategori & Data Dasar: kategori, kecamatan, fasilitas, dan ambang keramaian.
- * Header statis langsung tampil; data di-stream di dalam Suspense karena bergantung
- * query string (?simulate= untuk mode mock).
+ * Header statis langsung tampil; data di-stream di dalam Suspense karena bergantung pada sesi.
  */
-export default function MasterDataPage({ searchParams }: PageProps<"/admin/kategori">) {
+export default function MasterDataPage() {
   return (
     <>
       <AdminPageHeader
@@ -39,19 +35,18 @@ export default function MasterDataPage({ searchParams }: PageProps<"/admin/kateg
       />
 
       <Suspense fallback={<MasterDataSkeleton />}>
-        <MasterDataContent searchParams={searchParams} />
+        <MasterDataContent />
       </Suspense>
     </>
   );
 }
 
-async function MasterDataContent({ searchParams }: { searchParams: PageProps<"/admin/kategori">["searchParams"] }) {
+async function MasterDataContent() {
   await requireWorkspaceSession("admin");
-  const { simulate } = parseMasterDataParams(await searchParams);
 
   let data: MasterData;
   try {
-    data = await getMasterData(SIMULATIONS.find((s) => s === simulate));
+    data = await getMasterData();
   } catch (error) {
     // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;

@@ -8,11 +8,8 @@ import PengelolaPageHeader from "@/components/pengelola/shell/PengelolaPageHeade
 import UpdateInfoView from "@/components/pengelola/update-info/UpdateInfoView";
 import {
   DESTINATION_PARAM,
-  SIMULATE_PARAM,
   parseDestinationParam,
-  parsePengelolaSimulation,
   pengelolaHref,
-  toMockSimulation,
 } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 import { getDestinationInfo, getPengelolaContext, type PengelolaContext } from "@/services/pengelola";
@@ -39,7 +36,6 @@ async function UpdateInfoContent({
   await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
-  const simulate = toMockSimulation(parsePengelolaSimulation(params[SIMULATE_PARAM]));
 
   let context: PengelolaContext;
   try {
@@ -73,7 +69,7 @@ async function UpdateInfoContent({
   let info: DestinationInfo | null = null;
   let errorMessage: string | undefined;
   try {
-    info = await getDestinationInfo(destination.id, simulate);
+    info = await getDestinationInfo(destination.id);
   } catch (error) {
     errorMessage = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
   }

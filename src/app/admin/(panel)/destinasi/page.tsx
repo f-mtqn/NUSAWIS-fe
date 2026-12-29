@@ -12,8 +12,8 @@ import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
   getDestinationById,
   getDestinationFilterOptions,
+  getDestinationTotal,
   getDestinations,
-  type MockSimulation,
 } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { DestinationFilterOptions, DestinationListItem, DestinationListResult } from "@/types/admin";
@@ -22,11 +22,7 @@ import { updateDestinationStatusesAction } from "./actions";
 
 export const metadata: Metadata = { title: "Kelola Destinasi" };
 
-const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
-
 type Params = PageProps<"/admin/destinasi">["searchParams"];
-
-const toSimulation = (value?: string) => SIMULATIONS.find((s) => s === value);
 
 export default function AdminDestinationsPage({ searchParams }: PageProps<"/admin/destinasi">) {
   return (
@@ -38,7 +34,7 @@ export default function AdminDestinationsPage({ searchParams }: PageProps<"/admi
             <p>
               Kelola{" "}
               <Suspense fallback={<span className="inline-block h-4 w-8 animate-pulse rounded bg-slate-200 align-middle" />}>
-                <ScopeTotal searchParams={searchParams} />
+                <ScopeTotal />
               </Suspense>{" "}
               destinasi di seluruh Kabupaten ABC. Pilih satu atau beberapa destinasi untuk memperbarui status.
             </p>
@@ -62,12 +58,8 @@ export default function AdminDestinationsPage({ searchParams }: PageProps<"/admi
 }
 
 /** Jumlah seluruh destinasi dalam cakupan (tanpa filter) untuk deskripsi header. */
-async function ScopeTotal({ searchParams }: { searchParams: Params }) {
-  const { simulate } = parseDestinationParams(await searchParams);
-  const scopeTotal = await getDestinations({ page: 1, pageSize: 1 }, toSimulation(simulate)).then(
-    (r) => r.scopeTotal,
-    () => null
-  );
+async function ScopeTotal() {
+  const scopeTotal = await getDestinationTotal().catch(() => null);
   if (scopeTotal === null) return <>seluruh</>;
   return <strong className="font-semibold text-ink">{formatNumber(scopeTotal)}</strong>;
 }
@@ -75,12 +67,11 @@ async function ScopeTotal({ searchParams }: { searchParams: Params }) {
 async function DestinationsContent({ searchParams }: { searchParams: Params }) {
   await requireWorkspaceSession("admin");
   const state = parseDestinationParams(await searchParams);
-  const simulate = toSimulation(state.simulate);
 
   let data: [DestinationListResult, DestinationFilterOptions, DestinationListItem | null];
   try {
     data = await Promise.all([
-      getDestinations(state.query, simulate),
+      getDestinations(state.query),
       getDestinationFilterOptions(),
       // ?tinjau=<id> membuka panel detail, meski destinasinya di luar halaman/filter aktif
       state.detailId ? getDestinationById(state.detailId) : Promise.resolve(null),

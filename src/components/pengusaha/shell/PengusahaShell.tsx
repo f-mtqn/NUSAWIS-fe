@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import WorkspaceShell from "@/components/shell/WorkspaceShell";
 import {
   PENGUSAHA_HOME,
@@ -16,6 +19,7 @@ export default function PengusahaShell({
   sidebarHeader: ReactNode;
   children: ReactNode;
 }) {
+  const { logout } = useAuth();
   return (
     <WorkspaceShell
       homeHref={PENGUSAHA_HOME}
@@ -29,6 +33,7 @@ export default function PengusahaShell({
       secondaryNavLabel="Tautan akun usaha"
       userMenu={userMenu}
       sidebarHeader={sidebarHeader}
+      logoutAction={logout}
     >
       {children}
     </WorkspaceShell>

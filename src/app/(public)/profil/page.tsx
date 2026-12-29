@@ -8,73 +8,87 @@ import Container from "@/components/layouts/Container";
 import { Button } from "@/components/ui/Button";
 import TextField from "@/components/ui/TextField";
 import { getPublicCategories } from "@/services/public";
+import { NAME_MAX_LENGTH, PASSWORD_HINT, PASSWORD_MAX_LENGTH } from "@/lib/account";
+import { BUSINESS_LIMITS, validateBusinessProfileInput } from "@/lib/pengusaha";
 import { ApiError } from "@/services/api";
+import { apiErrorMessage } from "@/services/backend";
 import {
   changePassword,
   getMyBusiness,
   submitBusiness,
   updateMe,
 } from "@/services/auth";
-import type { BusinessSubmissionOut } from "@/types/auth";
+import type { BusinessSubmissionOut, UserOut } from "@/types/auth";
+import type { BusinessProfileErrors, BusinessProfileInput } from "@/types/pengusaha";
+
+const EMPTY_BUSINESS: BusinessProfileInput = { name: "", categoryId: "", address: "", contact: "", description: "" };
 
 
+/** Belum masuk → /login. Isi halaman baru dipasang setelah data akun ada. */
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, loading, setUser } = useAuth();
+  const { user, loading } = useAuth();
 
-  const [name, setName] = useState("");
+  useEffect(() => {
+    if (!loading && !user) router.replace("/login?redirect=/profil");
+  }, [loading, user, router]);
+
+  if (loading || !user) {
+    return (
+      <Container className="py-12">
+        <p className="text-sm text-muted">Memuat profil...</p>
+      </Container>
+    );
+  }
+  return <ProfileContent key={user.id} user={user} />;
+}
+
+function ProfileContent({ user }: { user: UserOut }) {
+  const router = useRouter();
+  const { setUser } = useAuth();
+  const isWisatawan = user.role === "USER";
+
+  const [name, setName] = useState(user.name);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
   const [profileErr, setProfileErr] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwErr, setPwErr] = useState<string | null>(null);
   const [savingPw, setSavingPw] = useState(false);
 
   const [business, setBusiness] = useState<BusinessSubmissionOut | null>(null);
-  const [businessLoaded, setBusinessLoaded] = useState(false);
+  const [businessState, setBusinessState] = useState<"loading" | "ready" | "error">("loading");
   const [showReapplyForm, setShowReapplyForm] = useState(false);
 
-  const [bizName, setBizName] = useState("");
-  const [bizCategoryId, setBizCategoryId] = useState<number | null>(null);
+  const [biz, setBiz] = useState<BusinessProfileInput>(EMPTY_BUSINESS);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-
-  // Kategori diambil dari backend (belum ada endpoint khusus; dikumpulkan dari data destinasi).
-  useEffect(() => {
-    void getPublicCategories()
-      .then((items) => {
-        const list = items.map((c) => ({ id: c.apiId, name: c.name }));
-        setCategories(list);
-        setBizCategoryId((current) => current ?? list[0]?.id ?? null);
-      })
-      .catch(() => setCategories([]));
-  }, []);
-  const [bizDesc, setBizDesc] = useState("");
-  const [bizAddress, setBizAddress] = useState("");
-  const [bizContact, setBizContact] = useState("");
+  const [bizFieldErrors, setBizFieldErrors] = useState<BusinessProfileErrors>({});
   const [bizErr, setBizErr] = useState<string | null>(null);
-  const [bizMsg, setBizMsg] = useState<string | null>(null);
   const [savingBiz, setSavingBiz] = useState(false);
 
+  // Hanya Wisatawan yang bisa mengajukan usaha (SDD 9.1)
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login?redirect=/profil");
-      return;
-    }
-    if (user) {
-      setName(user.name);
-      if (user.role === "USER") {
-        void getMyBusiness()
-          .then((res) => setBusiness(res))
-          .catch(() => setBusiness(null))
-          .finally(() => setBusinessLoaded(true));
-      } else {
-        setBusinessLoaded(true);
-      }
-    }
-  }, [loading, user, router]);
+    if (!isWisatawan) return;
+    void getMyBusiness()
+      .then((res) => {
+        setBusiness(res);
+        setBusinessState("ready");
+      })
+      .catch(() => setBusinessState("error"));
+    void getPublicCategories()
+      .then((items) => setCategories(items.map((c) => ({ id: c.apiId, name: c.name }))))
+      .catch(() => setCategories([]));
+  }, [isWisatawan]);
+
+  const changeBiz = (patch: Partial<BusinessProfileInput>) => {
+    setBiz((current) => ({ ...current, ...patch }));
+    setBizFieldErrors((current) => ({
+      ...current,
+      ...Object.fromEntries(Object.keys(patch).map((key) => [key, undefined])),
+    }));
+  };
 
   async function handleProfileSubmit(e: FormEvent) {
     e.preventDefault();
@@ -95,7 +109,6 @@ export default function ProfilePage() {
   async function handlePasswordSubmit(e: FormEvent) {
     e.preventDefault();
     setSavingPw(true);
-    setPwMsg(null);
     setPwErr(null);
     try {
       await changePassword({
@@ -113,42 +126,32 @@ export default function ProfilePage() {
 
   async function handleBusinessSubmit(e: FormEvent) {
     e.preventDefault();
-    if (bizCategoryId === null) {
-      setBizErr("Kategori belum dimuat dari server. Coba muat ulang halaman.");
-      return;
-    }
-    setSavingBiz(true);
+    const errors = validateBusinessProfileInput(biz);
+    setBizFieldErrors(errors);
     setBizErr(null);
-    setBizMsg(null);
+    if (Object.keys(errors).length > 0) return;
+
+    setSavingBiz(true);
     try {
       const created = await submitBusiness({
-        name: bizName,
-        category_id: bizCategoryId,
-        description: bizDesc || undefined,
-        address: bizAddress || undefined,
-        contact: bizContact || undefined,
+        name: biz.name.trim(),
+        category_id: Number(biz.categoryId),
+        description: biz.description.trim() || undefined,
+        address: biz.address.trim() || undefined,
+        contact: biz.contact.trim() || undefined,
       });
       setBusiness(created);
+      setBiz(EMPTY_BUSINESS);
       setShowReapplyForm(false);
-      setBizMsg("Pengajuan usaha berhasil dikirim.");
     } catch (err) {
-      setBizErr(err instanceof ApiError ? err.message : "Gagal mengajukan usaha.");
+      setBizErr(apiErrorMessage(err, "Gagal mengajukan usaha. Periksa koneksi lalu coba lagi."));
     } finally {
       setSavingBiz(false);
     }
   }
 
-  if (loading || !user) {
-    return (
-      <Container className="py-12">
-        <p className="text-sm text-muted">Memuat profil...</p>
-      </Container>
-    );
-  }
-
   const canShowBusinessForm =
-    user.role === "USER" &&
-    businessLoaded &&
+    businessState === "ready" &&
     (!business || (business.status === "REJECTED" && showReapplyForm));
 
   return (
@@ -169,6 +172,7 @@ export default function ProfilePage() {
               label="Nama Lengkap"
               name="name"
               required
+              maxLength={NAME_MAX_LENGTH}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -192,6 +196,7 @@ export default function ProfilePage() {
               name="current_password"
               type="password"
               required
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
             />
@@ -200,11 +205,13 @@ export default function ProfilePage() {
               name="new_password"
               type="password"
               required
+              autoComplete="new-password"
+              maxLength={PASSWORD_MAX_LENGTH}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
+            <p className="text-xs text-muted">{PASSWORD_HINT}</p>
             {pwErr && <p className="text-sm text-red-600">{pwErr}</p>}
-            {pwMsg && <p className="text-sm text-emerald-700">{pwMsg}</p>}
             <Button type="submit" variant="outline" disabled={savingPw}>
               {savingPw ? "Memproses..." : "Ganti Kata Sandi"}
             </Button>
@@ -212,9 +219,13 @@ export default function ProfilePage() {
         </section>
 
         {/* Pengajuan Usaha (Khusus Role USER sesuai SDD 9.1) */}
-        {user.role === "USER" && businessLoaded && (
+        {isWisatawan && businessState !== "loading" && (
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 className="text-lg font-semibold text-ink">Usaha Saya</h2>
+
+            {businessState === "error" && (
+              <p className="mt-4 text-sm text-red-600">Status usaha gagal dimuat. Muat ulang halaman untuk mencoba lagi.</p>
+            )}
 
             {business && business.status === "PENDING" && (
               <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
@@ -264,40 +275,51 @@ export default function ProfilePage() {
                   name="biz_name"
                   placeholder="Contoh: Warung Makan Bu Sri"
                   required
-                  value={bizName}
-                  onChange={(e) => setBizName(e.target.value)}
+                  maxLength={BUSINESS_LIMITS.name}
+                  value={biz.name}
+                  onChange={(e) => changeBiz({ name: e.target.value })}
                 />
+                <FieldError message={bizFieldErrors.name} />
                 <div>
                   <label htmlFor="biz-category" className="mb-2 block text-sm font-medium">
                     Kategori
                   </label>
                   <select
                     id="biz-category"
-                    value={bizCategoryId ?? ""}
-                    onChange={(e) => setBizCategoryId(Number(e.target.value))}
+                    value={biz.categoryId}
+                    onChange={(e) => changeBiz({ categoryId: e.target.value })}
                     className="h-[52px] w-full rounded-lg border border-line bg-white px-3 text-[15px]"
                   >
+                    <option value="" disabled>
+                      {categories.length > 0 ? "Pilih kategori" : "Kategori belum dimuat"}
+                    </option>
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
                       </option>
                     ))}
                   </select>
+                  <FieldError message={bizFieldErrors.categoryId} />
                 </div>
                 <TextField
                   label="Alamat"
                   name="biz_address"
                   placeholder="Jl. Pantai No. 5"
-                  value={bizAddress}
-                  onChange={(e) => setBizAddress(e.target.value)}
+                  maxLength={BUSINESS_LIMITS.address}
+                  value={biz.address}
+                  onChange={(e) => changeBiz({ address: e.target.value })}
                 />
+                <FieldError message={bizFieldErrors.address} />
                 <TextField
                   label="Kontak / Telepon"
                   name="biz_contact"
                   placeholder="0812-3456-7890"
-                  value={bizContact}
-                  onChange={(e) => setBizContact(e.target.value)}
+                  type="tel"
+                  maxLength={BUSINESS_LIMITS.contact}
+                  value={biz.contact}
+                  onChange={(e) => changeBiz({ contact: e.target.value })}
                 />
+                <FieldError message={bizFieldErrors.contact} />
                 <div>
                   <label htmlFor="biz-desc" className="mb-2 block text-sm font-medium">
                     Deskripsi
@@ -305,14 +327,15 @@ export default function ProfilePage() {
                   <textarea
                     id="biz-desc"
                     rows={3}
-                    value={bizDesc}
-                    onChange={(e) => setBizDesc(e.target.value)}
+                    maxLength={BUSINESS_LIMITS.description}
+                    value={biz.description}
+                    onChange={(e) => changeBiz({ description: e.target.value })}
                     placeholder="Ceritakan singkat tentang usaha Anda"
                     className="w-full rounded-lg border border-line bg-white p-3 text-[15px]"
                   />
+                  <FieldError message={bizFieldErrors.description} />
                 </div>
                 {bizErr && <p className="text-sm text-red-600">{bizErr}</p>}
-                {bizMsg && <p className="text-sm text-emerald-700">{bizMsg}</p>}
                 <Button type="submit" disabled={savingBiz}>
                   {savingBiz ? "Mengirim..." : "Ajukan Usaha"}
                 </Button>
@@ -323,4 +346,8 @@ export default function ProfilePage() {
       </div>
     </Container>
   );
+}
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p className="!mt-1.5 text-xs text-red-600">{message}</p> : null;
 }

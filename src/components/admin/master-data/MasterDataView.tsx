@@ -52,7 +52,7 @@ export default function MasterDataView({
 
   /* ---------- URL ---------- */
   const hrefFor = (t: MasterDataTab, list?: ListState) =>
-    `${pathname}${buildMasterDataSearch({ tab: t, search: list?.search, page: list?.page, simulate: url.simulate })}`;
+    `${pathname}${buildMasterDataSearch({ tab: t, search: list?.search, page: list?.page })}`;
   const listOf = (t: MasterDataTab) => (t === "ambang" ? undefined : lists[t]);
 
   const selectTab = (next: MasterDataTab) => {
@@ -140,7 +140,6 @@ export default function MasterDataView({
         "kategori",
         <CategorySection
           categories={data.categories}
-          totalDestinations={data.totalDestinations}
           controls={controlsFor("kategori")}
           routes={routes}
           save={actions.saveCategory}
@@ -151,7 +150,6 @@ export default function MasterDataView({
         "kecamatan",
         <DistrictSection
           districts={data.districts}
-          bounds={data.regionBounds}
           controls={controlsFor("kecamatan")}
           routes={routes}
           save={actions.saveDistrict}
@@ -167,7 +165,6 @@ export default function MasterDataView({
       <ReferenceSummary
         districtCount={data.districts.length}
         facilityCount={data.facilities.length}
-        inactiveFacilityCount={data.facilities.filter((f) => !f.active).length}
         thresholds={data.thresholds}
         hrefForTab={(t) => hrefFor(t, listOf(t))}
         onSelectTab={selectTabFromSummary}

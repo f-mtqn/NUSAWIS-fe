@@ -12,14 +12,11 @@ import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 /**
  * Placeholder ringan untuk halaman admin yang belum dibangun (di luar lingkup
  * fitur Ringkasan). Hanya path yang terdaftar di admin-navigation yang valid;
- * selain itu → 404. Hapus entri di sini saat halaman aslinya dibuat.
+ * selain itu → 404. Saat ini semua halaman sudah dibuat, jadi route ini hanya menjawab 404.
+ * Tanpa generateStaticParams: Next.js menolak daftar kosong saat cacheComponents aktif.
  */
+export const instant = false;
 
-export function generateStaticParams() {
-  return ADMIN_PLACEHOLDER_PAGES.map((p) => ({
-    section: p.href.slice(`${ADMIN_HOME}/`.length).split("/"),
-  }));
-}
 
 export default function AdminPlaceholderPage(props: PageProps<"/admin/[...section]">) {
   return (

@@ -19,7 +19,6 @@ export const DESTINATION_PARAMS = {
   detail: "tinjau",
   /** Diisi Form Destinasi setelah simpan berhasil (dibuat | diubah); dihapus dari URL setelah ditampilkan */
   saved: "disimpan",
-  simulate: "simulate",
 } as const;
 
 export type DestinationSavedFlag = "dibuat" | "diubah";
@@ -40,8 +39,6 @@ export interface DestinationPageState {
   detailId?: string;
   /** Destinasi baru saja disimpan dari Form Destinasi */
   saved?: DestinationSavedFlag;
-  /** Simulasi mode mock (empty | error | slow), diteruskan saat navigasi */
-  simulate?: string;
 }
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -66,7 +63,6 @@ export function parseDestinationParams(params: RawParams): DestinationPageState 
     },
     detailId: first(params[DESTINATION_PARAMS.detail]) || undefined,
     saved: SAVED_FLAGS.find((f) => f === first(params[DESTINATION_PARAMS.saved])),
-    simulate: first(params[DESTINATION_PARAMS.simulate]) || undefined,
   };
 }
 
@@ -75,7 +71,6 @@ export function buildDestinationSearch(state: {
   query: DestinationListQuery;
   detailId?: string;
   saved?: DestinationSavedFlag;
-  simulate?: string;
 }) {
   const { query } = state;
   const sp = new URLSearchParams();
@@ -86,7 +81,6 @@ export function buildDestinationSearch(state: {
   if (query.page && query.page > 1) sp.set(DESTINATION_PARAMS.page, String(query.page));
   if (state.detailId) sp.set(DESTINATION_PARAMS.detail, state.detailId);
   if (state.saved) sp.set(DESTINATION_PARAMS.saved, state.saved);
-  if (state.simulate) sp.set(DESTINATION_PARAMS.simulate, state.simulate);
   const qs = sp.toString();
   return qs ? `?${qs}` : "";
 }

@@ -21,9 +21,12 @@ const businessReviewHref = (id: string) =>
   `${ADMIN_ROUTES.businessVerification}${buildBusinessSearch({ query: { status: "PENDING" }, reviewId: id })}`;
 
 export default function SummaryView({ summary }: { summary: AdminSummary }) {
-  const { period, destinations, pendingBusinesses, activeUsers, searches, visits } = summary;
+  const { period, destinations, pendingBusinesses, pageViews, searches, visits } = summary;
   const rangeShort = formatRangeShort(period.start, period.end);
   const rangeLong = formatRangeLong(period.start, period.end);
+
+  // Periode Ringkasan ikut dibawa agar Statistik & KPI membuka periode yang sama
+  const statisticsHref = `${ADMIN_ROUTES.statistics}${buildStatisticsSearch({ days: period.days })}`;
 
   const kpis: KpiCardProps[] = [
     {
@@ -42,20 +45,19 @@ export default function SummaryView({ summary }: { summary: AdminSummary }) {
       highlight: pendingBusinesses.total > 0,
     },
     {
-      label: "Pengguna aktif",
-      value: activeUsers.total,
-      caption: `Unik · ${rangeShort}`,
-      icon: "users",
-      href: ADMIN_ROUTES.accounts,
-      change: percentChange(activeUsers.total, activeUsers.previousTotal),
+      label: "Halaman destinasi dilihat",
+      value: pageViews.total,
+      caption: rangeShort,
+      icon: "eye",
+      href: statisticsHref,
+      change: percentChange(pageViews.total, pageViews.previousTotal),
     },
     {
       label: "Total pencarian",
       value: searches.total,
       caption: rangeShort,
       icon: "search",
-      // Periode Ringkasan ikut dibawa agar Statistik & KPI membuka periode yang sama
-      href: `${ADMIN_ROUTES.statistics}${buildStatisticsSearch({ period: { from: period.start, to: period.end } })}`,
+      href: statisticsHref,
       change: percentChange(searches.total, searches.previousTotal),
     },
   ];
@@ -94,10 +96,7 @@ export default function SummaryView({ summary }: { summary: AdminSummary }) {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2">
-        <CategoryBars
-          categories={summary.topCategories}
-          description={`Kunjungan per kategori · ${rangeShort}`}
-        />
+        <CategoryBars categories={summary.publishedByCategory} />
         <TrendSection
           id="pencarian"
           title="Pencarian per hari"
@@ -119,9 +118,10 @@ export default function SummaryView({ summary }: { summary: AdminSummary }) {
       <aside className="flex gap-3 rounded-xl border border-slate-200 bg-white/60 p-4 text-xs leading-relaxed text-muted">
         <AdminIcon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
         <p>
-          <strong className="font-semibold text-slate-600">Pengguna aktif</strong> adalah akun unik dengan aktivitas
-          dalam periode. <strong className="font-semibold text-slate-600">Pencarian</strong> adalah jumlah permintaan
-          pencarian, bukan pengguna unik. Semua metrik periode konsisten dengan Statistik &amp; KPI.
+          <strong className="font-semibold text-slate-600">Kunjungan</strong> adalah pengunjung masuk yang dicatat pengelola.{" "}
+          <strong className="font-semibold text-slate-600">Halaman dilihat</strong> dan{" "}
+          <strong className="font-semibold text-slate-600">pencarian</strong> adalah jumlah permintaan, bukan pengguna unik.
+          Semua metrik periode konsisten dengan Statistik &amp; KPI.
         </p>
       </aside>
     </div>

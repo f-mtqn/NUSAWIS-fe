@@ -4,6 +4,7 @@ import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
+  MAX_ASSIGNMENTS,
   ROLE_META,
   coerceDestinationIds,
   deactivateGuard,
@@ -14,11 +15,13 @@ import {
 } from "@/lib/admin-accounts";
 import {
   getAccountDetail,
-  getAccounts,
+  getActiveAdminCount,
   updateAccountAssignments,
   updateAccountRole,
   updateAccountStatus,
 } from "@/services/admin";
+import { ApiError } from "@/services/api";
+import { apiErrorMessage } from "@/services/backend";
 import type { AccountMutationResult } from "@/types/admin";
 
 /*
@@ -30,19 +33,12 @@ import type { AccountMutationResult } from "@/types/admin";
 const INVALID: AccountMutationResult = { ok: false, reason: "not_found", message: "Akun tidak valid." };
 
 function toFailure(error: unknown): AccountMutationResult {
-  const message = error instanceof Error ? error.message : "";
-  const match = /^(NOT_FOUND|SELF|LAST_ADMIN|VALIDATION):\s*(.*)$/.exec(message);
-  if (match) {
-    const reason = ({ NOT_FOUND: "not_found", SELF: "self", LAST_ADMIN: "last_admin", VALIDATION: "validation" } as const)[
-      match[1] as "NOT_FOUND" | "SELF" | "LAST_ADMIN" | "VALIDATION"
-    ];
-    return { ok: false, reason, message: match[2] };
-  }
-  return { ok: false, reason: "error", message: "Perubahan gagal disimpan. Periksa koneksi lalu coba lagi." };
+  const message = apiErrorMessage(error, "Perubahan gagal disimpan. Periksa koneksi lalu coba lagi.");
+  return { ok: false, reason: error instanceof ApiError && error.status === 404 ? "not_found" : "error", message };
 }
 
 async function loadAccount(id: string) {
-  const [account, { activeAdminCount }] = await Promise.all([getAccountDetail(id), getAccounts({ pageSize: 1 })]);
+  const [account, activeAdminCount] = await Promise.all([getAccountDetail(id), getActiveAdminCount()]);
   return { account, activeAdminCount };
 }
 
@@ -108,7 +104,7 @@ export async function saveAssignmentsAction(request: { id: unknown; destinationI
   await requireWorkspaceSession("admin");
   if (!isAccountId(request.id)) return INVALID;
   const destinationIds = coerceDestinationIds(request.destinationIds);
-  if (!destinationIds) return { ok: false, reason: "validation", message: "Daftar destinasi tidak valid (maksimal 20)." };
+  if (!destinationIds) return { ok: false, reason: "validation", message: `Daftar destinasi tidak valid (maksimal ${MAX_ASSIGNMENTS}).` };
 
   try {
     const account = await getAccountDetail(request.id);

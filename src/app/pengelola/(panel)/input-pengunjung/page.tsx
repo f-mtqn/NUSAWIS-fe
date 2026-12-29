@@ -8,22 +8,13 @@ import { VisitorEntrySkeleton } from "@/components/pengelola/shared/PengelolaSke
 import PengelolaPageHeader from "@/components/pengelola/shell/PengelolaPageHeader";
 import {
   DESTINATION_PARAM,
-  SIMULATE_PARAM,
-  crowdSnapshot,
   parseDestinationParam,
-  parsePengelolaSimulation,
   pengelolaHref,
-  toMockSimulation,
 } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
-import {
-  getCrowdThresholds,
-  getPengelolaContext,
-  getVisitorDayLog,
-  type PengelolaContext,
-} from "@/services/pengelola";
+import { getPengelolaContext, getVisitorDayLog, type PengelolaContext } from "@/services/pengelola";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
-import type { CrowdRule, VisitorLogResult } from "@/types/pengelola";
+import type { VisitorDayLog } from "@/types/pengelola";
 import { recordVisitorEntryAction } from "./actions";
 
 export const metadata: Metadata = { title: "Input Pengunjung" };
@@ -45,7 +36,6 @@ async function VisitorEntryContent({
   await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
-  const simulate = toMockSimulation(parsePengelolaSimulation(params[SIMULATE_PARAM]));
 
   let context: PengelolaContext;
   try {
@@ -76,16 +66,15 @@ async function VisitorEntryContent({
   );
   const contextCard = <DestinationContextCard destinations={context.destinations} currentId={destination.id} />;
 
-  let loaded: { log: VisitorLogResult; rule: CrowdRule } | null = null;
+  let log: VisitorDayLog | null = null;
   let errorMessage: string | undefined;
   try {
-    const [log, rule] = await Promise.all([getVisitorDayLog(destination.id, simulate), getCrowdThresholds()]);
-    loaded = { log, rule };
+    log = await getVisitorDayLog(destination.id);
   } catch (error) {
     errorMessage = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
   }
 
-  if (!loaded) {
+  if (!log) {
     return (
       <>
         {header}
@@ -100,13 +89,6 @@ async function VisitorEntryContent({
     );
   }
 
-  const crowd = crowdSnapshot({
-    current: loaded.log.totals.inside,
-    capacity: destination.capacity,
-    rule: loaded.rule,
-    updatedAt: loaded.log.updatedAt,
-  });
-
   return (
     <>
       {header}
@@ -115,9 +97,7 @@ async function VisitorEntryContent({
         <VisitorEntryView
           key={destination.id}
           destination={destination}
-          initialLog={loaded.log}
-          initialCrowd={crowd}
-          rule={loaded.rule}
+          initialLog={log}
           record={recordVisitorEntryAction}
         />
       </div>

@@ -19,6 +19,7 @@ import {
   updatePublicItinerary,
 } from "@/services/public";
 import type { ItineraryMutationResult } from "@/types/public";
+import { isUuid } from "@/utils/uuid";
 
 /*
  * Server Action itinerary. Semua input divalidasi ulang di server karena
@@ -148,7 +149,7 @@ export async function regenerateItineraryAction(id: unknown, input: unknown): Pr
 
 export async function rerollStopAction(id: unknown, itemId: unknown): Promise<ItineraryMutationResult> {
   if (typeof id !== "string" || !id) return { ok: false, message: "Itinerary tidak valid." };
-  if (typeof itemId !== "number" || !Number.isInteger(itemId) || itemId <= 0) {
+  if (!isUuid(itemId)) {
     return { ok: false, message: "Simpan itinerary dulu sebelum mengganti destinasi ini." };
   }
 

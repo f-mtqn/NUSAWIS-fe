@@ -1,6 +1,5 @@
 "use server";
 
-import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { revalidatePath } from "next/cache";
 import {
   coerceDestinationInfoInput,
@@ -8,13 +7,26 @@ import {
   validateDestinationInfoInput,
 } from "@/lib/pengelola";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
+import { ApiError } from "@/services/api";
+import { requireWorkspaceSession } from "@/services/auth/workspace-session";
+import { apiErrorMessage } from "@/services/backend";
 import { saveDestinationInfo } from "@/services/pengelola";
-import type { SaveDestinationInfoResult } from "@/types/pengelola";
+import type { DestinationInfoErrors, SaveDestinationInfoResult } from "@/types/pengelola";
+
+/** Nama field backend → nama field form */
+const FIELD_ERRORS: Record<string, keyof DestinationInfoErrors> = {
+  description: "description",
+  open_hours: "operatingDays",
+  contact: "contact",
+  price_min: "priceMin",
+  price_max: "priceMax",
+  facilities: "facilities",
+};
 
 /**
  * Server Action Update Info Wisata. Validasi yang sama dengan klien dijalankan
- * ulang di server (wajib isi, harga ≥ 0, harga minimum ≤ maksimum, jam tutup
- * setelah jam buka).
+ * ulang di server (batas panjang, nomor telepon, harga minimum ≤ maksimum, jam
+ * tutup setelah jam buka).
  */
 export async function saveDestinationInfoAction(request: unknown): Promise<SaveDestinationInfoResult> {
   await requireWorkspaceSession("pengelola");
@@ -30,10 +42,11 @@ export async function saveDestinationInfoAction(request: unknown): Promise<SaveD
     revalidatePath(PENGELOLA_ROUTES.info);
     return { ok: true, savedAt: saved.savedAt };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("NOT_FOUND:")) {
-      return { ok: false, errors: {}, message: message.slice(10).trim() };
-    }
-    return { ok: false, errors: {}, message: "Informasi gagal disimpan. Periksa koneksi lalu coba lagi." };
+    const fields = error instanceof ApiError ? error.details : {};
+    return {
+      ok: false,
+      errors: Object.fromEntries(Object.entries(FIELD_ERRORS).flatMap(([key, field]) => (fields[key] ? [[field, fields[key]]] : []))),
+      message: apiErrorMessage(error, "Informasi gagal disimpan. Periksa koneksi lalu coba lagi."),
+    };
   }
 }

@@ -6,13 +6,12 @@ import EntryFormCard from "./EntryFormCard";
 import VisitorLogCard from "./VisitorLogCard";
 import { validateVisitorCount, VISITOR_LOG_PAGE_SIZE } from "@/lib/pengelola";
 import type {
-  CrowdRule,
   CrowdSnapshot,
   ManagedDestination,
   VisitorEntryResult,
   VisitorEntryType,
+  VisitorDayLog,
   VisitorLogEntry,
-  VisitorLogResult,
 } from "@/types/pengelola";
 import { formatNumber, formatTimeWib } from "@/utils/format";
 
@@ -23,19 +22,14 @@ import { formatNumber, formatTimeWib } from "@/utils/format";
 export default function VisitorEntryView({
   destination,
   initialLog,
-  initialCrowd,
-  rule,
   record,
 }: {
   destination: ManagedDestination;
-  initialLog: VisitorLogResult;
-  initialCrowd: CrowdSnapshot;
-  rule?: CrowdRule;
+  initialLog: VisitorDayLog;
   record: (request: { destinationId: string; type: VisitorEntryType; count: number }) => Promise<VisitorEntryResult>;
 }) {
-  const [entries, setEntries] = useState<VisitorLogEntry[]>(initialLog.items);
-  const [totals, setTotals] = useState(initialLog.totals);
-  const [crowd, setCrowd] = useState<CrowdSnapshot>(initialCrowd);
+  const [entries, setEntries] = useState<VisitorLogEntry[]>(initialLog.entries);
+  const [crowd, setCrowd] = useState<CrowdSnapshot>(destination.crowd);
   const [page, setPage] = useState(1);
   const [type, setType] = useState<VisitorEntryType>("MASUK");
   const [count, setCount] = useState("1");
@@ -68,7 +62,7 @@ export default function VisitorEntryView({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = Number.parseInt(count, 10);
-    const validation = validateVisitorCount({ type, count: value, inside: totals.inside });
+    const validation = validateVisitorCount({ type, count: value, inside: crowd.current });
     if (validation) {
       setError(validation);
       setFeedback("");
@@ -86,7 +80,6 @@ export default function VisitorEntryView({
       }
 
       setEntries((currentEntries) => [result.entry, ...currentEntries]);
-      setTotals(result.totals);
       setCrowd(result.crowd);
       setPage(1);
       setCount("1");
@@ -116,12 +109,12 @@ export default function VisitorEntryView({
           error={error || undefined}
           feedback={feedback || undefined}
         />
-        <CrowdStatusCard crowd={crowd} rule={rule} />
+        <CrowdStatusCard crowd={crowd} />
       </div>
 
       <VisitorLogCard
         entries={entries}
-        totals={totals}
+        crowd={crowd}
         date={initialLog.date}
         page={page}
         pageSize={VISITOR_LOG_PAGE_SIZE}

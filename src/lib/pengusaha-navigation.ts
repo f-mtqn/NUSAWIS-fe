@@ -23,5 +23,5 @@ export const PENGUSAHA_NAV: WorkspaceNavItem[] = [
 export const PENGUSAHA_SECONDARY_NAV: WorkspaceNavItem[] = [
   { label: "Kembali ke situs utama", href: PENGUSAHA_ROUTES.publicSite, icon: "arrowLeft" },
   { label: "Profil akun", href: PENGUSAHA_ROUTES.account, icon: "user" },
-  { label: "Keluar", href: PENGUSAHA_ROUTES.logout, icon: "logout" },
+  { label: "Keluar", href: PENGUSAHA_ROUTES.logout, icon: "logout", kind: "logout" },
 ];

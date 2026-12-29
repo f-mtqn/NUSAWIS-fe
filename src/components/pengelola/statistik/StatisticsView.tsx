@@ -1,14 +1,15 @@
 import InfoBanner from "@/components/ui/InfoBanner";
 import MetricTile from "@/components/ui/MetricTile";
 import VisitorTrendCard from "@/components/pengelola/shared/VisitorTrendCard";
-import { describePeriod, describePeriodNoYear, formatDateNoYear } from "@/lib/pengelola-statistics";
+import { describePeriod, describePeriodNoYear } from "@/lib/pengelola-statistics";
 import type { ManagedDestination, PengelolaStatistics } from "@/types/pengelola";
 import { formatDecimal1, formatNumber } from "@/utils/format";
 import PeriodCard from "./PeriodCard";
-import RatingTrendCard from "./RatingTrendCard";
-import SearchTermsCard from "./SearchTermsCard";
 
-/** Statistik destinasi: periode, 3 KPI, kunjungan harian, pencarian, tren rating. */
+/**
+ * Statistik destinasi: periode, 3 KPI, dan kunjungan harian. Kata kunci pencarian dan tren
+ * rating harian per destinasi belum disediakan backend (SearchTermsCard, RatingTrendCard).
+ */
 export default function StatisticsView({
   data,
   destination,
@@ -18,7 +19,8 @@ export default function StatisticsView({
   destination: ManagedDestination;
   invalidPeriod?: boolean;
 }) {
-  const { period, kpis } = data;
+  const { period } = data;
+  const { rating, crowd } = destination;
   const periodLabel = describePeriod(period);
 
   return (
@@ -34,29 +36,31 @@ export default function StatisticsView({
         <li>
           <MetricTile
             label="Kunjungan"
-            value={formatNumber(kpis.visits)}
+            value={formatNumber(data.visits)}
             caption={`Jumlah MASUK · ${describePeriodNoYear(period)}`}
             icon="chart"
           />
         </li>
         <li>
           <MetricTile
-            label="Pencarian populer"
-            value={formatNumber(kpis.searches)}
-            caption="Jumlah pencarian terkait destinasi"
-            icon="search"
+            label="Halaman destinasi dilihat"
+            value={data.pageViews === null ? "—" : formatNumber(data.pageViews)}
+            caption={
+              data.pageViews === null ? "Hanya tersedia untuk 10 destinasi teratas Anda" : "Situs publik · 30 hari terakhir"
+            }
+            icon="eye"
           />
         </li>
         <li>
           <MetricTile
-            label="Tren rating"
+            label="Rating rata-rata"
             value={
               <>
-                {formatDecimal1(kpis.rating.average)}{" "}
+                {rating.average === null ? "—" : formatDecimal1(rating.average)}{" "}
                 <span className="text-base font-normal text-muted sm:text-lg">/ 5</span>
               </>
             }
-            caption={`Kumulatif · ${formatNumber(kpis.rating.reviewCount)} ulasan hingga ${formatDateNoYear(period.to)}`}
+            caption={`${formatNumber(rating.reviewCount)} ulasan · Kumulatif`}
             icon="star"
           />
         </li>
@@ -67,31 +71,13 @@ export default function StatisticsView({
         title="Pengunjung harian"
         description={`Kunjungan harian historis (jumlah MASUK), bukan pengunjung di dalam · ${periodLabel}`}
         daily={data.visitsDaily}
-        total={kpis.visits}
+        total={data.visits}
       />
 
       <InfoBanner>
         Kunjungan adalah akumulasi masuk selama periode laporan. Pengunjung saat ini{" "}
-        {formatNumber(data.currentVisitors)} orang tidak sama dengan total kunjungan.
+        {formatNumber(crowd.current)} orang tidak sama dengan total kunjungan.
       </InfoBanner>
-
-      <SearchTermsCard
-        terms={data.searchTerms}
-        total={data.searchTotal}
-        destinationName={destination.name}
-        periodLabel={periodLabel}
-      />
-
-      <RatingTrendCard
-        daily={data.ratingTrend}
-        destinationName={destination.name}
-        periodLabel={periodLabel}
-      />
-
-      <p className="text-sm leading-relaxed text-muted">
-        Nilai rating merupakan rata-rata kumulatif pada akhir setiap hari. Rating terbaru{" "}
-        {formatDecimal1(kpis.rating.average)}/5 dari {formatNumber(kpis.rating.reviewCount)} ulasan.
-      </p>
     </div>
   );
 }

@@ -7,17 +7,15 @@ import {
   validateDestinationForm,
 } from "@/lib/admin-destination-form";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
-import {
-  findDuplicateDestinations,
-  getDestinationFormOptions,
-  saveDestination,
-} from "@/services/admin";
+import { getDestinationFormOptions, saveDestination, similarDestinations } from "@/services/admin";
+import { ApiError } from "@/services/api";
+import { apiErrorMessage } from "@/services/backend";
 import type { SaveDestinationResult } from "@/types/admin";
 
 /**
  * Simpan destinasi (buat baru / ubah).
  * Payload divalidasi ulang di server karena Server Action bisa dipanggil langsung.
- * Duplikat nama/alamat dikembalikan sebagai peringatan, kecuali `confirmDuplicate` = true.
+ * Nama mirip (diperiksa backend saat membuat) menjadi peringatan, kecuali `confirmDuplicate` = true.
  */
 export async function saveDestinationAction(request: {
   id?: unknown;
@@ -32,24 +30,19 @@ export async function saveDestinationAction(request: {
 
   try {
     const input = coerceDestinationFormInput(request.input);
-    const errors = validateDestinationForm(input, await getDestinationFormOptions(undefined, id));
+    const options = await getDestinationFormOptions(id);
+    const errors = validateDestinationForm(input, options);
     if (Object.keys(errors).length > 0) return { ok: false, reason: "validation", errors };
 
-    if (request.confirmDuplicate !== true) {
-      const candidates = await findDuplicateDestinations({ name: input.name, address: input.address, excludeId: id });
-      if (candidates.length > 0) return { ok: false, reason: "duplicate", candidates };
-    }
-
-    const saved = await saveDestination(input, id);
+    const saved = await saveDestination(input, options, id, request.confirmDuplicate === true);
     revalidatePath(ADMIN_ROUTES.destinations);
     revalidatePath(ADMIN_ROUTES.summary);
     revalidatePath(ADMIN_ROUTES.history);
     return { ok: true, ...saved };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("NOT_FOUND")) {
-      return { ok: false, reason: "not_found", message: message.replace(/^NOT_FOUND:\s*/, "") };
-    }
-    return { ok: false, reason: "error", message: message || "Destinasi gagal disimpan. Coba lagi." };
+    const candidates = await similarDestinations(error).catch(() => null);
+    if (candidates?.length) return { ok: false, reason: "duplicate", candidates };
+    const message = apiErrorMessage(error, "Destinasi gagal disimpan. Coba lagi.");
+    return { ok: false, reason: error instanceof ApiError && error.status === 404 ? "not_found" : "error", message };
   }
 }

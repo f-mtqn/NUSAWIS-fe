@@ -1,59 +1,58 @@
 import AdminIcon from "@/components/admin/shell/AdminIcon";
+import { BUSINESS_STATUS_META } from "@/components/admin/status";
 import MetricTile from "@/components/ui/MetricTile";
-import type { BusinessContext, BusinessDashboardSummary } from "@/types/pengusaha";
+import { MAX_GALLERY_PHOTOS } from "@/lib/pengusaha";
+import type { BusinessContext } from "@/types/pengusaha";
 import { formatNumber } from "@/utils/format";
 import ActiveBusinessCard from "./ActiveBusinessCard";
 import ManagementCard from "./ManagementCard";
 
 /** Ringkasan Dashboard Usaha: usaha aktif, 3 metrik, dan pintasan pengelolaan. */
 export default function RingkasanView({
-  context,
-  summary,
+  context: { business, counts },
+  coverUrl,
 }: {
   context: BusinessContext;
-  summary: BusinessDashboardSummary;
+  /** Foto pertama di galeri */
+  coverUrl?: string;
 }) {
-  const { business, profile } = context;
-  const { metrics } = summary;
-
   return (
     <div className="space-y-5 sm:space-y-6">
-      <ActiveBusinessCard business={business} />
+      <ActiveBusinessCard business={business} coverUrl={coverUrl} />
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <li>
           <MetricTile
             label="Produk/Jasa"
-            value={formatNumber(metrics.products)}
-            caption="Produk yang ditampilkan"
+            value={formatNumber(counts.products)}
+            caption="Produk dan jasa tersimpan"
             icon="table"
           />
         </li>
         <li>
           <MetricTile
             label="Galeri Foto"
-            value={formatNumber(metrics.photos)}
-            caption="Foto tersimpan"
+            value={formatNumber(counts.photos)}
+            caption={`Dari maksimal ${MAX_GALLERY_PHOTOS} foto`}
             icon="image"
           />
         </li>
         <li>
           <MetricTile
             label="Status usaha"
-            value={metrics.statusLabel}
-            caption={metrics.statusCaption}
+            value={BUSINESS_STATUS_META[business.status].label}
+            caption="Dashboard Usaha terbuka"
             icon="check"
           />
         </li>
       </ul>
 
-      <ManagementCard updatedAt={summary.updatedAt} />
+      <ManagementCard />
 
       <p className="flex items-start gap-2 text-sm leading-relaxed text-muted">
         <AdminIcon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
         <span>
-          Akun Anda tetap Wisatawan. Ruang ini tersedia karena Anda memiliki{" "}
-          {formatNumber(profile.approvedBusinessCount)} usaha yang disetujui.
+          Akun Anda tetap Wisatawan. Ruang ini tersedia karena usaha Anda sudah disetujui.
         </span>
       </p>
     </div>

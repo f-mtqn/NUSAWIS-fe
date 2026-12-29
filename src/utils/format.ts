@@ -10,6 +10,9 @@ function toDate(value: string): Date {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00+07:00`) : new Date(value);
 }
 
+/** Tanggal WIB "YYYY-MM-DD" dari waktu apa pun */
+export const wibDate = (value: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(value));
+
 export const formatNumber = (n: number) => numberFmt.format(n);
 
 export const formatPercent = (n: number) => `${percentFmt.format(n)}%`;

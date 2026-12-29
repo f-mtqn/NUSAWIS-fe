@@ -16,14 +16,20 @@ import type {
   ItinerarySummary,
   PublicDestination,
 } from "@/types/public";
+import { parseWeekHours } from "@/lib/opening-hours";
 import { formatRupiah } from "@/lib/public-routes";
 import { formatDateLong } from "@/utils/format";
+import { isUuid } from "@/utils/uuid";
 
-export const ITINERARY_MAX_DAYS = 14;
-export const ITINERARY_MAX_STOPS_PER_DAY = 30;
-export const ITINERARY_MAX_PARTICIPANTS = 50;
-export const ITINERARY_MAX_TITLE_LENGTH = 80;
-export const ITINERARY_MAX_BUDGET = 1_000_000_000;
+/* Batas backend (app/schemas/itinerary.py & app/core/config.py) */
+export const ITINERARY_MAX_DAYS = 30;
+/** Jumlah destinasi untuk seluruh perjalanan, bukan per hari */
+export const ITINERARY_MAX_STOPS = 50;
+export const ITINERARY_MAX_PARTICIPANTS = 100;
+export const ITINERARY_MAX_TITLE_LENGTH = 150;
+export const ITINERARY_MAX_BUDGET = 1_000_000_000_000;
+/** Per orang per destinasi */
+export const ITINERARY_MAX_STOP_COST = 100_000_000;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -53,7 +59,7 @@ export function dateRangeLength(startDate: string, endDate: string) {
   return Math.round((end - start) / 86_400_000) + 1;
 }
 
-/** Daftar tanggal inklusif ("YYYY-MM-DD") dari start sampai end (maksimal 14 hari). */
+/** Daftar tanggal inklusif ("YYYY-MM-DD") dari start sampai end (maksimal ITINERARY_MAX_DAYS hari). */
 export function buildDateRange(startDate: string, endDate: string): string[] {
   const length = dateRangeLength(startDate, endDate);
   if (length === 0) return [];
@@ -316,6 +322,11 @@ const asInteger = (value: unknown) => {
   return Number.isFinite(number) ? Math.round(number) : NaN;
 };
 
+const validateTitle = (title: string) => {
+  if (!title) return "Judul itinerary wajib diisi.";
+  return /[<>]/.test(title) ? "Judul tidak boleh memuat tanda < atau >." : undefined;
+};
+
 function validateHeader(source: Record<string, unknown>): ItineraryValidation<ItineraryCreateInput> {
   const title = asTrimmed(source.title, ITINERARY_MAX_TITLE_LENGTH);
   const startDate = source.startDate;
@@ -324,7 +335,8 @@ function validateHeader(source: Record<string, unknown>): ItineraryValidation<It
   const budget = asInteger(source.budget);
   const fieldErrors: Record<string, string> = {};
 
-  if (!title) fieldErrors.title = "Judul itinerary wajib diisi.";
+  const titleProblem = validateTitle(title);
+  if (titleProblem) fieldErrors.title = titleProblem;
   if (!isValidDateString(startDate)) fieldErrors.startDate = "Tanggal mulai tidak valid.";
   if (!isValidDateString(endDate)) fieldErrors.endDate = "Tanggal selesai tidak valid.";
   if (isValidDateString(startDate) && isValidDateString(endDate)) {
@@ -337,7 +349,7 @@ function validateHeader(source: Record<string, unknown>): ItineraryValidation<It
     fieldErrors.participants = `Jumlah orang harus 1–${ITINERARY_MAX_PARTICIPANTS}.`;
   }
   if (!Number.isFinite(budget) || budget < 0 || budget > ITINERARY_MAX_BUDGET) {
-    fieldErrors.budget = "Batas budget tidak valid.";
+    fieldErrors.budget = `Batas budget harus Rp0–${formatRupiah(ITINERARY_MAX_BUDGET)}.`;
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -391,7 +403,7 @@ function parseStop(value: unknown): ItineraryStop | null {
     !isValidTimeString(endTime) ||
     !Number.isFinite(cost) ||
     cost < 0 ||
-    cost > ITINERARY_MAX_BUDGET ||
+    cost > ITINERARY_MAX_STOP_COST ||
     (crowdLevel !== null && crowdLevel !== "SEPI" && crowdLevel !== "SEDANG" && crowdLevel !== "RAMAI")
   ) {
     return null;
@@ -428,20 +440,25 @@ export function parseItinerarySaveInput(value: unknown): ItineraryValidation<Iti
   for (const rawDay of rawDays.slice(0, ITINERARY_MAX_DAYS)) {
     const day = asRecord(rawDay);
     if (!day || !isValidDateString(day.date)) continue;
-    const stops = Array.isArray(day.stops) ? day.stops.slice(0, ITINERARY_MAX_STOPS_PER_DAY) : [];
-    byDate.set(
-      day.date,
-      stops.flatMap((stop) => {
-        const parsed = parseStop(stop);
-        return parsed ? [parsed] : [];
-      })
-    );
+    const stops = Array.isArray(day.stops) ? day.stops.map(parseStop) : [];
+    // Jangan dibuang diam-diam: menyimpan akan menggantikan seluruh jadwal lama di backend.
+    if (stops.some((stop) => stop === null)) {
+      return {
+        ok: false,
+        message: `Ada destinasi dengan jam atau biaya yang tidak valid pada ${formatItineraryDate(day.date)}. Biaya per orang maksimal ${formatRupiah(ITINERARY_MAX_STOP_COST)}.`,
+      };
+    }
+    byDate.set(day.date, stops as ItineraryStop[]);
   }
 
   const days = buildItineraryDays(header.value.startDate, header.value.endDate, []).map((day) => ({
     ...day,
     stops: byDate.get(day.date) ?? [],
   }));
+
+  if (days.reduce((sum, day) => sum + day.stops.length, 0) > ITINERARY_MAX_STOPS) {
+    return { ok: false, message: `Maksimal ${ITINERARY_MAX_STOPS} destinasi dalam satu itinerary.` };
+  }
 
   return { ok: true, value: { ...header.value, days } };
 }
@@ -452,7 +469,8 @@ export function parseItineraryRenameInput(value: unknown): ItineraryValidation<{
     return { ok: false, message: "Itinerary tidak valid." };
   }
   const title = asTrimmed(source.title, ITINERARY_MAX_TITLE_LENGTH);
-  if (!title) return { ok: false, message: "Judul itinerary wajib diisi.", fieldErrors: { title: "Judul itinerary wajib diisi." } };
+  const problem = validateTitle(title);
+  if (problem) return { ok: false, message: problem, fieldErrors: { title: problem } };
   return { ok: true, value: { id: source.id, title } };
 }
 
@@ -565,44 +583,19 @@ export function parseItineraryRegenerateInput(value: unknown): ItineraryValidati
   return { ok: true, value: result };
 }
 
-/** id jadwal di backend (angka) untuk stop yang sudah tersimpan; null untuk stop baru. */
-export function backendItemId(stop: Pick<ItineraryStop, "id">): number | null {
-  return /^\d+$/.test(stop.id) ? Number(stop.id) : null;
+/** id jadwal di backend (UUID) untuk stop yang sudah tersimpan; null untuk stop baru ("stop-..."). */
+export function backendItemId(stop: Pick<ItineraryStop, "id">): string | null {
+  return isUuid(stop.id) ? stop.id : null;
 }
 
-const DAY_NAMES = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"] as const; // getUTCDay()
-const DAY_ORDER = ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "minggu"] as const;
-
 /**
- * Jam buka destinasi pada tanggal tertentu dari open_hours backend, aturan sama dengan backend:
- * "setiap_hari", rentang ("senin-jumat"), atau satu hari ("sabtu"); hari spesifik menimpa rentang.
- * Tidak diketahui -> 00:00–23:59 (tidak membatasi).
+ * Jam buka destinasi pada tanggal tertentu dari open_hours backend.
+ * Tidak diketahui / tutup -> 00:00–23:59 (tidak membatasi; peringatan jadwal datang dari backend).
  */
 export function openingHoursForDate(openHours: Record<string, unknown> | null | undefined, date: string) {
   const fallback = { open: "00:00", close: "23:59" };
-  if (!openHours || !isValidDateString(date)) return fallback;
-  const today = DAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()];
-  const keyOf = (key: string) => key.trim().toLowerCase().replace(/['’]/g, "");
-  const covers = (key: string) => {
-    const k = keyOf(key);
-    if (["setiap_hari", "setiap hari", "setiaphari", "harian"].includes(k)) return 1;
-    if (k === today) return 2;
-    const [first, last] = k.split("-");
-    const a = DAY_ORDER.indexOf(first as (typeof DAY_ORDER)[number]);
-    const b = DAY_ORDER.indexOf(last as (typeof DAY_ORDER)[number]);
-    const t = DAY_ORDER.indexOf(today);
-    if (a < 0 || b < 0) return 0;
-    const span = (b - a + 7) % 7;
-    return (t - a + 7) % 7 <= span ? 1 : 0;
-  };
-  let best: { rank: number; value: unknown } | null = null;
-  for (const [key, value] of Object.entries(openHours)) {
-    const rank = covers(key);
-    if (rank > 0 && (!best || rank > best.rank)) best = { rank, value };
-  }
-  if (!best || typeof best.value !== "string") return fallback;
-  const match = /^\s*(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})\s*$/.exec(best.value);
-  if (!match) return fallback;
-  const pad = (v: string) => v.padStart(2, "0");
-  return { open: `${pad(match[1])}:${match[2]}`, close: `${pad(match[3])}:${match[4]}` };
+  if (!isValidDateString(date)) return fallback;
+  const monday0 = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 = Senin
+  const hours = parseWeekHours(openHours)?.[monday0];
+  return hours && hours !== "closed" ? hours : fallback;
 }

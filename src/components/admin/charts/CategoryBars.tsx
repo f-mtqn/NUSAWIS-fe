@@ -1,44 +1,32 @@
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { SectionCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
-import type { ReactNode } from "react";
-import type { CategoryVisits } from "@/types/admin";
+import type { CategoryCount } from "@/types/admin";
 import HorizontalBarChart from "./HorizontalBarChart";
 
-/** Kartu "Kategori terpopuler" (Ringkasan & Statistik). Kategori teratas disorot warna utama. */
-export default function CategoryBars({
-  categories,
-  description,
-  footer,
-  className,
-}: {
-  categories: CategoryVisits[];
-  description: string;
-  footer?: ReactNode;
-  className?: string;
-}) {
-  const sorted = [...categories].sort((a, b) => b.visits - a.visits);
-  const hasData = sorted.some((c) => c.visits > 0);
+/** Kartu "Destinasi per kategori" (Ringkasan & Statistik): jumlah destinasi terbit, bukan kunjungan. */
+export default function CategoryBars({ categories, className }: { categories: CategoryCount[]; className?: string }) {
+  const sorted = [...categories].sort((a, b) => b.count - a.count);
+  const hasData = sorted.some((c) => c.count > 0);
 
   return (
     <SectionCard
       id="kategori"
-      title="Kategori terpopuler"
-      description={description}
-      footer={hasData ? footer : undefined}
+      title="Destinasi per kategori"
+      description="Jumlah destinasi yang sudah terbit · data saat ini, tidak mengikuti periode"
       className={className}
     >
       {!hasData ? (
         <EmptyState
           icon={<AdminIcon name="table" className="h-8 w-8" />}
-          title="Belum ada kunjungan per kategori"
-          description="Data akan tampil setelah ada kunjungan pada periode ini."
+          title="Belum ada destinasi terbit"
+          description="Terbitkan destinasi agar sebarannya per kategori tampil di sini."
         />
       ) : (
         <HorizontalBarChart
-          ariaLabel={`Kunjungan per kategori, ${description}`}
+          ariaLabel="Jumlah destinasi terbit per kategori"
           showShare
-          items={sorted.map((c) => ({ id: c.id, label: c.name, value: c.visits }))}
+          items={sorted.map((c) => ({ id: c.id, label: c.name, value: c.count }))}
         />
       )}
     </SectionCard>

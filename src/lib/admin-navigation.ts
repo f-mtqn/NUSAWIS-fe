@@ -83,7 +83,7 @@ export const ADMIN_SECONDARY_NAV: AdminNavItem[] = [
     label: "Profil akun",
     href: ADMIN_ROUTES.profile,
     icon: "user",
-    description: "Ubah nama, kata sandi, dan preferensi akun Anda.",
+    description: "Ubah nama dan kata sandi akun Anda.",
   },
   { label: "Keluar", href: ADMIN_ROUTES.logout, icon: "logout", kind: "logout" },
 ];
@@ -98,6 +98,7 @@ const IMPLEMENTED_ADMIN_PAGES: string[] = [
   ADMIN_ROUTES.businessVerification,
   ADMIN_ROUTES.history,
   ADMIN_ROUTES.statistics,
+  ADMIN_ROUTES.profile,
 ];
 
 /** Halaman admin yang belum dibangun → ditangani oleh route placeholder. */

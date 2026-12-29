@@ -4,7 +4,7 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { cn } from "@/utils/cn";
-import { DestinationStatusBadge, UpdatedMeta, isInteractiveTarget, type DestinationRowsProps } from "./shared";
+import { CrowdMeta, DestinationStatusBadge, isInteractiveTarget, type DestinationRowsProps } from "./shared";
 
 /** Daftar kartu destinasi untuk mobile (<md). */
 export default function DestinationCardList({ items, selectedIds, onToggle, onView, disabled }: DestinationRowsProps) {
@@ -37,10 +37,9 @@ export default function DestinationCardList({ items, selectedIds, onToggle, onVi
                 <p className="mt-1 text-sm text-slate-700">
                   {item.category.name} · Kec. {item.district.name}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-muted">{item.address}</p>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <p className="text-xs text-muted">
-                    Diperbarui <UpdatedMeta item={item} />
+                    Pengunjung <CrowdMeta crowd={item.crowd} />
                   </p>
                   <Button
                     variant="outline"

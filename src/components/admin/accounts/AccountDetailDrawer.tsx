@@ -8,7 +8,7 @@ import { BUSINESS_STATUS_META } from "@/components/admin/status";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ROLE_META, isBusinessActor } from "@/lib/admin-accounts";
 import type { AccountDetail } from "@/types/admin";
-import { formatDateLong, formatDateTimeWib, formatNumber } from "@/utils/format";
+import { formatDateLong, formatNumber } from "@/utils/format";
 import type { AccountRoutes } from "./types";
 
 const TITLE_ID = "detail-akun-judul";
@@ -68,8 +68,6 @@ export default function AccountDetailDrawer({
               </dd>
               <dt className="text-muted">Bergabung</dt>
               <dd className="text-ink">{formatDateLong(account.createdAt)}</dd>
-              <dt className="text-muted">Terakhir aktif</dt>
-              <dd className="text-ink">{account.lastActiveAt ? formatDateTimeWib(account.lastActiveAt) : "Belum pernah masuk"}</dd>
             </dl>
 
             <p className="rounded-lg bg-surface px-3 py-2.5 text-sm text-muted">{ROLE_META[account.role].description}</p>
@@ -131,7 +129,7 @@ export default function AccountDetailDrawer({
                           <StatusBadge label={BUSINESS_STATUS_META[b.status].label} tone={BUSINESS_STATUS_META[b.status].tone} />
                         </div>
                         <p className="mt-0.5 text-xs text-muted">
-                          {b.destinationName} · diajukan {formatDateLong(b.submittedAt)}
+                          {b.categoryName} · diajukan {formatDateLong(b.submittedAt)}
                         </p>
                       </li>
                     ))}

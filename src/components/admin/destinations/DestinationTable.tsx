@@ -3,11 +3,11 @@
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { cn } from "@/utils/cn";
-import { DestinationStatusBadge, UpdatedMeta, isInteractiveTarget, type DestinationRowsProps } from "./shared";
+import { CrowdMeta, DestinationStatusBadge, isInteractiveTarget, type DestinationRowsProps } from "./shared";
 
 /**
  * Tabel destinasi untuk tablet & desktop (≥md).
- * Tablet: Kecamatan di bawah Kategori dan Diperbarui di bawah Status; desktop (≥lg): kolom sendiri.
+ * Tablet: Kecamatan di bawah Kategori dan Pengunjung di bawah Status; desktop (≥lg): kolom sendiri.
  * Bila tetap sempit, tabel menggulir horizontal di dalam wadahnya (bukan halaman).
  */
 export default function DestinationTable({
@@ -45,9 +45,9 @@ export default function DestinationTable({
             </th>
             <th scope="col" className="hidden py-3 pr-4 lg:table-cell">Kecamatan</th>
             <th scope="col" className="py-3 pr-4">
-              Status<span className="lg:hidden"> / Diperbarui</span>
+              Status<span className="lg:hidden"> / Pengunjung</span>
             </th>
-            <th scope="col" className="hidden py-3 pr-4 lg:table-cell">Diperbarui</th>
+            <th scope="col" className="hidden py-3 pr-4 lg:table-cell">Pengunjung saat ini</th>
             <th scope="col" className="py-3 pr-4 text-right">Aksi</th>
           </tr>
         </thead>
@@ -73,7 +73,6 @@ export default function DestinationTable({
                 </td>
                 <th scope="row" className="max-w-64 py-3 pr-4 font-normal">
                   <span className="block truncate font-semibold text-ink">{item.name}</span>
-                  <span className="block truncate text-xs text-muted">{item.address}</span>
                 </th>
                 <td className="py-3 pr-4 text-slate-700">
                   {item.category.name}
@@ -83,11 +82,11 @@ export default function DestinationTable({
                 <td className="py-3 pr-4">
                   <DestinationStatusBadge status={item.status} />
                   <span className="mt-1 block text-xs text-muted lg:hidden">
-                    <UpdatedMeta item={item} />
+                    <CrowdMeta crowd={item.crowd} />
                   </span>
                 </td>
                 <td className="hidden py-3 pr-4 text-slate-700 lg:table-cell">
-                  <UpdatedMeta item={item} />
+                  <CrowdMeta crowd={item.crowd} />
                 </td>
                 <td className="py-2 pr-2 text-right">
                   <Button
