@@ -1,7 +1,3 @@
-/**
- * Logika murni Dashboard Usaha: batas input dan validasi form/berkas, sama dengan backend.
- * Tanpa React / sumber data: dipakai klien & Server Action.
- */
 import { PHONE_MAX_LENGTH, isPhone } from "@/lib/phone";
 import type {
   BusinessProductErrors,
@@ -25,7 +21,6 @@ export const PRODUCT_LIMITS = {
   nameMin: 2,
   name: 150,
   description: 2000,
-  /** Kolom harga backend berupa integer 32-bit */
   price: 2_147_483_647,
   count: 100,
 } as const;
@@ -39,7 +34,6 @@ const ACCEPTED_PHOTO_TYPES: readonly string[] = ["image/jpeg", "image/png", "ima
 export const PHOTO_TYPE_LABEL = "JPG/PNG/WebP";
 export const ACCEPTED_PHOTO_ATTR = ACCEPTED_PHOTO_TYPES.join(",");
 
-/** Validasi berkas dari <input type=file> / drag-drop. */
 export function validatePhotoFile(file: File): string | null {
   if (!ACCEPTED_PHOTO_TYPES.includes(file.type)) {
     return `${file.name}: format tidak didukung (gunakan ${PHOTO_TYPE_LABEL}).`;
@@ -61,7 +55,6 @@ function nameProblem(label: string, value: string, min: number, max: number) {
   return tooLong(label, value, max);
 }
 
-/** Buang field tanpa pesan supaya `Object.keys` = jumlah error. */
 const compact = <T extends object>(errors: T) =>
   Object.fromEntries(Object.entries(errors).filter(([, message]) => message)) as T;
 
@@ -118,9 +111,7 @@ export function coerceBusinessProductInput(value: unknown): BusinessProductInput
   };
 }
 
-/** "15000" → "15.000" untuk input Rupiah (digit saja). */
 export const sanitizePriceDigits = (value: string) =>
   value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 10);
 
-/** Kosong = harga tidak dicantumkan */
 export const digitsToPrice = (digits: string) => (digits.trim() ? Number(digits) : null);

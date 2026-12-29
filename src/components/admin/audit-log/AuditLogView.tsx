@@ -20,13 +20,6 @@ import type { AuditFeedback, AuditLogRoutes } from "./types";
 
 const LIST_HEADING_ID = "catatan-aktivitas-judul";
 
-/**
- * Orkestrator halaman Riwayat Perubahan (klien). HANYA-BACA.
- * - Filter & halaman tersimpan di URL → server mengambil data lewat service layer.
- * - ?log=<id> memuat rincian dari server dan membuka panel, meski catatannya
- *   di luar halaman/filter aktif (tautan bisa dibagikan).
- * - Tidak ada Server Action: halaman ini tidak pernah mengubah data.
- */
 export default function AuditLogView({
   result,
   actors,
@@ -91,7 +84,6 @@ export default function AuditLogView({
     if (heading && heading.getBoundingClientRect().top < 0) heading.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Perbarui URL tanpa memuat ulang data (panel dapat dibagikan / di-refresh)
   const replaceLogInUrl = (logId?: string) => window.history.replaceState(null, "", `${pathname}${searchFor(query, logId)}`);
 
   /* ---------- Panel rincian (sinkron dengan ?log=) ---------- */
@@ -180,7 +172,6 @@ export default function AuditLogView({
           )
         }
       >
-        {/* Diumumkan ke pembaca layar saat filter/halaman berubah; teks terlihat ada di footer */}
         <p aria-live="polite" className="sr-only">
           {summary}
         </p>

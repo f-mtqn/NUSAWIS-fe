@@ -6,7 +6,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 
-/** Hasil gagal dimuat: kotak cari & filter tetap bisa dipakai, ada tombol coba lagi. */
 export default function ExploreErrorState({ message }: { message?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

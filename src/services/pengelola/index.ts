@@ -1,8 +1,3 @@
-/**
- * Service area Pengelola: satu-satunya tempat halaman & Server Action pengelola mengambil data.
- * Mengubah respons backend (src/types/backend.ts) menjadi bentuk yang dipakai komponen.
- * Backend hanya melayani destinasi yang ditugaskan; selain itu dijawab 404.
- */
 import { BUSINESS_PAGE_SIZE } from "@/lib/admin-business-verification";
 import { describeWeek, toOpenHoursPayload, toSchedule } from "@/lib/opening-hours";
 import { addDays, lastDays, statisticsRange } from "@/lib/pengelola-statistics";
@@ -68,7 +63,6 @@ export interface PengelolaContext {
   destination: ManagedDestination | null;
 }
 
-/** Seluruh penugasan + destinasi terpilih (yang pertama bila `requestedId` kosong / bukan tugasnya). */
 export async function getPengelolaContext(requestedId?: string): Promise<PengelolaContext> {
   const rows = await getAllPages<BackendManagedItem>(DESTINATIONS);
   const destinations = rows.map(({ id, name }) => ({ id, name }));
@@ -79,10 +73,8 @@ export async function getPengelolaContext(requestedId?: string): Promise<Pengelo
 
 /* ---------- Kunjungan per hari ---------- */
 
-/** Batas rentang GET /destinations/{id}/visitor-stats */
 const STATS_MAX_DAYS = 31;
 
-/** Pengunjung masuk per hari; periode panjang diambil per 31 hari. */
 async function getDailyVisits(id: string, period: StatisticsPeriod) {
   const parts: StatisticsPeriod[] = [];
   for (let from = period.from; from <= period.to; from = addDays(from, STATS_MAX_DAYS)) {
@@ -105,7 +97,6 @@ export async function getRingkasan(current: ManagedDestination): Promise<Ringkas
   const period = lastDays(today, 7);
   const [visits, pending] = await Promise.all([
     getDailyVisits(current.id, period),
-    // PENDING diurutkan backend dari yang paling lama menunggu
     apiGet<BackendPage<BackendBusinessReview>>("/businesses", { status: "PENDING", per_page: 1 }),
   ]);
   const oldest = pending.data[0];
@@ -124,14 +115,12 @@ export async function getRingkasan(current: ManagedDestination): Promise<Ringkas
 
 const ENTRY_TYPES: Record<BackendVisitorLog["type"], VisitorEntryType> = { IN: "MASUK", OUT: "KELUAR" };
 
-/** Seluruh catatan hari ini; dipaginasi di klien agar baris baru bisa langsung ditambahkan. */
 export async function getVisitorDayLog(destinationId: string): Promise<VisitorDayLog> {
   const date = wibDate(new Date());
   const rows = await getAllPages<BackendVisitorLog>(`${destination(destinationId)}/visitor-logs`, { date });
   return {
     date,
     entries: rows.map((r, i) => ({
-      // Backend tidak mengirim id catatan
       id: `${r.recorded_at}-${rows.length - i}`,
       at: r.recorded_at,
       type: ENTRY_TYPES[r.type],
@@ -141,7 +130,6 @@ export async function getVisitorDayLog(destinationId: string): Promise<VisitorDa
   };
 }
 
-/** Catat MASUK/KELUAR; dipanggil dari Server Action (setelah validasi ulang). Keluar berlebih → 409. */
 export async function recordVisitorEntry(
   input: VisitorEntryInput,
   recorder: string
@@ -167,7 +155,6 @@ export async function getDestinationInfo(id: string): Promise<DestinationInfo | 
     apiGet<BackendNamed[]>("/facilities"),
   ]);
   const schedule = toSchedule(d.open_hours);
-  // Fasilitas yang sudah dipakai selalu ikut agar tidak hilang saat disimpan
   const names = new Set([...facilities.map((f) => f.name), ...(d.facilities ?? [])]);
   return {
     ...toManaged(d),
@@ -184,7 +171,6 @@ export async function getDestinationInfo(id: string): Promise<DestinationInfo | 
   };
 }
 
-/** Simpan informasi operasional; hanya field yang berubah yang dikirim. Foto diurus terpisah dari browser. */
 export async function saveDestinationInfo(input: DestinationInfoInput): Promise<{ savedAt: string }> {
   const current = await apiGet<BackendManagedDetail>(managed(input.destinationId));
   const { operatingDays: days, hours } = input;
@@ -206,7 +192,6 @@ export async function saveDestinationInfo(input: DestinationInfoInput): Promise<
 
 /* ---------- Verifikasi Usaha ---------- */
 
-/** Pengajuan usaha seluruh kabupaten: di backend, pengajuan belum terikat destinasi sampai disetujui. */
 export const getBusinessSubmissions = (status: BusinessStatusFilter, page: number) =>
   getBusinessReviewPage(status, page, BUSINESS_PAGE_SIZE);
 
@@ -214,7 +199,6 @@ export type BusinessReviewPage = Awaited<ReturnType<typeof getBusinessSubmission
 
 /* ---------- Statistik ---------- */
 
-/** Panjang daftar `top_destinations` pada KPI backend */
 const TOP_DESTINATIONS = 10;
 
 export async function getPengelolaStatistics(id: string, period?: StatisticsPeriod): Promise<PengelolaStatistics> {
@@ -230,7 +214,6 @@ export async function getPengelolaStatistics(id: string, period?: StatisticsPeri
     availableRange: statisticsRange(today),
     visits: visits.total,
     visitsDaily: visits.daily,
-    // Tidak masuk daftar yang belum penuh = memang belum pernah dibuka
     pageViews: top.find((d) => d.id === id)?.views ?? (top.length < TOP_DESTINATIONS ? 0 : null),
   };
 }

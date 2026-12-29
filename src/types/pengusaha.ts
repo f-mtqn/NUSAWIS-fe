@@ -1,17 +1,10 @@
-/**
- * Tipe Dashboard Usaha (Pemilik Usaha). Pemilik usaha tetap akun USER (Wisatawan);
- * dashboard hanya terbuka untuk usaha yang sudah disetujui. Semua tanggal string ISO 8601.
- */
 import type { BusinessSubmissionStatus, ReferenceOption } from "./admin";
 
-/** Destinasi yang ditautkan peninjau saat menyetujui usaha. */
 export interface LinkedDestination {
   id: string;
   slug: string;
   name: string;
-  /** false = belum terbit, jadi belum punya halaman publik */
   published: boolean;
-  /** Halaman destinasi dilihat, 30 hari terakhir */
   views30d: number;
 }
 
@@ -24,18 +17,15 @@ export interface BusinessProfile {
   contact: string;
   ownerName: string;
   status: BusinessSubmissionStatus;
-  /** Waktu usaha disetujui */
   approvedAt: string | null;
   destination: LinkedDestination | null;
 }
 
-/** Konteks yang dipakai semua halaman dashboard. */
 export interface BusinessContext {
   business: BusinessProfile;
   counts: { products: number; photos: number };
 }
 
-/** Pengajuan terakhir bila dashboard belum terbuka. */
 export interface PendingSubmission {
   name: string;
   status: BusinessSubmissionStatus;
@@ -64,7 +54,6 @@ export interface BusinessProduct {
   id: string;
   name: string;
   description: string;
-  /** Rupiah; null = hubungi penjual */
   price: number | null;
   photoUrl?: string;
 }

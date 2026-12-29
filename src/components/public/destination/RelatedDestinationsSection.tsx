@@ -3,7 +3,6 @@ import DestinationCard from "@/components/public/destination/DestinationCard";
 import { EmptyState } from "@/components/ui/States";
 import type { DestinationCardItem } from "@/types/public";
 
-/** Grid kartu destinasi untuk "Usaha terkait" dan "Wisata serupa". */
 export default function RelatedDestinationsSection({
   id,
   title,

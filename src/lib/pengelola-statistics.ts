@@ -1,7 +1,3 @@
-/**
- * Logika murni Statistik Pengelola: parameter URL, validasi periode, dan label
- * rentang. Dipakai halaman server dan kartu periode (klien).
- */
 import type { StatisticsPeriod } from "@/types/admin";
 import { formatDateLong, formatDateShort, formatDayOfMonth, formatRangeShort } from "@/utils/format";
 
@@ -10,10 +6,8 @@ export const PENGELOLA_STATISTICS_PARAMS = {
   to: "sampai",
 } as const;
 
-/** Sama dengan batas periode KPI backend */
 export const PENGELOLA_STATISTICS_MAX_DAYS = 90;
 
-/** Rentang tanggal yang boleh dipilih: sampai hari ini (WIB). */
 export const statisticsRange = (today: string): StatisticsPeriod => ({ from: "2000-01-01", to: today });
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -33,7 +27,6 @@ export const addDays = (iso: string, days: number) => toIso(toTime(iso) + days *
 export const rangeLengthDays = (from: string, to: string) =>
   Math.round((toTime(to) - toTime(from)) / DAY_MS) + 1;
 
-/** N hari terakhir yang berakhir pada `to` (inklusif). */
 export const lastDays = (to: string, days: number): StatisticsPeriod => ({
   from: addDays(to, -(days - 1)),
   to,
@@ -60,7 +53,6 @@ export function validatePeriod(from: string, to: string, range?: StatisticsPerio
 }
 
 export interface StatisticsPageState {
-  /** Periode dari URL; kosong = 7 hari terakhir */
   period?: StatisticsPeriod;
   periodInvalid?: boolean;
 }
@@ -78,11 +70,9 @@ export function parseStatisticsParams(params: RawParams, today: string): Statist
   };
 }
 
-/** "20–26 Okt 2026" */
 export const describePeriodShort = (period: StatisticsPeriod) =>
   period.from === period.to ? formatDateShort(period.from) : formatRangeShort(period.from, period.to);
 
-/** "20–26 Oktober 2026" */
 export function describePeriod(period: StatisticsPeriod) {
   if (period.from === period.to) return formatDateLong(period.from);
   if (period.from.slice(0, 7) === period.to.slice(0, 7)) {
@@ -91,14 +81,11 @@ export function describePeriod(period: StatisticsPeriod) {
   return `${formatDateLong(period.from)} – ${formatDateLong(period.to)}`;
 }
 
-/** "26 Oktober" (tanpa tahun) — keterangan KPI yang ringkas. */
 export const formatDateNoYear = (iso: string) => formatDateLong(iso).replace(/ \d{4}$/, "");
 
-/** "20–26 Oktober" (tanpa tahun). */
 export function describePeriodNoYear(period: StatisticsPeriod) {
   return describePeriod(period).replace(/ \d{4}$/, "");
 }
 
-/** Proporsi pencarian (persen, 2 desimal untuk perhitungan; UI membulatkan 1 desimal). */
 export const sharePercent = (count: number, total: number) =>
   total > 0 ? Math.round((count / total) * 10_000) / 100 : 0;

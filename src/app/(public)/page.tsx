@@ -14,7 +14,6 @@ export const metadata: Metadata = {
 
 const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
 
-/** Beranda publik. Data bergantung pada request (?simulate=), jadi di-stream di dalam Suspense. */
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <Suspense fallback={<HomeSkeleton />}>
@@ -31,7 +30,6 @@ async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["sea
   try {
     data = await getHomeData(simulate);
   } catch (error) {
-    // Di production pesan error server disamarkan, jadi hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <HomeErrorState message={message} />;
   }

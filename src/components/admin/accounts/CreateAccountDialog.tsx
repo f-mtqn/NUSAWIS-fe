@@ -13,7 +13,6 @@ import { useAccountMutation } from "./useAccountMutation";
 
 const EMPTY: AccountCreateInput = { name: "", email: "", password: "", role: "PENGELOLA" };
 
-/** Tambah akun dengan peran apa pun (SDD 7.9), umumnya untuk Pengelola. */
 export default function CreateAccountDialog({
   open,
   onClose,

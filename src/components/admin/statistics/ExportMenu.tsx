@@ -6,10 +6,6 @@ import { Dropdown, dropdownItemClass } from "@/components/ui/Dropdown";
 import { cn } from "@/utils/cn";
 import type { ExportState } from "./types";
 
-/**
- * Menu "Ekspor" (WAI-ARIA menu dari Dropdown bersama): CSV diunduh langsung,
- * PDF lewat dialog cetak browser ("Simpan sebagai PDF"). Selalu memakai periode AKTIF.
- */
 export default function ExportMenu({
   state,
   activeLabel,
@@ -18,7 +14,6 @@ export default function ExportMenu({
   onPdf,
 }: {
   state: ExportState;
-  /** "20–26 Okt 2026" */
   activeLabel: string;
   disabled?: boolean;
   onCsv: () => void;

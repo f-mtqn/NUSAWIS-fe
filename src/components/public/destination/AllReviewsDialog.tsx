@@ -9,7 +9,6 @@ import { formatNumber } from "@/utils/format";
 import ReviewCard from "./ReviewCard";
 import { StarRatingDisplay } from "./StarRating";
 
-/** Dialog semua ulasan (scroll) agar halaman detail tidak memanjang. */
 export default function AllReviewsDialog({
   open,
   onClose,

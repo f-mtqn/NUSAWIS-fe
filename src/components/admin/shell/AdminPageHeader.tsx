@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ADMIN_HOME } from "@/lib/admin-navigation";
 
-/** Breadcrumb + judul + deskripsi, seragam untuk semua halaman admin. */
 export default function AdminPageHeader({
   title,
   description,
@@ -11,9 +10,7 @@ export default function AdminPageHeader({
 }: {
   title: string;
   description?: ReactNode;
-  /** Crumb sebelum halaman saat ini (Admin selalu ada di depan) */
   crumbs?: { label: string; href: string }[];
-  /** Aksi utama halaman (mis. tombol tambah). Di bawah deskripsi pada mobile, di kanan pada ≥sm. */
   actions?: ReactNode;
 }) {
   const trail = [{ label: "Admin", href: ADMIN_HOME }, ...crumbs];

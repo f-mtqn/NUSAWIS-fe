@@ -27,11 +27,6 @@ const FIELD_IDS: Record<keyof CrowdThresholdsInput, string> = {
   busyAbove: "ambang-ramai",
 };
 
-/**
- * Tab "Ambang Keramaian": dua batas persen menentukan tiga tingkat.
- * Pratinjau berubah saat mengetik; penyimpanan meminta konfirmasi karena berlaku
- * untuk seluruh destinasi.
- */
 export default function ThresholdSection({
   thresholds,
   save,
@@ -50,7 +45,6 @@ export default function ThresholdSection({
   const [sample, setSample] = useState(55);
   const sampleId = useId();
 
-  // Data tersimpan berubah (setelah simpan / dari server) → isi ulang form
   if (seenKey !== savedKey) {
     setSeenKey(savedKey);
     setQuiet(String(thresholds.quietBelow));
@@ -70,12 +64,10 @@ export default function ThresholdSection({
     ((submitted || confirming) && clientErrors[key]) || mutation.serverErrors[key] || undefined;
   const dirty = input.quietBelow !== thresholds.quietBelow || input.busyAbove !== thresholds.busyAbove;
 
-  // Pratinjau memakai nilai valid terakhir (draf bila valid, selain itu yang tersimpan)
   const preview = valid ? input : thresholds;
   const ranges = crowdRanges(preview);
   const savedRanges = crowdRanges(thresholds);
   const sampleLevel = crowdLevelFor(sample, preview);
-  // Batas RAMAI boleh sampai 200% kapasitas; bilah diperlebar bila melewati 100%
   const scale = preview.busyAbove >= 100 ? 200 : 100;
   const position = (percent: number) => `${(percent / scale) * 100}%`;
 

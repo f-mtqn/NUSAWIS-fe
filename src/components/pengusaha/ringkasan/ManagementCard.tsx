@@ -3,7 +3,6 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PENGUSAHA_ROUTES } from "@/lib/pengusaha-navigation";
 
-/** Kartu "Lanjutkan pengelolaan" dengan tautan ke Produk & Galeri. */
 export default function ManagementCard() {
   return (
     <Card className="rounded-2xl p-4 sm:p-6">

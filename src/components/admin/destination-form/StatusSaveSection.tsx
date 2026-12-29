@@ -7,13 +7,11 @@ import { cn } from "@/utils/cn";
 import FormSection from "./FormSection";
 import type { FormBindings } from "./types";
 
-/** Pilihan status sebagai radio card (menggantikan dropdown pada desain). */
 export default function StatusSaveSection({
   form,
   initialStatus,
 }: {
   form: FormBindings;
-  /** Status tersimpan (mode ubah) untuk menandai perubahan status */
   initialStatus?: DestinationStatus;
 }) {
   const { values, setValue, errorFor, disabled } = form;

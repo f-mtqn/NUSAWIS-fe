@@ -20,7 +20,6 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "VERIFIED", label: "VERIFIED" },
 ];
 
-/** Tabel "Destinasi perlu ditinjau" + filter status + panel detail (dialog). */
 export default function DestinationReviewTable({
   total,
   draftCount,
@@ -32,7 +31,6 @@ export default function DestinationReviewTable({
   draftCount: number;
   verifiedCount: number;
   items: DestinationReviewItem[];
-  /** Halaman Kelola Destinasi; detail ditautkan dengan ?tinjau=<id> */
   manageHref: string;
 }) {
   const [filter, setFilter] = useState<Filter>("ALL");
@@ -41,7 +39,6 @@ export default function DestinationReviewTable({
 
   const visible = filter === "ALL" ? items : items.filter((i) => i.status === filter);
 
-  // Buka dialog setelah isinya ter-render agar fokus otomatis jatuh ke tombol di dalamnya
   useEffect(() => {
     const dialog = dialogRef.current;
     if (selected && dialog && !dialog.open) dialog.showModal();
@@ -102,7 +99,6 @@ export default function DestinationReviewTable({
         />
       ) : (
         <>
-          {/* Tablet & desktop: tabel */}
           <div className="hidden overflow-x-auto rounded-lg border border-slate-200 md:block">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="bg-surface text-xs uppercase tracking-wide text-muted">
@@ -145,7 +141,6 @@ export default function DestinationReviewTable({
             </table>
           </div>
 
-          {/* Mobile: daftar kartu */}
           <ul className="space-y-2 md:hidden">
             {visible.map((item) => {
               const meta = DESTINATION_STATUS_META[item.status];
@@ -177,7 +172,6 @@ export default function DestinationReviewTable({
         </>
       )}
 
-      {/* Panel detail: dialog native (fokus terkunci, Esc menutup) */}
       <dialog
         ref={dialogRef}
         aria-labelledby="detail-destinasi-judul"

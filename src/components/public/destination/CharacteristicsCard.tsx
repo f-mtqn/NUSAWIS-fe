@@ -1,6 +1,5 @@
 import type { DestinationCharacteristics } from "@/types/public";
 
-/** Karakteristik destinasi; baris menyesuaikan kategori dari data. */
 export default function CharacteristicsCard({
   characteristics,
 }: {

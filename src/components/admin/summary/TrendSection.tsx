@@ -5,7 +5,6 @@ import type { DailyValue } from "@/types/admin";
 import { formatDayLabel, formatDayOfMonth, formatNumber } from "@/utils/format";
 import TrendChart from "@/components/admin/charts/TrendChart";
 
-/** Kartu grafik harian (dipakai untuk Kunjungan & Pencarian per hari). */
 export default function TrendSection({
   id,
   title,
@@ -20,7 +19,6 @@ export default function TrendSection({
   description: string;
   daily: DailyValue[];
   total: number;
-  /** mis. "kunjungan", "pencarian" */
   unit: string;
   className?: string;
 }) {

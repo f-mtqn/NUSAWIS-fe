@@ -8,7 +8,6 @@ import FormSection from "./FormSection";
 import SelectBox from "./SelectBox";
 import type { FormBindings } from "./types";
 
-/** Field atribut dibangkitkan dari skema kategori yang dikirim backend. */
 export default function CategoryAttributesSection({
   form,
   categoryName,
@@ -18,7 +17,6 @@ export default function CategoryAttributesSection({
   form: FormBindings;
   categoryName?: string;
   fields: CategoryAttributeField[];
-  /** Muncul setelah kategori diganti dan ada isian atribut yang terhapus */
   changeNotice?: { message: string; onUndo: () => void; onDismiss: () => void };
 }) {
   const { values, setValue, errorFor, touch, disabled } = form;

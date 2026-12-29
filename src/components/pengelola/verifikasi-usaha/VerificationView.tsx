@@ -12,7 +12,6 @@ import SubmissionList from "./SubmissionList";
 import type { BusinessReviewPage } from "@/services/pengelola";
 import type { BusinessDecisionInput, BusinessDecisionResult, BusinessStatusFilter, ReferenceOption } from "@/types/admin";
 
-/** Verifikasi Usaha: filter status lewat URL + panel tinjau untuk menyetujui / menolak. */
 export default function VerificationView({
   result,
   linkableDestinations,
@@ -20,7 +19,6 @@ export default function VerificationView({
   decide,
 }: {
   result: BusinessReviewPage;
-  /** Destinasi tugas yang belum ditautkan ke usaha */
   linkableDestinations: ReferenceOption[];
   status: BusinessStatusFilter;
   decide: (request: { id: string; input: BusinessDecisionInput }) => Promise<BusinessDecisionResult>;

@@ -6,7 +6,6 @@ import { formatVisitHours } from "@/lib/public-destination";
 import { formatPriceRange, formatRupiah } from "@/lib/public-routes";
 import type { DestinationVisitInfo } from "@/types/public";
 
-/** Kartu jam buka, harga, dan kontak pengelola (dengan disclosure kontak). */
 export default function VisitInfoCard({ visit }: { visit: DestinationVisitInfo }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);

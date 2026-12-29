@@ -5,11 +5,6 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { cn } from "@/utils/cn";
 import { CrowdMeta, DestinationStatusBadge, isInteractiveTarget, type DestinationRowsProps } from "./shared";
 
-/**
- * Tabel destinasi untuk tablet & desktop (≥md).
- * Tablet: Kecamatan di bawah Kategori dan Pengunjung di bawah Status; desktop (≥lg): kolom sendiri.
- * Bila tetap sempit, tabel menggulir horizontal di dalam wadahnya (bukan halaman).
- */
 export default function DestinationTable({
   items,
   selectedIds,

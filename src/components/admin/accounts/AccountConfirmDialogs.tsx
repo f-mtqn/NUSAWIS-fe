@@ -8,7 +8,6 @@ import type { UserRole } from "@/types/auth";
 import type { AccountActions } from "./types";
 import { useAccountMutation } from "./useAccountMutation";
 
-/** Konfirmasi ubah peran. Keluar dari PENGELOLA → daftar destinasi yang akan dilepas. */
 export function RoleChangeDialog({
   account,
   role,
@@ -82,7 +81,6 @@ export function RoleChangeDialog({
   );
 }
 
-/** Konfirmasi menonaktifkan akun (mengaktifkan kembali tidak perlu konfirmasi). */
 export function DeactivateDialog({
   account,
   open,

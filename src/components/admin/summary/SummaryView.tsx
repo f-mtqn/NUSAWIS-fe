@@ -12,10 +12,6 @@ import { KpiGrid, type KpiCardProps } from "./KpiCard";
 import PeriodToolbar from "./PeriodToolbar";
 import TrendSection from "./TrendSection";
 
-/**
- * Menyusun seluruh blok Ringkasan dari satu objek `AdminSummary`.
- * Murni presentasional: data datang lewat props (dari service di page.tsx).
- */
 const pendingBusinessHref = `${ADMIN_ROUTES.businessVerification}${buildBusinessSearch({ query: { status: "PENDING" } })}`;
 const businessReviewHref = (id: string) =>
   `${ADMIN_ROUTES.businessVerification}${buildBusinessSearch({ query: { status: "PENDING" }, reviewId: id })}`;
@@ -25,7 +21,6 @@ export default function SummaryView({ summary }: { summary: AdminSummary }) {
   const rangeShort = formatRangeShort(period.start, period.end);
   const rangeLong = formatRangeLong(period.start, period.end);
 
-  // Periode Ringkasan ikut dibawa agar Statistik & KPI membuka periode yang sama
   const statisticsHref = `${ADMIN_ROUTES.statistics}${buildStatisticsSearch({ days: period.days })}`;
 
   const kpis: KpiCardProps[] = [

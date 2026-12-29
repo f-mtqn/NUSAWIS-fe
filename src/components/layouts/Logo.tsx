@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/utils/cn";
+import { NavLinkLabel } from "./NavPending";
 
-/** Logo NUSAWIS: tanda persegi + nama. Selalu menautkan ke Beranda. */
 export default function Logo({ className }: { className?: string }) {
   return (
     <Link
@@ -14,7 +14,7 @@ export default function Logo({ className }: { className?: string }) {
           <path d="M3 19l6-10 4 6 2.5-3.5L21 19z" />
         </svg>
       </span>
-      <span className="text-xl font-bold tracking-tight text-ink">NUSAWIS</span>
+      <NavLinkLabel className="text-xl font-bold tracking-tight text-ink">NUSAWIS</NavLinkLabel>
     </Link>
   );
 }

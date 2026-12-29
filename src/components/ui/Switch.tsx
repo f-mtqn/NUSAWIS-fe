@@ -3,11 +3,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-/**
- * Sakelar aktif/nonaktif (WAI-ARIA `role="switch"`), area sentuh minimal 44px.
- * Dikontrol penuh: pemanggil boleh menunda perubahan (mis. menunggu konfirmasi).
- * Teks di `children` ikut menjadi nama aksesibel; tanpa teks, beri `aria-label`.
- */
 export function Switch({
   checked,
   onCheckedChange,
@@ -21,7 +16,6 @@ export function Switch({
   onCheckedChange: (checked: boolean) => void;
   children?: ReactNode;
   disabled?: boolean;
-  /** Sedang menyimpan: sakelar nonaktif sementara dan diberi aria-busy */
   pending?: boolean;
   className?: string;
   "aria-label"?: string;

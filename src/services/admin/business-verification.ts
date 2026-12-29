@@ -33,7 +33,6 @@ const toItem = (b: BackendBusinessReview, destinations: DestinationNames): Busin
   decidedAt: b.reviewed_at ?? undefined,
 });
 
-/** Nama destinasi hanya diambil bila ada usaha yang ditautkan. Pengelola hanya melihat nama destinasi tugasnya. */
 const namesFor = async (rows: BackendBusinessReview[]): Promise<DestinationNames> =>
   rows.some((b) => b.destination_id) ? getDestinationIndex(true) : new Map();
 
@@ -56,7 +55,6 @@ const toDetail = (b: BackendBusinessReview, destinations: DestinationNames): Bus
         },
 });
 
-/** Satu halaman menurut status, dengan jumlah per status. Setiap baris sudah memuat detail lengkap. */
 export async function getBusinessReviewPage(status: BusinessStatusFilter, page: number, pageSize = BUSINESS_PAGE_SIZE) {
   const [slice, PENDING, APPROVED, REJECTED] = await Promise.all([
     getPage<BackendBusinessReview>(BUSINESSES, { status: status === "ALL" ? undefined : status }, page, pageSize),
@@ -72,7 +70,6 @@ export async function getBusinessReviewPage(status: BusinessStatusFilter, page: 
   };
 }
 
-/** Backend hanya menyaring status; pencarian, destinasi, dan pemilik disaring di sini dari seluruh daftar. */
 export async function getBusinessSubmissions(query: BusinessSubmissionQuery = {}): Promise<BusinessSubmissionListResult> {
   const { search, destinationId, ownerId, status = "ALL", page = 1, pageSize = BUSINESS_PAGE_SIZE } = query;
 
@@ -101,16 +98,14 @@ export async function getBusinessSubmissions(query: BusinessSubmissionQuery = {}
   };
 }
 
-/** Destinasi yang sudah ditautkan ke usaha, untuk filter "Destinasi terkait". */
 export async function getBusinessDestinationOptions(): Promise<BusinessDestinationOption[]> {
   const rows = (await getAllBusinesses()).filter((b) => b.destination_id);
   const names = await namesFor(rows);
   return rows
-    .map((b) => ({ ...toItem(b, names).destination!, submissionCount: 1 })) // satu destinasi maksimal satu usaha
+    .map((b) => ({ ...toItem(b, names).destination!, submissionCount: 1 }))
     .sort((a, b) => a.name.localeCompare(b.name, "id"));
 }
 
-/** Destinasi yang masih bisa ditautkan saat menyetujui (belum dimiliki usaha lain). */
 export async function getLinkableDestinations(): Promise<ReferenceOption[]> {
   const [destinations, businesses] = await Promise.all([getDestinationIndex(), getAllBusinesses()]);
   const taken = new Set(businesses.map((b) => b.destination_id));
@@ -128,7 +123,6 @@ export async function getBusinessSubmissionDetail(id: string): Promise<BusinessS
   return toDetail(b, new Map(destination ? [[destination.id, destination]] : []));
 }
 
-/** Backend menolak field tambahan, jadi hanya status, alasan, dan tautan destinasi yang dikirim. */
 export async function decideBusinessSubmission(
   id: string,
   input: BusinessDecisionInput

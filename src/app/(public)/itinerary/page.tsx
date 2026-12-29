@@ -17,7 +17,6 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** Daftar itinerary pengunjung. Data di-stream di dalam Suspense. */
 export default function ItineraryPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="overflow-x-clip">
@@ -37,12 +36,12 @@ async function ItineraryContent({ searchParams }: { searchParams: SearchParams }
   const mockSimulation = toPublicMockSimulation(simulation);
 
   let data;
-  // Kategori hanya untuk pilihan itinerary otomatis: gagal dimuat tidak menggagalkan halaman.
   const categories = await getItineraryCategoryOptions().catch(() => []);
   try {
     data = await getPublicItineraries(mockSimulation);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect(authHref(PUBLIC_ROUTES.login, "/itinerary"));
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403))
+      redirect(authHref(PUBLIC_ROUTES.login, "/itinerary"));
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <ItineraryListError message={message} />;

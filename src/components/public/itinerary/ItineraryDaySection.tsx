@@ -9,7 +9,6 @@ import type { ItineraryDay, ItineraryStop, ItinerarySummary } from "@/types/publ
 import { cn } from "@/utils/cn";
 import ItineraryStopCard from "./ItineraryStopCard";
 
-/** Satu hari pada builder: daftar stop, peringatan keramaian, dan total hari. */
 export default function ItineraryDaySection({
   day,
   index,

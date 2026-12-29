@@ -1,6 +1,5 @@
 import type { BusinessProfile, BusinessProfileErrors, BusinessProfileInput } from "@/types/pengusaha";
 
-/** Urutan mengikuti tampilan form. */
 const FIELD_IDS: [keyof BusinessProfileInput, string][] = [
   ["name", "profil-nama"],
   ["categoryId", "profil-kategori"],
@@ -25,7 +24,6 @@ export const trimProfileInput = (values: BusinessProfileInput): BusinessProfileI
   description: values.description.trim(),
 });
 
-/** Fokus ke field pertama yang tidak valid. */
 export function focusFirstProfileError(errors: BusinessProfileErrors) {
   const id = FIELD_IDS.find(([key]) => errors[key])?.[1];
   if (id) requestAnimationFrame(() => document.getElementById(id)?.focus());

@@ -1,7 +1,3 @@
-/**
- * Foto destinasi. Dipanggil dari BROWSER (bukan Server Action): berkas dikirim langsung ke
- * backend lewat rewrite /api/v1 sehingga tidak terkena batas ukuran Server Action.
- */
 import { apiSend, apiUpload } from "@/services/backend";
 import type { BackendPhoto } from "@/types/backend";
 

@@ -1,8 +1,3 @@
-/**
- * Logika murni Kelola Kategori & Data Dasar: parameter URL, validasi
- * (dipakai klien DAN Server Action), serta helper ambang keramaian.
- * Tidak bergantung pada React maupun sumber data.
- */
 import type {
   CrowdLevel,
   CrowdThresholds,
@@ -52,7 +47,6 @@ export function parseMasterDataParams(params: RawParams): MasterDataPageState {
   };
 }
 
-/** Query string ("?..." atau ""); nilai bawaan tidak ditulis. */
 export function buildMasterDataSearch(state: Partial<MasterDataPageState>) {
   const sp = new URLSearchParams();
   if (state.tab && state.tab !== DEFAULT_MASTER_DATA_TAB) sp.set(MASTER_DATA_PARAMS.tab, state.tab);
@@ -84,7 +78,6 @@ export function paginate<T>(items: T[], page: number, pageSize = MASTER_DATA_PAG
 
 /* ---------- Validasi ---------- */
 
-/** Sama dengan batas backend (CategoryIn / NameIn). */
 export const MASTER_LIMITS = {
   categoryName: { min: 2, max: 50 },
   districtName: { min: 2, max: 80 },
@@ -93,7 +86,6 @@ export const MASTER_LIMITS = {
 
 const trim = (value: string) => value.replace(/\s+/g, " ").trim();
 
-/** Nama data dasar: panjang sesuai backend, tanpa < >, dan belum dipakai. `label` mis. "Nama kecamatan". */
 export function validateNameInput(
   input: MasterNameInput,
   context: { label: string; limits: { min: number; max: number }; otherNames: string[] }
@@ -113,7 +105,6 @@ export function validateThresholdsInput(input: CrowdThresholdsInput): MasterData
   const check = (value: number, max: number) =>
     !Number.isInteger(value) ? "Isi dengan bilangan bulat." : value < 1 || value > max ? `Isi antara 1 dan ${max}.` : undefined;
 
-  // Batas backend: 0 < sedang < 1, 0 < ramai ≤ 2, ramai > sedang (rasio terhadap kapasitas)
   const quietError = check(quietBelow, 99);
   const busyError = check(busyAbove, 200);
   if (quietError) errors.quietBelow = quietError;
@@ -126,7 +117,6 @@ export function validateThresholdsInput(input: CrowdThresholdsInput): MasterData
 
 /* ---------- Sanitasi input Server Action (unknown → tipe) ---------- */
 
-/** "40" → 40; "4.5", "", "abc" → NaN (tanpa membuang karakter diam-diam) */
 export const parseWholePercent = (value: string) => (/^\d{1,3}$/.test(value.trim()) ? Number(value.trim()) : Number.NaN);
 const int = (value: unknown) =>
   typeof value === "number" ? value : typeof value === "string" ? parseWholePercent(value) : Number.NaN;
@@ -142,7 +132,6 @@ export function coerceThresholdsInput(raw: unknown): CrowdThresholdsInput {
   return { quietBelow: int(r.quietBelow), busyAbove: int(r.busyAbove) };
 }
 
-/** id data dasar di backend berupa bilangan bulat */
 export const isValidId = (id: unknown): id is string => typeof id === "string" && /^\d{1,9}$/.test(id);
 
 /* ---------- Ambang keramaian ---------- */
@@ -155,7 +144,6 @@ export const CROWD_LEVEL_META: Record<CrowdLevel, { label: string; tone: "succes
   RAMAI: { label: "Ramai", tone: "danger", hint: "Mendekati kapasitas, sarankan waktu lain." },
 };
 
-/** Rentang persen tiap tingkat, dihitung dari dua batas. */
 export function crowdRanges(t: Pick<CrowdThresholds, "quietBelow" | "busyAbove">) {
   return {
     SEPI: { from: 0, to: t.quietBelow, text: `<${t.quietBelow}%` },
@@ -164,13 +152,11 @@ export function crowdRanges(t: Pick<CrowdThresholds, "quietBelow" | "busyAbove">
   } satisfies Record<CrowdLevel, { from: number; to: number; text: string }>;
 }
 
-/** "SEPI <40%, SEDANG 40–75%, RAMAI >75%" */
 export function formatThresholdSummary(t: Pick<CrowdThresholds, "quietBelow" | "busyAbove">) {
   const r = crowdRanges(t);
   return CROWD_LEVELS.map((level) => `${level} ${r[level].text}`).join(", ");
 }
 
-/** Tingkat keramaian untuk persentase okupansi tertentu. */
 export function crowdLevelFor(percent: number, t: Pick<CrowdThresholds, "quietBelow" | "busyAbove">): CrowdLevel {
   if (percent < t.quietBelow) return "SEPI";
   if (percent > t.busyAbove) return "RAMAI";

@@ -20,7 +20,6 @@ import { wibDate } from "@/utils/format";
 
 export const metadata: Metadata = { title: "Statistik" };
 
-/** Statistik destinasi: periode laporan, KPI, dan kunjungan harian. */
 export default function PengelolaStatisticsPage({ searchParams }: PageProps<"/pengelola/statistik">) {
   return (
     <Suspense fallback={<StatisticsSkeleton />}>

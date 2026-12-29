@@ -8,7 +8,6 @@ import { FormField } from "@/components/ui/FormField";
 import { cn } from "@/utils/cn";
 import type { VisitorEntryType } from "@/types/pengelola";
 
-/** Form pencatatan MASUK/KELUAR dengan stepper jumlah 44px. */
 export default function EntryFormCard({
   type,
   count,

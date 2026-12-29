@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import type { ItineraryListItem } from "@/types/public";
 import ItineraryDialogShell from "./ItineraryDialogShell";
 
-/** Konfirmasi hapus itinerary. */
 export default function DeleteItineraryDialog({
   itinerary,
   onClose,
@@ -23,8 +22,12 @@ export default function DeleteItineraryDialog({
   async function handleDelete() {
     setFailure("");
     setPending(true);
-    const result = await deleteItineraryAction(itinerary.id);
+    const result = await deleteItineraryAction(itinerary.id).catch(() => null);
     setPending(false);
+    if (!result) {
+      setFailure("Server tidak merespons. Periksa koneksi lalu coba lagi.");
+      return;
+    }
     if (result.ok) {
       onDeleted(result.message);
       return;
@@ -46,7 +49,7 @@ export default function DeleteItineraryDialog({
           <Button
             type="button"
             onClick={handleDelete}
-            disabled={pending}
+            loading={pending}
             className="bg-danger hover:bg-danger/90 active:bg-danger"
           >
             {pending ? "Menghapus…" : "Hapus itinerary"}

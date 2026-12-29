@@ -1,8 +1,3 @@
-/**
- * Logika murni itinerary (dipakai server, Server Action, dan klien):
- * tanggal, jam, perhitungan budget, validasi jadwal, dan sanitasi input.
- * Tidak bergantung pada React atau sumber data.
- */
 import type {
   Itinerary,
   ItineraryCreateInput,
@@ -21,14 +16,11 @@ import { formatRupiah } from "@/lib/public-routes";
 import { formatDateLong } from "@/utils/format";
 import { isUuid } from "@/utils/uuid";
 
-/* Batas backend (app/schemas/itinerary.py & app/core/config.py) */
 export const ITINERARY_MAX_DAYS = 30;
-/** Jumlah destinasi untuk seluruh perjalanan, bukan per hari */
 export const ITINERARY_MAX_STOPS = 50;
 export const ITINERARY_MAX_PARTICIPANTS = 100;
 export const ITINERARY_MAX_TITLE_LENGTH = 150;
 export const ITINERARY_MAX_BUDGET = 1_000_000_000_000;
-/** Per orang per destinasi */
 export const ITINERARY_MAX_STOP_COST = 100_000_000;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -51,7 +43,6 @@ export function isValidTimeString(value: unknown): value is string {
   return typeof value === "string" && TIME_RE.test(value);
 }
 
-/** Jumlah hari inklusif (tanpa batas) untuk validasi rentang. */
 export function dateRangeLength(startDate: string, endDate: string) {
   if (!isValidDateString(startDate) || !isValidDateString(endDate) || endDate < startDate) return 0;
   const start = Date.parse(`${startDate}T00:00:00Z`);
@@ -59,7 +50,6 @@ export function dateRangeLength(startDate: string, endDate: string) {
   return Math.round((end - start) / 86_400_000) + 1;
 }
 
-/** Daftar tanggal inklusif ("YYYY-MM-DD") dari start sampai end (maksimal ITINERARY_MAX_DAYS hari). */
 export function buildDateRange(startDate: string, endDate: string): string[] {
   const length = dateRangeLength(startDate, endDate);
   if (length === 0) return [];
@@ -81,7 +71,6 @@ function dateParts(value: string) {
   return { year, month, day };
 }
 
-/** 7–8 November 2026 · 14 November 2026 · 30 Oktober – 2 November 2026 */
 export function formatItineraryDateRange(startDate: string, endDate: string) {
   if (!isValidDateString(startDate) || !isValidDateString(endDate)) return "";
   if (startDate === endDate) return formatDateLong(startDate);
@@ -94,12 +83,10 @@ export function formatItineraryDateRange(startDate: string, endDate: string) {
   return `${formatDateLong(startDate)} – ${formatDateLong(endDate)}`;
 }
 
-/** 7 November 2026 */
 export function formatItineraryDate(date: string) {
   return isValidDateString(date) ? formatDateLong(date) : "";
 }
 
-/** 7 November */
 export function formatItineraryDayMonth(date: string) {
   if (!isValidDateString(date)) return "";
   const { month, day } = dateParts(date);
@@ -108,22 +95,18 @@ export function formatItineraryDayMonth(date: string) {
 
 const weekdayFmt = new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" });
 
-/** Sabtu, 7 November */
 export function formatItineraryWeekday(date: string) {
   if (!isValidDateString(date)) return "";
   return `${weekdayFmt.format(new Date(`${date}T00:00:00Z`))}, ${formatItineraryDayMonth(date)}`;
 }
 
-/** Halaman satu itinerary: tampilan baca, atau form ubah jadwal dengan `edit`. */
 export const itineraryHref = (slug: string, { edit = false }: { edit?: boolean } = {}) =>
   `/itinerary/${slug}${edit ? "?ubah=1" : ""}`;
 
-/** "09:00" → "09.00" */
 export function formatTimeLabel(time: string) {
   return time.replace(":", ".");
 }
 
-/** "08:00"–"17:00" → "Jam buka: 08.00–17.00" */
 export function formatOpeningHours(hours: StopOpeningHours, saved: boolean) {
   if (hours === "closed") return "Tutup pada tanggal ini";
   if (hours) return `Jam buka: ${formatTimeLabel(hours.open)}–${formatTimeLabel(hours.close)}`;
@@ -141,14 +124,12 @@ export function minutesToTime(totalMinutes: number) {
   return `${String(Math.floor(clamped / 60)).padStart(2, "0")}:${String(clamped % 60).padStart(2, "0")}`;
 }
 
-/** Usulan jam kunjungan (bisa diubah): satu jam setelah stop terakhir, atau 08.00 bila hari masih kosong. */
 export function defaultStopTimes(day: ItineraryDay): { startTime: string; endTime: string } {
   const last = day.stops[day.stops.length - 1];
   const start = Math.min((last && parseTimeToMinutes(last.endTime)) ?? 8 * 60, 22 * 60 + 59);
   return { startTime: minutesToTime(start), endTime: minutesToTime(start + 60) };
 }
 
-/** Bangun ulang hari sesuai rentang tanggal; stop pada tanggal yang sama dipertahankan. */
 export function buildItineraryDays(startDate: string, endDate: string, previous: ItineraryDay[] = []): ItineraryDay[] {
   const byDate = new Map(previous.map((day) => [day.date, day.stops]));
   return buildDateRange(startDate, endDate).map((date) => ({
@@ -157,7 +138,6 @@ export function buildItineraryDays(startDate: string, endDate: string, previous:
   }));
 }
 
-/** Tanggal/hari yang akan hilang bila rentang berubah, beserta jumlah stop-nya. */
 export function droppedDays(startDate: string, endDate: string, previous: ItineraryDay[]) {
   const kept = new Set(buildDateRange(startDate, endDate));
   return previous.filter((day) => !kept.has(day.date) && day.stops.length > 0);
@@ -205,7 +185,6 @@ export function withItinerarySummary(itinerary: Itinerary): ItineraryListItem {
   return { ...itinerary, summary: summarizeItinerary(itinerary) };
 }
 
-/** 3 orang · 2 hari · 4 destinasi */
 export function formatItineraryMeta(itinerary: Pick<Itinerary, "participants" | "days">) {
   const dayCount = itinerary.days.length;
   const stopCount = itinerary.days.reduce((sum, day) => sum + day.stops.length, 0);
@@ -214,7 +193,6 @@ export function formatItineraryMeta(itinerary: Pick<Itinerary, "participants" | 
   }`;
 }
 
-/** 80% terpakai · Sisa Rp90.000 */
 export function formatBudgetNote(summary: ItinerarySummary) {
   if (summary.isDraft) return "Draf · Budget belum digunakan";
   if (summary.difference < 0) {
@@ -223,7 +201,6 @@ export function formatBudgetNote(summary: ItinerarySummary) {
   return `${summary.percentUsed}% terpakai · Sisa ${formatRupiah(summary.difference)}`;
 }
 
-/** Rp25.000 + Rp35.000 = Rp60.000/orang */
 export function formatDayCostFormula(day: ItineraryDay, summary?: ItinerarySummary) {
   const daySummary = summary?.days.find((item) => item.date === day.date);
   const perPerson = daySummary?.perPerson ?? day.stops.reduce((sum, stop) => sum + stop.costPerPerson, 0);
@@ -232,12 +209,10 @@ export function formatDayCostFormula(day: ItineraryDay, summary?: ItinerarySumma
   return `${costs} = ${formatRupiah(perPerson)}/orang`;
 }
 
-/** Rp120.000 × 3 = Rp360.000 */
 export function formatMultiplierFormula(participants: number, perPerson: number, total: number) {
   return `${formatRupiah(perPerson)} × ${participants} = ${formatRupiah(total)}`;
 }
 
-/** Rp60.000 + Rp60.000 = Rp120.000 */
 export function formatPerPersonTotalFormula(summary: ItinerarySummary) {
   if (summary.days.length === 0) return formatRupiah(0);
   return `${summary.days.map((day) => formatRupiah(day.perPerson)).join(" + ")} = ${formatRupiah(
@@ -253,7 +228,6 @@ export interface ItineraryScheduleConflict {
   second?: ItineraryStop;
 }
 
-/** Tabrakan antarstop dalam satu hari; jadwal tidak memblokir penyimpanan. */
 export function findScheduleConflicts(day: ItineraryDay): ItineraryScheduleConflict[] {
   const conflicts: ItineraryScheduleConflict[] = [];
   const timed = day.stops.flatMap((stop) => {
@@ -376,7 +350,6 @@ export function parseItineraryCreateInput(value: unknown): ItineraryValidation<I
   return validateHeader(source);
 }
 
-/** "HH:MM" atau "" (belum diisi). */
 const isStopTime = (value: unknown): value is string => value === "" || isValidTimeString(value);
 
 function parseStop(value: unknown): ItineraryStop | null {
@@ -402,7 +375,6 @@ function parseStop(value: unknown): ItineraryStop | null {
     typeof district.name !== "string" ||
     !isStopTime(startTime) ||
     !isStopTime(endTime) ||
-    // Backend: jam mulai & selesai diisi keduanya atau dikosongkan keduanya
     (startTime === "") !== (endTime === "") ||
     !Number.isFinite(cost) ||
     cost < 0 ||
@@ -419,7 +391,7 @@ function parseStop(value: unknown): ItineraryStop | null {
     destinationName: asTrimmed(source.destinationName, 120),
     category: { id: category.id as ItineraryStop["category"]["id"], name: atMost(category.name as string, 60) },
     district: { id: district.id, name: atMost(district.name as string, 60) },
-    openingHours: null, // hanya tampilan; tidak ikut disimpan
+    openingHours: null,
     startTime,
     endTime,
     costPerPerson: cost,
@@ -444,7 +416,6 @@ export function parseItinerarySaveInput(value: unknown): ItineraryValidation<Iti
     const day = asRecord(rawDay);
     if (!day || !isValidDateString(day.date)) continue;
     const stops = Array.isArray(day.stops) ? day.stops.map(parseStop) : [];
-    // Jangan dibuang diam-diam: menyimpan akan menggantikan seluruh jadwal lama di backend.
     if (stops.some((stop) => stop === null)) {
       return {
         ok: false,
@@ -477,12 +448,10 @@ export function parseItineraryRenameInput(value: unknown): ItineraryValidation<{
   return { ok: true, value: { id: source.id, title } };
 }
 
-/** Apakah stop berasal dari destinasi yang sedang ramai. */
 export function isCrowded(stop: ItineraryStop) {
   return stop.crowdLevel === "RAMAI";
 }
 
-/** Destinasi -> snapshot stop untuk dipilih dari picker. */
 export function destinationOptionToStop(
   option: {
     id: string;
@@ -533,7 +502,6 @@ function asIdList(value: unknown, max = 10): number[] {
 export function parseItineraryGenerateInput(value: unknown): ItineraryValidation<ItineraryGenerateInput> {
   const source = asRecord(value);
   if (!source) return { ok: false, message: "Data itinerary tidak valid." };
-  // Judul boleh kosong: backend membuat judul otomatis ("Liburan 2 hari").
   const header = validateHeader({ ...source, title: asTrimmed(source.title, ITINERARY_MAX_TITLE_LENGTH) || "-" });
   if (!header.ok) return header;
   if (!isPace(source.pace)) {
@@ -561,17 +529,15 @@ export function parseItineraryRegenerateInput(value: unknown): ItineraryValidati
   return { ok: true, value: result };
 }
 
-/** id jadwal di backend (UUID) untuk stop yang sudah tersimpan; null untuk stop baru ("stop-..."). */
 export function backendItemId(stop: Pick<ItineraryStop, "id">): string | null {
   return isUuid(stop.id) ? stop.id : null;
 }
 
-/** Jam buka destinasi pada tanggal tertentu dari open_hours backend. null = tidak diketahui. */
 export function openingHoursForDate(
   openHours: Record<string, unknown> | null | undefined,
   date: string
 ): StopOpeningHours {
   if (!isValidDateString(date)) return null;
-  const monday0 = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 = Senin
+  const monday0 = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
   return parseWeekHours(openHours)?.[monday0] ?? null;
 }

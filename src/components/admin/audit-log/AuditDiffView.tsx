@@ -20,7 +20,6 @@ const SIDE_META: Record<Side, { label: string; heading: string; box: string; mar
   },
 };
 
-/** Daftar dengan penanda item yang dihapus (Sebelum) / ditambahkan (Sesudah). */
 function ListValue({ side, items, other }: { side: Side; items: string[]; other: string[] }) {
   if (items.length === 0) return <AuditScalar value={null} />;
   return (
@@ -65,11 +64,6 @@ function ValueCell({ side, change }: { side: Side; change: AuditFieldChange }) {
   );
 }
 
-/**
- * "Lihat perubahan": perbandingan Sebelum vs Sesudah per field.
- * Mobile: bertumpuk (Sebelum di atas); ≥sm: berdampingan. Arti tidak hanya
- * bergantung pada warna (label Sebelum/Sesudah & penanda +/− tersedia untuk pembaca layar).
- */
 export default function AuditDiffView({ changes }: { changes: AuditFieldChange[] }) {
   return (
     <section aria-labelledby="audit-diff-judul">

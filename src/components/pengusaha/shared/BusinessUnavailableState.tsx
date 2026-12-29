@@ -4,7 +4,6 @@ import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
 import type { PendingSubmission } from "@/types/pengusaha";
 
-/** Isi pesan mengikuti status pengajuan terakhir (null = belum pernah mengajukan). */
 function describe(submission: PendingSubmission | null) {
   if (submission?.status === "PENDING") {
     return {
@@ -28,7 +27,6 @@ function describe(submission: PendingSubmission | null) {
   };
 }
 
-/** Ditampilkan bila akun belum memiliki usaha yang disetujui. */
 export default function BusinessUnavailableState({ submission }: { submission: PendingSubmission | null }) {
   const { title, description, action } = describe(submission);
   return (

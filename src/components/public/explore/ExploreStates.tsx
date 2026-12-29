@@ -5,7 +5,6 @@ import { Skeleton } from "@/components/ui/States";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 import { cn } from "@/utils/cn";
 
-/** Kerangka hasil saat dimuat (?simulate=slow / saat filter berubah). */
 export function ResultsSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div aria-busy="true" aria-live="polite">
@@ -32,14 +31,12 @@ export function ResultsSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-/** Tidak ada destinasi yang cocok: tawarkan reset filter (dan hapus kata kunci bila ada). */
 export function NoResults({
   resetFiltersHref,
   clearSearchHref,
   hasFilters,
 }: {
   resetFiltersHref: string;
-  /** Ada bila pencarian memakai kata kunci */
   clearSearchHref?: string;
   hasFilters: boolean;
 }) {

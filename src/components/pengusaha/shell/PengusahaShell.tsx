@@ -9,7 +9,6 @@ import {
   PENGUSAHA_SECONDARY_NAV,
 } from "@/lib/pengusaha-navigation";
 
-/** Kerangka Dashboard Usaha — memakai WorkspaceShell bersama. */
 export default function PengusahaShell({
   userMenu,
   sidebarHeader,

@@ -3,10 +3,6 @@
 import { useState, useTransition } from "react";
 import type { AccountMutationResult } from "@/types/admin";
 
-/**
- * Menjalankan Server Action akun dalam transisi. `failure` menyimpan pesan gagal
- * terakhir (untuk ditampilkan di dialog); callback opsional untuk sukses/gagal.
- */
 export function useAccountMutation() {
   const [pending, startTransition] = useTransition();
   const [failure, setFailure] = useState<string>();

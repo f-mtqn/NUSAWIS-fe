@@ -7,11 +7,6 @@ import type { DestinationPhoto } from "@/types/public";
 import { cn } from "@/utils/cn";
 import DestinationImage from "./DestinationImage";
 
-/**
- * Galeri foto bergaya listing: hero besar di kiri dan grid 2×2 di kanan pada
- * desktop; hero + tiga thumbnail pada tablet/mobile. Semua foto dapat dibuka
- * di lightbox.
- */
 export default function DestinationGallery({
   photos,
   name,

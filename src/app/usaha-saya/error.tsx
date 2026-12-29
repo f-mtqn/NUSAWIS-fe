@@ -7,7 +7,6 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 import { PENGUSAHA_HOME } from "@/lib/pengusaha-navigation";
 
-/** Error boundary area Dashboard Usaha. Shell (sidebar/topbar/footer) tetap tampil. */
 export default function PengusahaError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);

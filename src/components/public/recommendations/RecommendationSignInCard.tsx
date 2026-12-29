@@ -8,12 +8,9 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/States";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 
-/** Tamu: ajakan masuk. Wisatawan yang sudah masuk: tautan ke rekomendasi personalnya. */
 export default function RecommendationSignInCard() {
   const { user, loading } = useAuth();
   if (loading) return <Skeleton className="mt-6 h-44 rounded-2xl" />;
-  // Rekomendasi personal hanya untuk Wisatawan (SDD 9.1)
-  if (user && user.role !== "USER") return null;
 
   const loginHref = `${PUBLIC_ROUTES.login}?redirect=${encodeURIComponent(
     PUBLIC_ROUTES.personalRecommendations

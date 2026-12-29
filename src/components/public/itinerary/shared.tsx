@@ -7,7 +7,6 @@ import type { ItineraryStatus, ItinerarySummary } from "@/types/public";
 import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
 
-/** Input Rupiah: digit mentah saat fokus, ribuan bertitik saat blur. */
 export function MoneyInput({
   id,
   value,
@@ -30,8 +29,6 @@ export function MoneyInput({
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Titik ribuan hilang saat fokus, dan itu membatalkan pilihan teks bawaan tombol Tab. Pilih lagi
-  // supaya angka yang diketik mengganti nilai lama, bukan menempel di belakangnya.
   useLayoutEffect(() => {
     if (focused) inputRef.current?.select();
   }, [focused]);
@@ -69,7 +66,6 @@ export function MoneyInput({
   );
 }
 
-/** Bar progres budget; penuh dan merah saat melebihi batas. */
 export function BudgetMeter({ summary, className }: { summary: ItinerarySummary; className?: string }) {
   const width = Math.min(100, Math.max(0, summary.percentUsed));
 
@@ -91,7 +87,6 @@ export function BudgetMeter({ summary, className }: { summary: ItinerarySummary;
   );
 }
 
-/** Badge semantik OK / OVER. */
 export function BudgetBadge({ status, className }: { status: ItineraryStatus; className?: string }) {
   return (
     <StatusBadge

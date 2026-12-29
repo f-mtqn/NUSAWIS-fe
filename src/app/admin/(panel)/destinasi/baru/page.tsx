@@ -25,10 +25,6 @@ async function readParams(searchParams: SearchParams) {
   return { editId: first(params[DESTINATION_FORM_PARAMS.edit])?.trim().slice(0, 64) || undefined };
 }
 
-/**
- * Form Destinasi: tambah baru (/admin/destinasi/baru) atau ubah (?ubah=<id>).
- * Mode bergantung query string (runtime), jadi isi halaman di-stream di dalam Suspense.
- */
 export default function DestinationFormPage({ searchParams }: PageProps<"/admin/destinasi/baru">) {
   return (
     <>
@@ -74,7 +70,6 @@ async function FormContent({ searchParams }: { searchParams: SearchParams }) {
       editId ? getDestinationDetail(editId) : Promise.resolve(null),
     ]);
   } catch (error) {
-    // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <DestinationFormError message={message} backHref={ADMIN_ROUTES.destinations} />;
   }
@@ -85,7 +80,6 @@ async function FormContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <DestinationFormView
-      // key: form di-reset penuh saat berpindah antara tambah ↔ ubah / antar destinasi
       key={initial?.id ?? "baru"}
       options={options}
       initial={initial}

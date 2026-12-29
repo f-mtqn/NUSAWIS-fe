@@ -22,7 +22,6 @@ import { MANAGED_DESTINATIONS, getDestinationIndex } from "./destinations";
 
 const AUDIT_LOGS = "/audit-logs";
 const PAGE_LIMIT = 50;
-/** Catatan terbaru yang diperiksa saat filter harus dikerjakan di sini (per jenis entitas). */
 const MAX_SCAN_PAGES = 40;
 
 /* ---------- Pemetaan entitas & aksi backend ---------- */
@@ -50,7 +49,6 @@ const ACTION_GROUPS: Record<string, AuditActionType> = {
   ASSIGN_MANAGER: "ASSIGN",
   UNASSIGN_MANAGER: "ASSIGN",
 };
-/** Selain itu (UPDATE, RESTORE, ROLE_CHANGE, foto) termasuk "Ubah". */
 const actionOf = (action: string) => ACTION_GROUPS[action] ?? "UPDATE";
 
 const FIELDS: Record<string, { label: string; format?: AuditValueFormat }> = {
@@ -228,7 +226,6 @@ async function toLog(log: BackendAuditLog): Promise<AuditLogDetail> {
 
 /* ---------- Daftar ---------- */
 
-/** Catatan terbaru sampai tanggal `from` untuk satu jenis entitas (backend mengurutkan terbaru dulu). */
 async function scan(query: { entity_type?: string; entity_id?: string }, from?: string) {
   const rows: BackendAuditLog[] = [];
   for (let page = 1; page <= MAX_SCAN_PAGES; page++) {
@@ -241,10 +238,6 @@ async function scan(query: { entity_type?: string; entity_id?: string }, from?: 
   return { rows, truncated: true };
 }
 
-/**
- * Backend menyaring jenis entitas & id sasaran saja. Tanggal, kelompok aksi, dan nama pelaku
- * disaring di sini dari catatan terbaru.
- */
 export async function getAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogListResult> {
   const { range = DEFAULT_AUDIT_RANGE, entity = "ALL", action = "ALL", actor, targetId, page = 1, pageSize = AUDIT_PAGE_SIZE } = query;
   const today = wibDate(new Date());
@@ -290,14 +283,12 @@ export async function getAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogL
   };
 }
 
-/** Nama sasaran untuk chip filter saat tidak ada catatan yang cocok. */
 async function targetOf(entity: AuditEntityType | "ALL", id: string): Promise<AuditTarget | undefined> {
   if (entity === "ALL" || entity === "MASTER_DATA") return undefined;
   const name = await currentName(ENTITY_TYPES[entity][0], id);
   return name ? { type: entity, id, name } : undefined;
 }
 
-/** Backend tidak punya endpoint satu catatan, jadi dicari dari catatan terbaru. */
 export async function getAuditLogDetail(id: string): Promise<AuditLogDetail | null> {
   const wanted = Number(id);
   for (let page = 1; page <= MAX_SCAN_PAGES; page++) {

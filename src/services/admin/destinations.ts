@@ -57,10 +57,6 @@ export const toDestinationItem = (d: BackendManagedItem): DestinationListItem =>
 
 /* ---------- Daftar ---------- */
 
-/**
- * Backend menyaring nama & satu status. Filter kategori, kecamatan, dan "belum terbit"
- * dikerjakan di sini dari seluruh daftar.
- */
 export async function getDestinations(query: DestinationListQuery = {}): Promise<DestinationListResult> {
   const { search: q, categoryId, districtId, status = "ALL", page = 1, pageSize = DESTINATION_PAGE_SIZE } = query;
   const count = (s?: DestinationStatus) => countRows(MANAGED_DESTINATIONS, { q, status: s });
@@ -112,7 +108,6 @@ export async function getDestinationById(id: string): Promise<DestinationListIte
   return detail && toDestinationItem({ ...detail, crowd: detail.crowd_today });
 }
 
-/** Ubah status satu per satu (backend tidak punya endpoint massal); yang gagal dilaporkan. */
 export async function updateDestinationStatuses({ ids, status }: BulkStatusUpdateInput): Promise<BulkStatusUpdateResult> {
   let firstError: unknown;
   const succeeded = await mapPool(ids, async (id) => {
@@ -129,17 +124,14 @@ export async function updateDestinationStatuses({ ids, status }: BulkStatusUpdat
   return { updatedIds, failedIds: ids.filter((_, i) => !succeeded[i]) };
 }
 
-/** Soft delete: hilang dari situs publik & daftar, rating dan riwayatnya tetap ada. */
 export async function deleteDestination(id: string): Promise<void> {
   await apiSend(destination(id), "DELETE");
 }
 
-/** Statusnya DRAFT setelah dipulihkan. */
 export async function restoreDestination(id: string): Promise<void> {
   await apiSend(`${destination(id)}/restore`, "POST");
 }
 
-/** Yang sudah dihapus selalu berstatus DRAFT, jadi cukup status itu yang diambil. */
 export async function getDeletedDestinations(): Promise<DestinationListItem[]> {
   const rows = await getAllPages<BackendManagedItem>(MANAGED_DESTINATIONS, { status: "DRAFT", include_deleted: true });
   return rows.filter((d) => d.deleted_at !== null).map(toDestinationItem);
@@ -147,7 +139,6 @@ export async function getDeletedDestinations(): Promise<DestinationListItem[]> {
 
 /* ---------- Form Destinasi ---------- */
 
-/** Pilihan form. Fasilitas yang sudah dipakai destinasi `editId` selalu ikut agar tidak hilang saat disimpan. */
 export async function getDestinationFormOptions(editId?: string): Promise<DestinationFormOptions> {
   const [categories, districts, facilities, current] = await Promise.all([
     apiGet<BackendCategoryCount[]>("/categories"),
@@ -167,7 +158,6 @@ export async function getDestinationFormOptions(editId?: string): Promise<Destin
   };
 }
 
-/** Detail lengkap untuk mode ubah; null bila tidak ditemukan. */
 export async function getDestinationDetail(id: string): Promise<DestinationDetail | null> {
   const d = await orNull(apiGet<BackendManagedDetail>(managedDestination(id)));
   if (!d) return null;
@@ -196,12 +186,6 @@ export async function getDestinationDetail(id: string): Promise<DestinationDetai
   };
 }
 
-/**
- * Buat (tanpa id) atau perbarui destinasi. Input dianggap SUDAH divalidasi.
- * Saat mengubah, hanya field yang berubah yang dikirim: jam buka yang rumit dan atribut
- * yang tidak dikenal form tetap utuh, dan riwayat perubahan hanya mencatat yang diubah.
- * Foto diurus terpisah dari browser (src/services/destination-photos.ts).
- */
 export async function saveDestination(
   input: DestinationFormInput,
   options: Pick<DestinationFormOptions, "categoryAttributes">,
@@ -236,7 +220,6 @@ export async function saveDestination(
   const current = await apiGet<BackendManagedDetail>(managedDestination(id));
   if (sameSchedule(current.open_hours, days, input.hours)) delete payload.open_hours;
   if (String(current.category.id) === input.categoryId) {
-    // Pertahankan atribut yang tidak ada di form
     const known = new Set(fields.map((f) => f.key));
     const others = Object.entries(current.attributes ?? {}).filter(([key]) => !known.has(key));
     payload.attributes = { ...Object.fromEntries(others), ...attributes };
@@ -249,14 +232,9 @@ export async function saveDestination(
 
 const SIMILAR_PREFIX = "Mirip dengan: ";
 
-/**
- * Backend menolak nama yang mirip dengan 409 + daftar nama di details.name.
- * Mengembalikan kandidatnya (untuk dialog "Tetap simpan"), atau null bila penyebabnya lain.
- */
 export async function similarDestinations(error: unknown): Promise<DuplicateCandidate[] | null> {
   if (!(error instanceof ApiError) || error.status !== 409 || !error.details.name?.startsWith(SIMILAR_PREFIX)) return null;
   const listed = error.details.name.slice(SIMILAR_PREFIX.length);
-  // Nama bisa memuat koma, jadi dicocokkan dengan daftar destinasi, bukan dipecah begitu saja
   const all = await getAllPages<BackendManagedItem>(MANAGED_DESTINATIONS);
   return all
     .filter((d) => `, ${listed}, `.includes(`, ${d.name}, `))
@@ -265,7 +243,6 @@ export async function similarDestinations(error: unknown): Promise<DuplicateCand
 
 /* ---------- Dipakai modul lain ---------- */
 
-/** Semua destinasi (id → data ringkas), termasuk yang sudah dihapus bila diminta. */
 export async function getDestinationIndex(includeDeleted = false): Promise<Map<string, BackendManagedItem>> {
   const rows = await getAllPages<BackendManagedItem>(MANAGED_DESTINATIONS, { include_deleted: includeDeleted || undefined });
   return new Map(rows.map((d) => [d.id, d]));
@@ -275,7 +252,6 @@ export async function getUnpublishedPreview(limit: number): Promise<BackendManag
   const pick = (status: DestinationStatus) =>
     apiGet<BackendPage<BackendManagedItem>>(MANAGED_DESTINATIONS, { status, per_page: Math.min(limit, BACKEND_MAX_PAGE_SIZE) });
   const [draft, verified] = await Promise.all([pick("DRAFT"), pick("VERIFIED")]);
-  // Setengah-setengah agar tombol saring DRAFT / VERIFIED sama-sama berisi
   const half = Math.ceil(limit / 2);
   const fromVerified = verified.data.slice(0, Math.max(limit - draft.data.length, limit - half));
   const picked = [...draft.data.slice(0, limit - fromVerified.length), ...fromVerified];

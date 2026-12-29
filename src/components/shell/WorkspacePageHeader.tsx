@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Breadcrumb + judul + deskripsi, seragam untuk area kerja. */
 export default function WorkspacePageHeader({
   groupLabel,
   homeHref,
@@ -9,12 +8,10 @@ export default function WorkspacePageHeader({
   description,
   actions,
 }: {
-  /** Label grup pada breadcrumb, mis. "Pengelola Wisata" */
   groupLabel: string;
   homeHref: string;
   title: string;
   description?: ReactNode;
-  /** Aksi utama halaman (opsional). Di bawah deskripsi pada mobile, di kanan pada ≥sm. */
   actions?: ReactNode;
 }) {
   return (

@@ -25,10 +25,6 @@ import { uploadProductPhoto } from "@/services/pengusaha/photos";
 import { cn } from "@/utils/cn";
 import { formatThousands } from "@/utils/format";
 
-/**
- * Modal tambah/ubah produk. Data disimpan lebih dulu lewat Server Action, lalu foto (bila
- * dipilih) diunggah langsung dari browser karena backend butuh id produknya.
- */
 export default function ProductFormDialog({
   open,
   product,
@@ -37,11 +33,9 @@ export default function ProductFormDialog({
   onSaved,
 }: {
   open: boolean;
-  /** null = tambah produk baru */
   product: BusinessProduct | null;
   onClose: () => void;
   submit: (input: BusinessProductInput) => Promise<BusinessProductMutationResult>;
-  /** `photoProblem` terisi bila data tersimpan tetapi fotonya gagal diunggah. */
   onSaved: (product: BusinessProduct, photoProblem?: string) => void;
 }) {
   const mode = product ? "edit" : "add";

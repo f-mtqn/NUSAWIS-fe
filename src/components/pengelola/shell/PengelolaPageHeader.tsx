@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import WorkspacePageHeader from "@/components/shell/WorkspacePageHeader";
 import { PENGELOLA_HOME } from "@/lib/pengelola-navigation";
 
-/** Breadcrumb + judul + deskripsi area Pengelola Wisata. */
 export default function PengelolaPageHeader({
   title,
   description,

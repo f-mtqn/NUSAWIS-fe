@@ -6,13 +6,11 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { BUSINESS_STATUS_ORDER } from "@/lib/admin-business-verification";
 import type { BusinessSubmissionStatus } from "@/types/admin";
 
-/** Badge status pengajuan (PENDING / APPROVED / REJECTED). */
 export function BusinessStatusBadge({ status, className }: { status: BusinessSubmissionStatus; className?: string }) {
   const meta = BUSINESS_STATUS_META[status];
   return <StatusBadge label={meta.label} tone={meta.tone} className={className} />;
 }
 
-/** Legenda status: "PENDING: menunggu · APPROVED: disetujui · REJECTED: ditolak". */
 export function BusinessStatusLegend() {
   return (
     <div className="text-xs text-muted">
@@ -31,7 +29,6 @@ export function BusinessStatusLegend() {
   );
 }
 
-/** Catatan di bagian bawah halaman (desain), dengan tautan ke Riwayat Perubahan. */
 export function VerificationNote({ historyHref }: { historyHref?: string }) {
   return (
     <aside
@@ -54,7 +51,6 @@ export function VerificationNote({ historyHref }: { historyHref?: string }) {
   );
 }
 
-/** Baris ikon + label kecil untuk metadata kartu/panel. */
 export function MetaItem({ icon, label, children }: { icon: AdminIconName; label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 items-start gap-2">

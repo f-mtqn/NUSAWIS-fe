@@ -26,7 +26,6 @@ function ChartSkeleton({ bars = false }: { bars?: boolean }) {
   );
 }
 
-/** Kerangka saat statistik dimuat (bentuk mengikuti tata letak akhir). */
 export function StatisticsSkeleton() {
   return (
     <div aria-busy="true" aria-label="Memuat statistik" className="space-y-4 sm:space-y-6">
@@ -59,7 +58,6 @@ export function StatisticsSkeleton() {
   );
 }
 
-/** Statistik gagal dimuat; header halaman tetap tampil. */
 export function StatisticsErrorState({ message, resetHref }: { message?: string; resetHref: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

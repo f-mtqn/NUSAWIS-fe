@@ -12,10 +12,6 @@ import RelatedDestinationsSection from "./RelatedDestinationsSection";
 import { DestinationReviewsProvider } from "./ReviewsProvider";
 import ReviewsSection from "./ReviewsSection";
 
-/**
- * Komposisi halaman Detail Wisata. Provider ulasan membungkus header & bagian
- * ulasan agar perubahan rating optimistis langsung terlihat di keduanya.
- */
 export default function DestinationDetailView({
   destination,
   reviews,

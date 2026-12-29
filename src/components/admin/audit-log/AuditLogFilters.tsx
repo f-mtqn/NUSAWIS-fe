@@ -43,11 +43,6 @@ const filtersKey = (v: AuditFilterValues) => JSON.stringify([v.range, v.entity, 
 const ENTITY_OPTIONS = AUDIT_ENTITY_ORDER.map((e) => ({ value: e, label: AUDIT_ENTITY_LABELS[e] }));
 const ACTION_OPTIONS = AUDIT_ACTION_ORDER.map((a) => ({ value: a, label: AUDIT_ACTION_LABELS[a] }));
 
-/**
- * Kartu "Filter riwayat". Semua kontrol mengubah DRAF; draf baru diterapkan ke URL
- * lewat "Terapkan filter" (atau Enter). "Atur ulang" mengembalikan nilai bawaan.
- * Filter yang sedang berlaku tampil sebagai chip yang bisa dihapus satu per satu.
- */
 export default function AuditLogFilters({
   applied,
   targetLabel,
@@ -59,7 +54,6 @@ export default function AuditLogFilters({
   onClear,
 }: {
   applied: AuditFilterValues;
-  /** Sasaran dari tautan modul lain (?target=), mis. "Destinasi · Danau Seroja" */
   targetLabel?: string;
   today: string;
   actors: AuditActorSuggestion[];
@@ -73,7 +67,6 @@ export default function AuditLogFilters({
   const dirtyId = useId();
   const [draft, setDraft] = useState(applied);
 
-  // Sinkronkan draf bila filter berubah dari luar (chip, atur ulang, tombol kembali)
   const [syncedKey, setSyncedKey] = useState(filtersKey(applied));
   if (syncedKey !== filtersKey(applied)) {
     setSyncedKey(filtersKey(applied));

@@ -9,7 +9,6 @@ import { getBusinessAccess, getBusinessPhotos } from "@/services/pengusaha";
 
 export const metadata: Metadata = { title: "Galeri Foto" };
 
-/** Galeri Foto: unggah dan hapus foto usaha. */
 export default function PengusahaGalleryPage() {
   return (
     <Suspense fallback={<GaleriSkeleton />}>
@@ -18,7 +17,6 @@ export default function PengusahaGalleryPage() {
   );
 }
 
-/** Kegagalan memuat ditangani error.tsx (shell tetap tampil). */
 async function GalleryContent() {
   const access = await getBusinessAccess();
   const header = <PengusahaPageHeader title="Galeri Foto" description="Unggah dan kelola foto usaha Anda." />;

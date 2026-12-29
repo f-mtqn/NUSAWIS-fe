@@ -9,10 +9,6 @@ import { formatNumber } from "@/utils/format";
 
 const INITIAL_VISIBLE = 5;
 
-/**
- * Kartu "Relasi penugasan": pengelola → destinasi, plus kalimat destinasi yang
- * dikelola beberapa pengelola. Dihitung ulang dari data setiap kali penugasan berubah.
- */
 export default function AssignmentRelations({ overview }: { overview: AssignmentOverview }) {
   const [expanded, setExpanded] = useState(false);
   const { relations, shared } = overview;

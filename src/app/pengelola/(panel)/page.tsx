@@ -18,11 +18,6 @@ import type { RingkasanData } from "@/types/pengelola";
 
 export const metadata: Metadata = { title: "Ringkasan" };
 
-/**
- * Ringkasan: metrik operasional, badge keramaian, tren kunjungan harian, dan
- * dua tindakan cepat. Header + pemilih destinasi ikut di-resolve di server agar
- * nama destinasi pada deskripsi selalu sesuai pilihan.
- */
 export default function PengelolaRingkasanPage({ searchParams }: PageProps<"/pengelola">) {
   return (
     <Suspense fallback={<RingkasanSkeleton />}>

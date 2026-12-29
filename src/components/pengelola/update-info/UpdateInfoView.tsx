@@ -16,7 +16,6 @@ import {
   type UpdateInfoValues,
 } from "./types";
 
-/** Form Update Info Wisata: validasi klien + simpan via Server Action. */
 export default function UpdateInfoView({
   info,
   save,
@@ -152,7 +151,6 @@ export default function UpdateInfoView({
         </p>
       </form>
 
-      {/* Di luar form: setiap perubahan foto langsung tersimpan */}
       <PhotoGalleryCard destinationId={info.id} destinationName={info.name} initialPhotos={info.photos} />
     </div>
   );

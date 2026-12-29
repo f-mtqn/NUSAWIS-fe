@@ -7,15 +7,12 @@ import { detailActionLabel, targetLabel } from "./shared";
 
 export interface AuditListProps {
   items: AuditLogListItem[];
-  /** Catatan yang rinciannya sedang dimuat */
   loadingId?: string;
-  /** Catatan yang panelnya sedang terbuka (penanda baris) */
   activeId?: string;
   disabled?: boolean;
   onView: (item: AuditLogListItem) => void;
 }
 
-/** "Lihat rincian" (snapshot) / "Lihat perubahan" (diff) → panel hanya-baca lewat ?log=<id> */
 export default function DetailButton({
   item,
   loadingId,

@@ -9,7 +9,6 @@ const ICONS: Record<BusinessSubmissionStatus, AdminIconName> = {
   REJECTED: "close",
 };
 
-/** Badge status pengajuan usaha dengan ikon + teks (bukan warna saja). */
 export default function BusinessStatusBadge({ status }: { status: BusinessSubmissionStatus }) {
   const meta = BUSINESS_STATUS_META[status];
   return (

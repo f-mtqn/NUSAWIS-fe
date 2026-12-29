@@ -7,13 +7,11 @@ import { formatNumber } from "@/utils/format";
 import ActiveBusinessCard from "./ActiveBusinessCard";
 import ManagementCard from "./ManagementCard";
 
-/** Ringkasan Dashboard Usaha: usaha aktif, 3 metrik, dan pintasan pengelolaan. */
 export default function RingkasanView({
   context: { business, counts },
   coverUrl,
 }: {
   context: BusinessContext;
-  /** Foto pertama di galeri */
   coverUrl?: string;
 }) {
   return (

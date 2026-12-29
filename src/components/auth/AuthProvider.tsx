@@ -22,18 +22,18 @@ interface AuthContextValue {
   setUser: (user: UserOut | null) => void;
   refreshUser: () => Promise<UserOut | null>;
   logout: () => Promise<void>;
+  loggingOut: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  // Panel Admin/Pengelola masuk & keluar lewat Server Action yang mengganti cookie sesi yang
-  // sama, tanpa sepengetahuan provider ini. Jadi sesi dibaca ulang saat keluar/masuk area panel.
   const workspaceRole = workspaceRoleForPath(usePathname());
   const inWorkspace = workspaceRole !== null;
   const [user, setUser] = useState<UserOut | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void getMe()
       .catch(() => null)
       .then((me) => {
-        if (!active) return; // area sudah berganti; jawaban lama tidak boleh menimpa yang baru
+        if (!active) return;
         setUser(me);
         setLoading(false);
       });
@@ -71,18 +71,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router, workspaceRole]);
 
   const logout = useCallback(async () => {
+    setLoggingOut(true);
     try {
       await apiLogout();
     } finally {
+      setLoggingOut(false);
       setUser(null);
       router.push("/");
       router.refresh();
     }
   }, [router]);
 
+  const visibleUser = inWorkspace || user?.role === "USER" ? user : null;
+
   const value = useMemo(
-    () => ({ user, loading, setUser, refreshUser, logout }),
-    [user, loading, refreshUser, logout]
+    () => ({ user: visibleUser, loading, setUser, refreshUser, logout, loggingOut }),
+    [visibleUser, loading, refreshUser, logout, loggingOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -90,10 +94,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 const noSubscription = () => () => {};
 
-/**
- * Halaman di-stream, jadi sebagian baru aktif (hydrate) setelah status login terbaca. Selama
- * hydrate, status "belum diketahui" dikembalikan agar sama dengan HTML dari server.
- */
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);

@@ -14,10 +14,6 @@ import { decideBusinessSubmissionAction } from "./actions";
 
 export const metadata: Metadata = { title: "Verifikasi Usaha" };
 
-/**
- * Verifikasi Usaha: seluruh pengajuan di kabupaten, filter status, panel tinjau. Tidak
- * mengikuti pemilih destinasi karena pengajuan belum terikat destinasi sampai disetujui.
- */
 export default function PengelolaVerificationPage({ searchParams }: PageProps<"/pengelola/verifikasi-usaha">) {
   return (
     <Suspense fallback={<VerificationSkeleton />}>

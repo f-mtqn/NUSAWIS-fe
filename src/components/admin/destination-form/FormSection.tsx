@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 import type { SectionId } from "./types";
 
-/** Kartu satu bagian form dengan nomor langkah, judul, dan deskripsi singkat. */
 export default function FormSection({
   id,
   step,

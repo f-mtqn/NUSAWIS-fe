@@ -1,8 +1,3 @@
-/**
- * Logika murni Form Destinasi (tanpa React): nilai form <-> payload, validasi,
- * dan proyeksi koordinat. Dipakai bersama oleh komponen klien dan Server Action,
- * sehingga aturan validasi hanya ditulis di satu tempat.
- */
 import type {
   DestinationDetail,
   DestinationFormErrors,
@@ -16,7 +11,6 @@ import type {
   Weekday,
 } from "@/types/admin";
 
-/** Query string halaman form: /admin/destinasi/baru?ubah=<id> */
 export const DESTINATION_FORM_PARAMS = { edit: "ubah" } as const;
 
 export const DESTINATION_STATUSES: DestinationStatus[] = ["DRAFT", "VERIFIED", "PUBLISHED"];
@@ -31,7 +25,6 @@ export const WEEKDAY_OPTIONS: DestinationFormOptions["weekdays"] = [
   { id: "SUN", name: "Minggu", short: "Min" },
 ];
 
-/** Sama dengan batas backend (DestinationCreate / DestinationUpdate). */
 export const LIMITS = {
   nameMin: 2,
   name: 150,
@@ -44,14 +37,12 @@ export const LIMITS = {
   facilities: 30,
 } as const;
 
-/** Batas unggah foto backend (POST /destinations/{id}/photos). */
 export const DESTINATION_PHOTO_RULES: PhotoRules = {
   maxFiles: 20,
   maxBytes: 2 * 1024 * 1024,
   acceptedTypes: ["image/jpeg", "image/png", "image/webp"],
 };
 
-/** Kotak wilayah untuk peta skematis: mencakup seluruh titik destinasi yang ada, dengan sedikit jarak tepi. */
 export const REGION_BOUNDS: GeoBounds = { north: -6.72, south: -7.27, west: 107.3, east: 107.82 };
 
 /* ---------- Nilai form (string, sesuai isi input) ---------- */
@@ -64,7 +55,6 @@ export interface DestinationFormValues {
   districtId: string;
   lat: string;
   lng: string;
-  /** Hanya digit, tanpa pemisah ribuan */
   priceMin: string;
   priceMax: string;
   operatingDays: Weekday[];
@@ -118,14 +108,12 @@ export function toFormValues(detail: DestinationDetail): DestinationFormValues {
 
 /* ---------- Parsing ---------- */
 
-/** Terima "−7,24" / "-7.24" → -7.24; kosong/tidak valid → NaN */
 export function parseDecimal(value: string): number {
   const text = value.trim().replace(/[−–]/g, "-").replace(",", ".");
   if (!/^-?\d+(\.\d+)?$/.test(text)) return Number.NaN;
   return Number(text);
 }
 
-/** Hanya digit → bilangan bulat; kosong → NaN */
 export function parseInteger(value: string): number {
   const digits = value.replace(/\D/g, "");
   return digits ? Number(digits) : Number.NaN;
@@ -133,12 +121,10 @@ export function parseInteger(value: string): number {
 
 export const formatCoordinate = (n: number) => n.toFixed(6);
 
-/** 15000 → "15.000" (untuk tampilan input Rupiah). Sumber tunggal ada di utils/format. */
 export { formatThousands } from "@/utils/format";
 
 const orBlank = (value: string, parse: (value: string) => number) => (value.trim() ? parse(value) : null);
 
-/** Nilai form + foto → input tersimpan. Isian kosong → null; angka tidak valid → NaN dan ditangkap validasi. */
 export function toFormInput(values: DestinationFormValues, photos: DestinationPhotoInput[]): DestinationFormInput {
   const attributes: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(values.attributes)) {
@@ -165,7 +151,6 @@ export function toFormInput(values: DestinationFormValues, photos: DestinationPh
 /* ---------- Validasi ---------- */
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** Backend menolak < dan > pada nama & alamat */
 const FORBIDDEN = /[<>]/;
 
 type ValidationOptions = Pick<
@@ -173,7 +158,6 @@ type ValidationOptions = Pick<
   "categories" | "districts" | "facilities" | "categoryAttributes" | "photoRules"
 >;
 
-/** Wajib menurut backend: nama, kategori, alamat, kecamatan. Sisanya boleh kosong dan dilengkapi nanti. */
 export function validateDestinationForm(input: DestinationFormInput, options: ValidationOptions): DestinationFormErrors {
   const errors: DestinationFormErrors = {};
   const ids = (list: { id: string }[]) => new Set(list.map((i) => i.id));
@@ -213,7 +197,6 @@ export function validateDestinationForm(input: DestinationFormInput, options: Va
 
   if (!input.operatingDays.every((d) => WEEKDAYS.includes(d))) errors.operatingDays = "Hari operasional tidak dikenal.";
 
-  // Tanpa hari operasional, jam buka dianggap belum diketahui dan tidak dikirim
   if (input.operatingDays.length > 0) {
     if (!TIME.test(input.hours.open)) errors["hours.open"] = "Isi jam buka.";
     if (!TIME.test(input.hours.close)) errors["hours.close"] = "Isi jam tutup.";
@@ -268,7 +251,6 @@ const numOrNull = (v: unknown) => (v === null || v === undefined ? null : num(v)
 const strList = (v: unknown, max = 50) =>
   Array.isArray(v) ? v.filter((i): i is string => typeof i === "string").slice(0, max) : [];
 
-/** Ubah input tak tepercaya menjadi DestinationFormInput (nilai aneh → kosong/NaN, lalu divalidasi). */
 export function coerceDestinationFormInput(raw: unknown): DestinationFormInput {
   const r = isRecord(raw) ? raw : {};
   const location = isRecord(r.location) ? r.location : {};
@@ -313,7 +295,6 @@ export function coerceDestinationFormInput(raw: unknown): DestinationFormInput {
 
 /* ---------- Peta ---------- */
 
-/** Titik → posisi relatif (0..1) di dalam batas wilayah. */
 export function projectPoint(point: GeoPoint, bounds: GeoBounds) {
   return {
     x: (point.lng - bounds.west) / (bounds.east - bounds.west),
@@ -321,7 +302,6 @@ export function projectPoint(point: GeoPoint, bounds: GeoBounds) {
   };
 }
 
-/** Posisi relatif (0..1) → titik, dibulatkan 6 desimal. */
 export function unprojectPoint(x: number, y: number, bounds: GeoBounds): GeoPoint {
   const clamp = (n: number) => Math.min(1, Math.max(0, n));
   return {
@@ -336,7 +316,6 @@ export const isInsideBounds = (p: GeoPoint, b: GeoBounds) =>
 export const openStreetMapUrl = (p: GeoPoint) =>
   `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=16/${p.lat}/${p.lng}`;
 
-/** Urutan field = urutan tampil; dipakai untuk fokus ke error pertama & ringkasan. */
 export const FIELD_ORDER = [
   "name", "categoryId", "description",
   "address", "districtId", "location.lat", "location.lng",
@@ -352,5 +331,4 @@ export function sortErrorKeys(errors: DestinationFormErrors) {
   return Object.keys(errors).filter((k) => errors[k]).sort((a, b) => rank(a) - rank(b));
 }
 
-/** id elemen input untuk sebuah kunci error, mis. "price.min" → "df-price-min" */
 export const fieldDomId = (key: string) => `df-${key.replace(/[^a-zA-Z0-9-]/g, "-")}`;

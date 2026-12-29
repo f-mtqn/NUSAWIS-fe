@@ -6,13 +6,8 @@ import { Dialog } from "@/components/ui/Dialog";
 import type { DestinationRatingInput, PublicReview, ReviewRating } from "@/types/public";
 import { StarRatingInput } from "./StarRating";
 
-/** Sama dengan RATING_COMMENT_MAX_LENGTH backend */
 const MAX_COMMENT = 1000;
 
-/**
- * Modal "Beri rating". Latar memakai backdrop transparan + blur (bukan layar
- * hitam pekat), dan seluruh isi dapat digulir di layar pendek.
- */
 export default function RatingDialog({
   onClose,
   destinationName,
@@ -22,25 +17,32 @@ export default function RatingDialog({
   onClose: () => void;
   destinationName: string;
   existing: PublicReview | null;
-  onSubmit: (input: DestinationRatingInput) => void;
+  onSubmit: (input: DestinationRatingInput) => Promise<void>;
 }) {
   const [rating, setRating] = useState<ReviewRating | 0>(existing?.rating ?? 0);
   const [comment, setComment] = useState(existing?.comment ?? "");
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (rating === 0) {
       setError("Pilih jumlah bintang terlebih dahulu.");
       return;
     }
-    onSubmit({ rating, comment: comment.trim() });
+    setPending(true);
+    try {
+      await onSubmit({ rating, comment: comment.trim() });
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
     <Dialog
       open
       onClose={onClose}
+      dismissible={!pending}
       labelledBy="rating-dialog-title"
       describedBy="rating-rule"
       className="sm:max-w-xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm"
@@ -53,8 +55,9 @@ export default function RatingDialog({
           <button
             type="button"
             onClick={onClose}
+            disabled={pending}
             aria-label="Tutup modal rating"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-ink transition-colors hover:border-primary hover:text-primary"
+            className="disabled:opacity-50 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-ink transition-colors hover:border-primary hover:text-primary"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -117,13 +120,14 @@ export default function RatingDialog({
           )}
 
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button type="submit" className="h-11 rounded-xl px-5">
-              Simpan rating
+            <Button type="submit" loading={pending} className="h-11 rounded-xl px-5">
+              {pending ? "Menyimpan…" : "Simpan rating"}
             </Button>
             <Button
               type="button"
               variant="ghost"
               onClick={onClose}
+              disabled={pending}
               className="h-11 rounded-xl px-5 text-muted"
             >
               Batal

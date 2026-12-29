@@ -15,11 +15,6 @@ export interface AccountFilterValues {
   status: AccountStatusFilter | "";
 }
 
-/**
- * Kartu "Cari akun". Isian disimpan sebagai draf lalu diterapkan lewat
- * "Terapkan filter" (atau Enter). Induk memberi `key` dari filter aktif
- * sehingga draf ter-reset setelah navigasi.
- */
 export default function AccountFilters({
   applied,
   pending,
@@ -107,7 +102,7 @@ export default function AccountFilters({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button type="submit" disabled={!dirty || pending}>
+            <Button type="submit" loading={pending && dirty} disabled={!dirty || pending}>
               Terapkan filter
             </Button>
             <Button

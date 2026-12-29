@@ -14,10 +14,6 @@ import type { BusinessGalleryPhoto } from "@/types/pengusaha";
 import GalleryPhotoCard from "./GalleryPhotoCard";
 import UploadPhotoCard from "./UploadPhotoCard";
 
-/**
- * Galeri Foto: unggah dan hapus langsung tersimpan di backend. Backend belum bisa mengubah
- * urutan atau keterangan foto usaha, jadi keterangan diisi sebelum mengunggah.
- */
 export default function GaleriView({ businessName, initial }: { businessName: string; initial: BusinessGalleryPhoto[] }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
@@ -37,7 +33,6 @@ export default function GaleriView({ businessName, initial }: { businessName: st
     setUploading(true);
     setProblems([]);
     setAnnouncement("");
-    // Satu per satu agar urutannya sesuai pilihan
     for (const file of files) {
       const problem =
         validatePhotoFile(file) ??

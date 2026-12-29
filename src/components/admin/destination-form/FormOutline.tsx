@@ -20,7 +20,6 @@ export const FORM_SECTIONS: { id: SectionId; title: string; owns: (key: string) 
   { id: "status", title: "Status & penyimpanan", owns: (k) => k === "status" },
 ];
 
-/** Fokus ke field lalu gulir ke tengah layar. */
 export function focusField(key: string) {
   const el = document.getElementById(fieldDomId(key));
   if (!el) return;
@@ -28,10 +27,6 @@ export function focusField(key: string) {
   el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
 }
 
-/**
- * Ringkasan kelengkapan per bagian (panel samping pada layar lebar).
- * Merah hanya setelah form pernah dikirim; sebelumnya netral agar tidak mengganggu.
- */
 export function FormOutline({
   errors,
   submitted,
@@ -78,7 +73,6 @@ export function FormOutline({
   );
 }
 
-/** Daftar error setelah submit; tiap item memfokuskan field terkait. */
 export const ErrorSummary = forwardRef<HTMLDivElement, { errors: DestinationFormErrors; orderedKeys: string[] }>(
   function ErrorSummary({ errors, orderedKeys }, ref) {
     return (

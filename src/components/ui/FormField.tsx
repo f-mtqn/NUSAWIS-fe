@@ -1,7 +1,6 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-/** Kelas dasar input/textarea/select agar seragam di semua form. */
 export function inputClasses({ invalid = false, className }: { invalid?: boolean; className?: string } = {}) {
   return cn(
     "block w-full min-w-0 rounded-lg border bg-white px-3 text-sm text-ink transition-colors placeholder:text-muted/70",
@@ -21,10 +20,6 @@ export interface FieldA11yProps {
   "aria-required"?: true;
 }
 
-/**
- * Pembungkus field: label (dengan penanda wajib), petunjuk, dan pesan error.
- * `children` menerima atribut aksesibilitas yang harus dipasang di elemen input.
- */
 export function FormField({
   id,
   label,
@@ -40,7 +35,6 @@ export function FormField({
   required?: boolean;
   hint?: ReactNode;
   error?: string;
-  /** Konten kecil di kanan label, mis. penghitung karakter */
   labelAside?: ReactNode;
   className?: string;
   children: (field: FieldA11yProps) => ReactNode;
@@ -69,10 +63,6 @@ export function FormField({
   );
 }
 
-/**
- * Grup pilihan (checkbox/radio) dengan <fieldset> + <legend>.
- * Pasang `aria-describedby` dari `describedBy` ke fieldset sudah otomatis.
- */
 export function FormFieldset({
   id,
   legend,
@@ -103,7 +93,6 @@ export function FormFieldset({
       aria-invalid={error ? true : undefined}
       className={cn("min-w-0 rounded-lg focus:outline-none", className)}
     >
-      {/* <legend> harus anak langsung pertama <fieldset> agar terbaca sebagai nama grup */}
       <legend className="float-left mb-2 mr-3 text-sm font-medium text-ink">
         {legend}
         {required && <RequiredMark />}
@@ -115,7 +104,6 @@ export function FormFieldset({
   );
 }
 
-/** Input dengan imbuhan di depan/belakang, mis. "Rp" atau "orang". */
 export function AffixInput({
   prefix,
   suffix,

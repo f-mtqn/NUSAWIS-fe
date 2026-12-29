@@ -3,7 +3,6 @@ import { formatRupiah } from "@/lib/public-routes";
 import type { ItinerarySummary } from "@/types/public";
 import { BudgetBadge, BudgetMeter } from "./shared";
 
-/** Kolom "Status budget" pada kartu daftar itinerary. */
 export default function ItineraryBudgetStatus({ summary }: { summary: ItinerarySummary }) {
   return (
     <div className="min-w-0">

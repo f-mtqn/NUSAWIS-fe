@@ -8,7 +8,6 @@ import { requireBusinessUser } from "@/services/pengusaha";
 
 export const metadata: Metadata = { title: "Profil akun" };
 
-/** Profil akun Pemilik Usaha: nama & kata sandi (GET/PATCH /users/me). */
 export default function PengusahaAccountPage() {
   return (
     <>

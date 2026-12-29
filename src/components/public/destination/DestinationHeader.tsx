@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import LoginRequiredDialog from "@/components/auth/LoginRequiredDialog";
 import PublicIcon from "@/components/public/PublicIcon";
+import Spinner from "@/components/ui/Spinner";
 import { destinationHref, formatRating, PUBLIC_ROUTES } from "@/lib/public-routes";
 import { getFavoriteSlugs, setDestinationFavorite } from "@/services/public";
 import type { PublicDestinationDetail } from "@/types/public";
@@ -12,23 +13,20 @@ import { cn } from "@/utils/cn";
 import { useDestinationReviews } from "./ReviewsProvider";
 import { StarRatingDisplay } from "./StarRating";
 
-/** Judul + metadata destinasi, tombol kembali, dan toggle Favorit. */
 export default function DestinationHeader({ destination }: { destination: PublicDestinationDetail }) {
   const { user } = useAuth();
   const { summary } = useDestinationReviews();
   const { id, slug, name, category, district, location } = destination;
 
   const [savedFavorite, setFavorite] = useState(false);
-  /** Akun yang status favoritnya sudah dibaca dari backend */
   const [checkedFor, setCheckedFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [askLogin, setAskLogin] = useState(false);
   const noticeTimer = useRef<number | null>(null);
 
-  const wisatawanId = user?.role === "USER" ? user.id : null;
+  const wisatawanId = user?.id ?? null;
   const favorite = wisatawanId !== null && savedFavorite;
-  // Dikunci sampai status sebenarnya diketahui agar klik tidak membalik status yang salah
   const busy = saving || (wisatawanId !== null && checkedFor !== wisatawanId);
 
   useEffect(() => {
@@ -42,9 +40,6 @@ export default function DestinationHeader({ destination }: { destination: Public
       active = false;
     };
   }, [wisatawanId, slug]);
-
-  // Sesuai SDD 9.1 (bagian 4 Fe-Be.pdf): sembunyikan tombol favorit untuk PENGELOLA / ADMIN
-  const hideFavorite = user?.role === "PENGELOLA" || user?.role === "ADMIN";
 
   useEffect(
     () => () => {
@@ -119,40 +114,43 @@ export default function DestinationHeader({ destination }: { destination: Public
           </p>
         </div>
 
-        {!hideFavorite && (
-          <div className="shrink-0 sm:pt-4">
-            <button
-              type="button"
-              onClick={() => void toggleFavorite()}
-              disabled={busy}
-              aria-pressed={favorite}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors disabled:opacity-60",
-                favorite
-                  ? "border-primary bg-primary-soft text-primary-strong"
-                  : "border-slate-300 bg-white text-ink hover:border-primary hover:bg-primary-soft hover:text-primary-strong"
-              )}
-            >
+        <div className="shrink-0 sm:pt-4">
+          <button
+            type="button"
+            onClick={() => void toggleFavorite()}
+            disabled={busy}
+            aria-busy={busy || undefined}
+            aria-pressed={favorite}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors disabled:opacity-60",
+              favorite
+                ? "border-primary bg-primary-soft text-primary-strong"
+                : "border-slate-300 bg-white text-ink hover:border-primary hover:bg-primary-soft hover:text-primary-strong"
+            )}
+          >
+            {busy ? (
+              <Spinner />
+            ) : (
               <PublicIcon
                 name="heart"
                 className="h-4 w-4"
                 fill={favorite ? "currentColor" : "none"}
                 strokeWidth={1.9}
               />
-              Favorit
-            </button>
-            <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-muted">
-              {notice}
-            </p>
-            <LoginRequiredDialog
-              open={askLogin}
-              onClose={() => setAskLogin(false)}
-              title="Masuk dulu untuk menyimpan favorit"
-              description={`Favorit tersimpan di akun Anda. Setelah masuk, Anda kembali ke halaman ${name}.`}
-              redirectTo={destinationHref(slug)}
-            />
-          </div>
-        )}
+            )}
+            Favorit
+          </button>
+          <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-muted">
+            {notice}
+          </p>
+          <LoginRequiredDialog
+            open={askLogin}
+            onClose={() => setAskLogin(false)}
+            title="Masuk dulu untuk menyimpan favorit"
+            description={`Favorit tersimpan di akun Anda. Setelah masuk, Anda kembali ke halaman ${name}.`}
+            redirectTo={destinationHref(slug)}
+          />
+        </div>
       </div>
     </header>
   );

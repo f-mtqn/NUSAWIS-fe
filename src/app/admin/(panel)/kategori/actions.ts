@@ -35,17 +35,10 @@ import type {
   ReferenceOption,
 } from "@/types/admin";
 
-/*
- * Server Action Kelola Kategori & Data Dasar.
- * Input selalu disanitasi & divalidasi ulang di server (Server Action bisa dipanggil
- * langsung), memakai validator yang sama dengan form di klien.
- */
-
 const INVALID_ID: MasterDataMutationResult = { ok: false, reason: "not_found", message: "Data yang diubah tidak valid." };
 
 const hasErrors = (errors: MasterDataFieldErrors) => Object.keys(errors).length > 0;
 
-/** Halaman lain yang menampilkan nama kategori/kecamatan/fasilitas ikut disegarkan. */
 function revalidateAfterSave() {
   revalidatePath(ADMIN_ROUTES.destinations);
   revalidatePath(ADMIN_ROUTES.destinationForm);
@@ -58,7 +51,6 @@ function toFailure(error: unknown): MasterDataMutationResult {
   const message = apiErrorMessage(error, "Perubahan gagal disimpan. Periksa koneksi lalu coba lagi.");
   if (error instanceof ApiError) {
     if (error.status === 404) return { ok: false, reason: "not_found", message };
-    // Nama bentrok / tidak valid menurut backend → tampil di bawah isian
     if (error.details.name) return { ok: false, reason: "validation", errors: { name: error.details.name } };
   }
   return { ok: false, reason: "error", message };
@@ -100,7 +92,6 @@ const FACILITY: NameConfig = {
   remove: deleteFacility,
 };
 
-/** Tambah (tanpa id) atau ubah nama kategori / kecamatan / fasilitas. */
 async function saveName(request: { id?: unknown; input: unknown }, config: NameConfig): Promise<MasterDataMutationResult> {
   const { id } = request;
   if (id !== undefined && !isValidId(id)) return INVALID_ID;

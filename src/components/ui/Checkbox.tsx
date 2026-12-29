@@ -3,10 +3,6 @@
 import { useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-/**
- * Checkbox native (aksesibel bawaan) dengan dukungan state "sebagian" (indeterminate)
- * dan area sentuh minimal 44×44px. Beri `label` yang terlihat atau `aria-label`.
- */
 export function Checkbox({
   label,
   indeterminate = false,

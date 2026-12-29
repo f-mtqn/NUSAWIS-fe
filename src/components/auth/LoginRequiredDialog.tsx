@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { PUBLIC_ROUTES, authHref } from "@/lib/public-routes";
 
-/** Memberi tahu tamu bahwa sebuah aksi butuh akun, dengan tautan masuk yang kembali ke halaman ini. */
 export default function LoginRequiredDialog({
   open,
   onClose,

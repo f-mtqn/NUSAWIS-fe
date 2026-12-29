@@ -2,20 +2,22 @@ import Link from "next/link";
 import CrowdBadge from "@/components/public/CrowdBadge";
 import PublicIcon, { StarIcon } from "@/components/public/PublicIcon";
 import DestinationImage from "@/components/public/destination/DestinationImage";
+import Spinner from "@/components/ui/Spinner";
 import { destinationHref, formatPriceRange, formatRating } from "@/lib/public-routes";
 import type { PersonalRecommendation } from "@/types/public";
 import { cn } from "@/utils/cn";
 
-/** Kartu rekomendasi personal dengan peringkat, skor kualitas, dan favorit. */
 export default function RecommendationRankCard({
   recommendation,
   favorite,
+  saving,
   wide = false,
   onToggleFavorite,
   onExplain,
 }: {
   recommendation: PersonalRecommendation;
   favorite: boolean;
+  saving: boolean;
   wide?: boolean;
   onToggleFavorite: () => void;
   onExplain: () => void;
@@ -99,19 +101,25 @@ export default function RecommendationRankCard({
             type="button"
             aria-pressed={favorite}
             onClick={onToggleFavorite}
+            disabled={saving}
+            aria-busy={saving || undefined}
             className={cn(
-              "ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors lg:min-h-9",
+              "ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors disabled:opacity-60 lg:min-h-9",
               favorite
                 ? "bg-primary-soft text-primary-strong"
                 : "text-muted hover:bg-slate-100 hover:text-ink"
             )}
           >
-            <PublicIcon
-              name="heart"
-              className="h-4 w-4"
-              fill={favorite ? "currentColor" : "none"}
-              strokeWidth={1.9}
-            />
+            {saving ? (
+              <Spinner />
+            ) : (
+              <PublicIcon
+                name="heart"
+                className="h-4 w-4"
+                fill={favorite ? "currentColor" : "none"}
+                strokeWidth={1.9}
+              />
+            )}
             Favorit
           </button>
         </div>

@@ -8,7 +8,6 @@ import { logoutPengelolaAction } from "@/services/auth/workspace-actions";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 import type { WorkspaceUser } from "@/services/auth/workspace-session";
 
-/** Tombol akun topbar: "Budi ▾" + menu profil / situs utama / keluar. */
 export default function PengelolaUserMenu({ profile }: { profile: WorkspaceUser }) {
   return (
     <Dropdown

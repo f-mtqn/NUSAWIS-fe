@@ -8,7 +8,6 @@ export const NAV_LINKS: NavLink[] = [
   { label: "Daftar", href: "/register" },
 ];
 
-/** Navigasi setelah masuk. */
 export const AUTH_NAV_LINKS: NavLink[] = [
   { label: "Beranda", href: "/" },
   { label: "Jelajahi", href: "/jelajahi" },

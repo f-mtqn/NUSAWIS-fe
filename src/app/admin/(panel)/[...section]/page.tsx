@@ -9,12 +9,6 @@ import { Skeleton } from "@/components/ui/States";
 import { ADMIN_HOME, ADMIN_PLACEHOLDER_PAGES } from "@/lib/admin-navigation";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 
-/**
- * Placeholder ringan untuk halaman admin yang belum dibangun (di luar lingkup
- * fitur Ringkasan). Hanya path yang terdaftar di admin-navigation yang valid;
- * selain itu → 404. Saat ini semua halaman sudah dibuat, jadi route ini hanya menjawab 404.
- * Tanpa generateStaticParams: Next.js menolak daftar kosong saat cacheComponents aktif.
- */
 export const instant = false;
 
 

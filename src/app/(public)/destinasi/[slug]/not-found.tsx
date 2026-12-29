@@ -5,7 +5,6 @@ import { outlinePillClasses } from "@/components/public/styles";
 import { buttonClasses } from "@/components/ui/Button";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 
-/** 404 khusus destinasi: slug tidak ada di dataset publik. */
 export default function DestinationNotFound() {
   return (
     <Container className="py-16 sm:py-24">

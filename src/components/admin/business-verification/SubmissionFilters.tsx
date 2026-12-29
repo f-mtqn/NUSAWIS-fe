@@ -14,12 +14,6 @@ import type {
 import { BusinessStatusLegend } from "./shared";
 import SubmissionStatusTabs from "./SubmissionStatusTabs";
 
-/**
- * Kartu "Penyaringan pengajuan".
- * - Pencarian diterapkan lewat Enter / tombol Cari (tidak memicu muat ulang tiap ketikan).
- * - Dropdown destinasi dan penghitung status langsung diterapkan.
- * - Chip pemilik muncul bila dibuka dari Kelola Akun & Peran (?pemilik=).
- */
 export default function SubmissionFilters({
   destinations,
   applied,
@@ -36,7 +30,6 @@ export default function SubmissionFilters({
 }: {
   destinations: BusinessDestinationOption[];
   applied: { search: string; destinationId: string };
-  /** Pemilik yang sedang disaring */
   owner?: ReferenceOption;
   statusCounts: BusinessSubmissionListResult["statusCounts"];
   activeStatus: BusinessStatusFilter;
@@ -52,7 +45,6 @@ export default function SubmissionFilters({
   const dirtyId = useId();
   const [draft, setDraft] = useState(applied.search);
 
-  // Sinkronkan draf bila pencarian berubah dari luar (atur ulang, tombol kembali)
   const [syncedSearch, setSyncedSearch] = useState(applied.search);
   if (syncedSearch !== applied.search) {
     setSyncedSearch(applied.search);
@@ -72,7 +64,6 @@ export default function SubmissionFilters({
     document.getElementById(searchId)?.focus();
   };
 
-  // Destinasi pada URL yang tidak lagi punya pengajuan tetap ditampilkan agar pilihan tidak "hilang"
   const options = destinations.map((d) => ({ value: d.id, label: d.name }));
   if (applied.destinationId && !destinations.some((d) => d.id === applied.destinationId)) {
     options.unshift({ value: applied.destinationId, label: "Destinasi tidak ditemukan" });
@@ -112,7 +103,7 @@ export default function SubmissionFilters({
                 </button>
               )}
             </div>
-            <Button type="submit" variant={dirty ? "primary" : "outline"} disabled={!dirty || pending} className="shrink-0">
+            <Button type="submit" variant={dirty ? "primary" : "outline"} loading={pending && dirty} disabled={!dirty || pending} className="shrink-0">
               Cari
             </Button>
           </div>

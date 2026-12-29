@@ -8,7 +8,6 @@ import type { BusinessSubmissionItem } from "@/types/admin";
 import { formatDateShort, formatNumber } from "@/utils/format";
 import { BUSINESS_STATUS_META } from "@/components/admin/status";
 
-/** Kartu "Antrean verifikasi usaha": jumlah PENDING + pengajuan terbaru. */
 export default function BusinessQueueCard({
   pendingTotal,
   items,
@@ -18,9 +17,7 @@ export default function BusinessQueueCard({
 }: {
   pendingTotal: number;
   items: BusinessSubmissionItem[];
-  /** Verifikasi Usaha tersaring PENDING */
   queueHref: string;
-  /** Verifikasi Usaha dengan panel tinjau terbuka (?tinjau=<id>) */
   itemHref: (id: string) => string;
   className?: string;
 }) {

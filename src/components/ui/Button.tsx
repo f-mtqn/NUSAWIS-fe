@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/utils/cn";
+import Spinner from "./Spinner";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -8,9 +9,9 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  loading?: boolean;
 }
 
-/** Kelas tombol dipisah supaya bisa dipakai juga oleh <Link> (lihat ButtonLink). */
 export function buttonClasses({
   variant = "primary",
   size = "md",
@@ -46,6 +47,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       variant = "primary",
       size = "md",
       type = "button",
+      loading = false,
+      disabled,
       children,
       ...props
     },
@@ -56,8 +59,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={buttonClasses({ variant, size, className })}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
         {...props}
       >
+        {loading && <Spinner />}
         {children}
       </button>
     );

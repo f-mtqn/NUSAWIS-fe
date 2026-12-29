@@ -33,7 +33,6 @@ export default function PhotoSection({
   const [announcement, setAnnouncement] = useState("");
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
 
-  // Lepas object URL yang masih dipakai saat form ditutup
   const photosRef = useRef(photos);
   useEffect(() => {
     photosRef.current = photos;
@@ -58,7 +57,6 @@ export default function PhotoSection({
         problems.push(`${file.name}: dilewati, maksimal ${rules.maxFiles} foto.`);
       } else {
         accepted.push({
-          // crypto.randomUUID tidak tersedia di konteks non-HTTPS (mis. akses dev via IP LAN)
           key: `baru-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
           url: URL.createObjectURL(file),
           objectUrl: true,
@@ -149,7 +147,7 @@ export default function PhotoSection({
             {photos.map((photo) => (
               <li key={photo.key} className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
                 <div className="relative aspect-[4/3] bg-slate-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- pratinjau blob:/data: lokal */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo.url} alt={photo.label} className="h-full w-full object-cover" />
                   {photo.isCover && (
                     <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white shadow">
@@ -217,7 +215,7 @@ export default function PhotoSection({
         aria-hidden="true"
         onChange={(e) => {
           addFiles(Array.from(e.target.files ?? []));
-          e.target.value = ""; // izinkan memilih berkas yang sama lagi
+          e.target.value = "";
         }}
       />
 

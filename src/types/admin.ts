@@ -1,8 +1,3 @@
-/**
- * Bentuk data yang dipakai komponen area Admin.
- * Respons backend (src/types/backend.ts) diubah ke bentuk ini di src/services/admin.
- * Semua tanggal berupa string ISO 8601.
- */
 import type { UserRole } from "./auth";
 
 /* ---------- Umum ---------- */
@@ -14,13 +9,10 @@ export interface AdminProfile {
   id: string;
   name: string;
   role: "ADMIN";
-  /** mis. "Pemerintah / Diskominfo" */
   organization: string;
 }
 
-/** Periode laporan: N hari terakhir, selalu berakhir hari ini (aturan backend, maks 90 hari). */
 export interface ReportingPeriod {
-  /** Jumlah hari sebagai teks untuk query string, mis. "7" */
   id: string;
   days: number;
   start: string;
@@ -34,7 +26,6 @@ export interface DailyValue {
   value: number;
 }
 
-/** Jumlah destinasi terbit per kategori */
 export interface CategoryCount {
   id: string;
   name: string;
@@ -51,7 +42,6 @@ export interface DestinationReviewItem {
   name: string;
   district: string;
   status: Exclude<DestinationStatus, "PUBLISHED">;
-  /** Hal yang perlu ditinjau, mis. "Koordinat belum lengkap" */
   reviewNote: string;
   updatedAt: string;
 }
@@ -67,22 +57,18 @@ export interface BusinessSubmissionItem {
 
 export interface AdminSummary {
   period: ReportingPeriod;
-  /** Periode lain yang bisa dipilih pada filter */
   availablePeriods: ReportingPeriod[];
-  /** Waktu data wilayah terakhir diperbarui */
   updatedAt: string;
 
   destinations: {
     total: number;
     byStatus: Record<DestinationStatus, number>;
-    /** Data kumulatif per tanggal ini */
     asOf: string;
   };
   pendingBusinesses: {
     total: number;
     asOf: string;
   };
-  /** Berapa kali halaman detail destinasi dibuka (anonim) */
   pageViews: {
     total: number;
     previousTotal?: number;
@@ -92,7 +78,6 @@ export interface AdminSummary {
     previousTotal?: number;
     daily: DailyValue[];
   };
-  /** Pengunjung masuk yang dicatat pengelola */
   visits: {
     total: number;
     previousTotal?: number;
@@ -100,7 +85,6 @@ export interface AdminSummary {
   };
   publishedByCategory: CategoryCount[];
   reviewQueue: {
-    /** Total destinasi belum terbit (DRAFT + VERIFIED) */
     total: number;
     items: DestinationReviewItem[];
   };
@@ -116,7 +100,6 @@ export interface AdminSummaryQuery {
 
 /* ---------- Kelola Destinasi ---------- */
 
-/** Opsi data referensi (kategori, kecamatan, dll.) */
 export interface ReferenceOption {
   id: string;
   name: string;
@@ -127,23 +110,18 @@ export interface DestinationListItem {
   name: string;
   slug: string;
   category: ReferenceOption;
-  /** Kecamatan */
   district: ReferenceOption;
   status: DestinationStatus;
-  /** Keadaan hari ini dari catatan masuk/keluar pengelola */
   crowd: DestinationCrowd;
-  /** Sudah dihapus Admin (soft delete); bisa dipulihkan */
   isDeleted: boolean;
 }
 
 export interface DestinationCrowd {
   currentVisitors: number;
   capacity: number | null;
-  /** null = kapasitas belum diisi */
   level: CrowdLevel | null;
 }
 
-/** "UNPUBLISHED" = DRAFT + VERIFIED (dipakai tautan dari Ringkasan) */
 export type DestinationStatusFilter = "ALL" | "UNPUBLISHED" | DestinationStatus;
 
 export interface DestinationListQuery {
@@ -151,14 +129,12 @@ export interface DestinationListQuery {
   categoryId?: string;
   districtId?: string;
   status?: DestinationStatusFilter;
-  /** Dimulai dari 1 */
   page?: number;
   pageSize?: number;
 }
 
 export interface Paginated<T> {
   items: T[];
-  /** Halaman aktif (sudah dibatasi 1..totalPages) */
   page: number;
   pageSize: number;
   totalItems: number;
@@ -166,9 +142,7 @@ export interface Paginated<T> {
 }
 
 export interface DestinationListResult extends Paginated<DestinationListItem> {
-  /** Jumlah per status setelah filter pencarian/kategori/kecamatan, sebelum filter status */
   statusCounts: Record<DestinationStatus, number> & { ALL: number };
-  /** Total seluruh destinasi dalam cakupan admin, tanpa filter apa pun */
   scopeTotal: number;
 }
 
@@ -183,18 +157,14 @@ export interface BulkStatusUpdateInput {
 }
 
 export interface BulkStatusUpdateResult {
-  /** Destinasi yang statusnya berubah */
   updatedIds: string[];
-  /** Ditolak backend atau tidak ditemukan */
   failedIds: string[];
 }
 
-/** Hasil Server Action perubahan status (dikirim ke klien) */
 export type DestinationStatusActionResult =
   | ({ ok: true } & BulkStatusUpdateResult)
   | { ok: false; message: string };
 
-/** Hasil hapus / pulihkan satu destinasi */
 export type DestinationActionResult = { ok: true } | { ok: false; message: string };
 
 /* ---------- Form Destinasi ---------- */
@@ -213,7 +183,6 @@ export interface GeoBounds {
   west: number;
 }
 
-/** Skema satu atribut kategori (lihat src/lib/category-attributes.ts). */
 export type CategoryAttributeField =
   | {
       key: string;
@@ -222,7 +191,6 @@ export type CategoryAttributeField =
       required?: boolean;
       hint?: string;
       options: ReferenceOption[];
-      /** Disimpan sebagai true/false; id opsinya "ya" dan "tidak" */
       boolean?: boolean;
     }
   | {
@@ -238,21 +206,16 @@ export type CategoryAttributeField =
 
 export interface PhotoRules {
   maxFiles: number;
-  /** Ukuran maksimal per foto (byte) */
   maxBytes: number;
-  /** MIME type yang diterima */
   acceptedTypes: string[];
 }
 
 export interface DestinationFormOptions {
   categories: ReferenceOption[];
   districts: ReferenceOption[];
-  /** id fasilitas = namanya: backend menyimpan fasilitas destinasi sebagai daftar nama */
   facilities: ReferenceOption[];
   weekdays: { id: Weekday; name: string; short: string }[];
-  /** Skema atribut per id kategori */
   categoryAttributes: Record<string, CategoryAttributeField[]>;
-  /** Batas wilayah Kabupaten (untuk peta & validasi) */
   regionBounds: GeoBounds;
   photoRules: PhotoRules;
 }
@@ -264,18 +227,14 @@ export interface DestinationPhoto {
   isCover: boolean;
 }
 
-/** null = belum diisi di backend */
 export interface DestinationDetail extends Omit<DestinationListItem, "crowd"> {
   address: string;
   updatedAt: string;
   description: string;
   location: GeoPoint | null;
-  /** Rupiah per orang */
   price: { min: number | null; max: number | null };
   operatingDays: Weekday[];
-  /** "HH:mm" WIB */
   hours: { open: string; close: string } | null;
-  /** Jam berbeda antarhari, mis. "Senin–Jumat 08.00–17.00 · Sabtu–Minggu 07.00–18.00"; form hanya punya satu rentang */
   variedHours?: string;
   capacity: number | null;
   facilityIds: string[];
@@ -283,7 +242,6 @@ export interface DestinationDetail extends Omit<DestinationListItem, "crowd"> {
   photos: DestinationPhoto[];
 }
 
-/** Foto pada payload simpan: `id` = foto lama yang dipertahankan; tanpa `id` = berkas baru. */
 export interface DestinationPhotoInput {
   id?: string;
   sizeBytes: number;
@@ -291,18 +249,14 @@ export interface DestinationPhotoInput {
   isCover: boolean;
 }
 
-/** Payload create/update (id destinasi dikirim terpisah). */
 export interface DestinationFormInput {
   name: string;
   categoryId: string;
-  /** Boleh kosong */
   description: string;
   address: string;
   districtId: string;
-  /** null = belum diisi */
   location: { lat: number | null; lng: number | null };
   price: { min: number | null; max: number | null };
-  /** Kosong = jam buka belum diketahui */
   operatingDays: Weekday[];
   hours: { open: string; close: string };
   capacity: number | null;
@@ -312,10 +266,8 @@ export interface DestinationFormInput {
   status: DestinationStatus;
 }
 
-/** Kunci = path field, mis. "name", "price.min", "attributes.jenis-wisata", "photos" */
 export type DestinationFormErrors = Partial<Record<string, string>>;
 
-/** Destinasi dengan nama mirip menurut backend */
 export type DuplicateCandidate = Pick<DestinationListItem, "id" | "name" | "status"> & { district: string };
 
 export type SaveDestinationResult =
@@ -328,31 +280,20 @@ export type SaveDestinationResult =
 
 export type MasterDataTab = "kategori" | "kecamatan" | "fasilitas" | "ambang";
 
-/** Tingkat keramaian destinasi (persentase pengunjung terhadap kapasitas) */
 export type CrowdLevel = "SEPI" | "SEDANG" | "RAMAI";
 
-/** Kategori destinasi; namanya bisa diubah. */
 export interface CategoryMaster extends ReferenceOption {
-  /** Bagian alamat halaman publik; tidak ikut berubah saat nama diganti */
   slug: string;
-  /** Jumlah destinasi TERBIT yang memakai kategori ini */
   usageCount: number;
-  /** Label atribut Form Destinasi untuk kategori ini (hanya-baca) */
   attributeLabels: string[];
 }
 
 export interface DistrictMaster extends ReferenceOption {
-  /** Jumlah destinasi TERBIT di kecamatan ini */
   usageCount: number;
 }
 
-/** Pilihan fasilitas. Mengubah/menghapusnya tidak mengubah fasilitas yang sudah tersimpan di destinasi. */
 export type FacilityMaster = ReferenceOption;
 
-/**
- * Ambang keramaian (persen). SEPI < quietBelow ≤ SEDANG ≤ busyAbove < RAMAI.
- * Hanya dua batas yang disimpan sehingga rentang tidak mungkin bercelah/tumpang tindih.
- */
 export interface CrowdThresholds {
   quietBelow: number;
   busyAbove: number;
@@ -365,14 +306,12 @@ export interface MasterData {
   thresholds: CrowdThresholds;
 }
 
-/** Kategori, kecamatan, dan fasilitas sama-sama hanya punya nama yang bisa diubah. */
 export interface MasterNameInput {
   name: string;
 }
 
 export type CrowdThresholdsInput = CrowdThresholds;
 
-/** Kunci = nama field, mis. "name", "quietBelow" */
 export type MasterDataFieldErrors = Partial<Record<string, string>>;
 
 export type MasterDataMutationResult =
@@ -384,10 +323,6 @@ export type MasterDataMutationResult =
 
 export type AccountStatusFilter = "ACTIVE" | "INACTIVE";
 
-/**
- * Jumlah pengajuan usaha per status, dihitung dari data Verifikasi Usaha.
- * "Pelaku Usaha" = USER dengan approved ≥ 1 (bukan peran).
- */
 export interface BusinessCounts {
   approved: number;
   pending: number;
@@ -400,10 +335,8 @@ export interface AccountListItem {
   email: string;
   role: UserRole;
   isActive: boolean;
-  /** Destinasi yang ditugaskan (hanya bermakna untuk PENGELOLA) */
   assignments: ReferenceOption[];
   businesses: BusinessCounts;
-  /** Akun admin yang sedang login (tidak boleh mengubah peran/status sendiri) */
   isCurrentUser: boolean;
   createdAt: string;
 }
@@ -422,9 +355,7 @@ export interface AccountListResult {
   pageSize: number;
   totalItems: number;
   totalPages: number;
-  /** Seluruh akun tanpa filter */
   scopeTotal: number;
-  /** ADMIN aktif tersisa (aturan: minimal satu) */
   activeAdminCount: number;
 }
 
@@ -447,15 +378,12 @@ export interface AssignmentRelation {
 
 export interface AssignmentOverview {
   relations: AssignmentRelation[];
-  /** Destinasi yang dikelola lebih dari satu pengelola */
   shared: { destination: ReferenceOption; managers: string[] }[];
 }
 
-/** Opsi pemilih "Tugaskan Destinasi" */
 export interface AssignableDestination extends ReferenceOption {
   district: string;
   status: DestinationStatus;
-  /** Nama pengelola lain yang sudah ditugaskan */
   managers: { id: string; name: string }[];
 }
 
@@ -474,28 +402,22 @@ export type AccountMutationResult =
 
 export type BusinessStatusFilter = "ALL" | BusinessSubmissionStatus;
 
-/** Pemeriksaan sebelum menyetujui: panduan peninjau di layar, tidak dikirim ke backend. */
 export type BusinessReviewCheckId = "pemilik" | "alamat" | "kontak" | "deskripsi";
 
 export interface BusinessSubmissionListItem {
   id: string;
   businessName: string;
-  /** Kategori usaha (dari data dasar kategori) */
   category: ReferenceOption;
   owner: ReferenceOption;
-  /** null = belum ditautkan. Tautan ditetapkan peninjau saat menyetujui. */
   destination: ReferenceOption | null;
   submittedAt: string;
   status: BusinessSubmissionStatus;
-  /** Waktu diputus; kosong selama PENDING */
   decidedAt?: string;
 }
 
 export interface BusinessSubmissionQuery {
-  /** Nama usaha atau nama pemilik */
   search?: string;
   destinationId?: string;
-  /** Dari tautan "Buka di Verifikasi Usaha" (Kelola Akun & Peran) */
   ownerId?: string;
   status?: BusinessStatusFilter;
   page?: number;
@@ -503,15 +425,11 @@ export interface BusinessSubmissionQuery {
 }
 
 export interface BusinessSubmissionListResult extends Paginated<BusinessSubmissionListItem> {
-  /** Jumlah per status setelah filter pencarian/destinasi/pemilik, sebelum filter status */
   statusCounts: Record<BusinessSubmissionStatus, number> & { ALL: number };
-  /** Seluruh pengajuan dalam cakupan, tanpa filter */
   scopeTotal: number;
-  /** Pemilik yang sedang disaring (?pemilik=), untuk label chip filter */
   owner?: ReferenceOption;
 }
 
-/** Opsi dropdown "Destinasi terkait": destinasi yang sudah ditautkan ke usaha */
 export interface BusinessDestinationOption extends ReferenceOption {
   submissionCount: number;
 }
@@ -519,9 +437,7 @@ export interface BusinessDestinationOption extends ReferenceOption {
 export interface BusinessSubmissionDecision {
   status: Exclude<BusinessSubmissionStatus, "PENDING">;
   decidedAt: string;
-  /** null bila akun peninjau sudah tidak ada */
   decidedBy: Pick<AdminProfile, "id" | "name"> | null;
-  /** Wajib untuk REJECTED; dikirim kepada pemilik */
   reason?: string;
 }
 
@@ -534,28 +450,22 @@ export interface BusinessSubmissionDetail extends BusinessSubmissionListItem {
 }
 
 export type BusinessDecisionInput =
-  /** `destinationId` opsional: tautkan usaha ke destinasi sekaligus saat menyetujui */
   | { decision: "APPROVED"; destinationId?: string }
   | { decision: "REJECTED"; reason: string };
 
 export type BusinessDecisionResult =
   | { ok: true; message: string; status: Exclude<BusinessSubmissionStatus, "PENDING"> }
   | { ok: false; reason: "validation"; message: string; field?: "reason" | "destination" }
-  /** conflict = pengajuan sudah diputus sebelumnya (hanya-baca) */
   | { ok: false; reason: "not_found" | "conflict" | "error"; message: string };
 
 /* ---------- Riwayat Perubahan (Audit Log) ---------- */
 
-/** Jenis entitas yang dicatat. Catatan audit bersifat HANYA-BACA: tidak ada kontrak ubah/hapus. */
 export type AuditEntityType = "DESTINATION" | "ACCOUNT" | "BUSINESS" | "MASTER_DATA";
 
-/** Kelompok aksi: Tambah / Ubah / Hapus / Verifikasi / Penugasan */
 export type AuditActionType = "CREATE" | "UPDATE" | "DELETE" | "VERIFY" | "ASSIGN";
 
-/** Preset rentang waktu; "custom" memakai tanggal dari/sampai. */
 export type AuditRangePreset = "today" | "7d" | "30d" | "month" | "all" | "custom";
 
-/** Pelaku; surel & peran dari data akun terkini, kosong bila akunnya sudah tidak ada. */
 export interface AuditActor {
   id: string;
   name: string;
@@ -567,13 +477,11 @@ export interface AuditTarget {
   type: AuditEntityType;
   id: string;
   name: string;
-  /** Khusus data dasar: "Kategori" | "Kecamatan" | "Fasilitas" | "Ambang keramaian" */
   subtype?: string;
 }
 
 export type AuditValue = string | number | boolean | string[] | null;
 
-/** Petunjuk tampilan nilai; nilai tetap mentah agar backend tidak perlu memformat. */
 export type AuditValueFormat =
   | "text"
   | "longtext"
@@ -603,21 +511,16 @@ export interface AuditSnapshotField {
 
 export interface AuditLogListItem {
   id: string;
-  /** ISO 8601 (WIB) */
   occurredAt: string;
   target: AuditTarget;
   action: AuditActionType;
-  /** Ringkasan aksi, mis. "Ubah status & kapasitas" */
   summary: string;
   actor: AuditActor;
-  /** snapshot → "Lihat rincian"; diff → "Lihat perubahan" */
   detailKind: "snapshot" | "diff";
-  /** Jumlah field yang berubah (diff) atau dicatat (snapshot) */
   fieldCount: number;
 }
 
 interface AuditLogDetailBase extends AuditLogListItem {
-  /** Keterangan tambahan, mis. alasan penolakan */
   note?: string;
 }
 
@@ -627,7 +530,6 @@ export type AuditLogDetail =
 
 export interface AuditDateRange {
   preset: AuditRangePreset;
-  /** "YYYY-MM-DD" WIB, inklusif; kosong untuk "all" */
   from?: string;
   to?: string;
 }
@@ -636,54 +538,39 @@ export interface AuditLogQuery {
   range?: AuditDateRange;
   entity?: AuditEntityType | "ALL";
   action?: AuditActionType | "ALL";
-  /** Nama atau surel pelaku */
   actor?: string;
-  /** id entitas sasaran (tautan dari modul lain) */
   targetId?: string;
   page?: number;
   pageSize?: number;
 }
 
 export interface AuditLogListResult extends Paginated<AuditLogDetail> {
-  /** Catatan terlalu banyak untuk disaring seluruhnya: hanya yang terbaru yang diperiksa */
   truncated?: boolean;
-  /** Rentang yang benar-benar dipakai (preset sudah diubah ke tanggal) */
   range: Required<Pick<AuditDateRange, "preset">> & { from: string; to: string };
-  /** "Hari ini" menurut sumber data, "YYYY-MM-DD" WIB; dasar perhitungan preset */
   today: string;
-  /** Seluruh catatan tanpa filter (membedakan "belum ada catatan" dan "tidak cocok") */
   scopeTotal: number;
-  /** Nama sasaran untuk chip filter ?target= */
   target?: AuditTarget;
 }
 
-/** Saran untuk kolom Pelaku */
 export type AuditActorSuggestion = Required<AuditActor>;
 
 /* ---------- Statistik & KPI ---------- */
 
-/** Periode laporan, "YYYY-MM-DD" WIB, inklusif */
 export interface StatisticsPeriod {
   from: string;
   to: string;
 }
 
 export interface StatisticsKpis {
-  /** Jumlah masuk (bukan pengunjung di dalam) */
   visits: { total: number; previousTotal?: number };
-  /** Berapa kali halaman detail destinasi dibuka */
   pageViews: { total: number; previousTotal?: number };
-  /** Permintaan pencarian yang dikirim */
   searches: { total: number; previousTotal?: number };
-  /** Rata-rata & jumlah SELURUH ulasan; `newInPeriod` = ulasan yang dibuat pada periode */
   rating: { average: number | null; reviewCount: number; newInPeriod: number };
 }
 
 export interface StatisticsOverview {
   period: StatisticsPeriod;
-  /** Panjang periode; selalu berakhir hari ini */
   days: number;
-  /** Periode sebelumnya dengan panjang sama; kosong bila di luar jangkauan data 90 hari */
   previousPeriod?: StatisticsPeriod;
   updatedAt: string;
   kpis: StatisticsKpis;
@@ -697,16 +584,12 @@ export interface DestinationRankingItem {
   rank: number;
   destination: ReferenceOption;
   category: ReferenceOption;
-  /** Berapa kali halaman detailnya dibuka pada periode */
   pageViews: number;
-  /** Seluruh ulasan, tidak dibatasi periode */
   rating: { average: number | null; reviewCount: number };
 }
 
-/** Backend hanya mengirim 10 destinasi teratas. */
 export type DestinationRankingResult = Paginated<DestinationRankingItem>;
 
-/** Seluruh data laporan untuk ekspor CSV/PDF (peringkat tanpa paginasi) */
 export interface StatisticsReport {
   overview: StatisticsOverview;
   ranking: DestinationRankingItem[];

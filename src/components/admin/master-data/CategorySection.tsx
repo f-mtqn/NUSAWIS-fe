@@ -14,7 +14,6 @@ import { RowAction, UsageCount } from "./shared";
 import type { ListControls, MasterDataActions, MasterDataRoutes, Notify } from "./types";
 import { useFocusHeadingAfterDelete } from "./useFocusHeadingAfterDelete";
 
-/** Tab "Kategori": tambah, ubah nama, dan hapus kategori yang tidak dipakai. */
 export default function CategorySection({
   categories,
   controls,
@@ -28,10 +27,8 @@ export default function CategorySection({
   actions: Pick<MasterDataActions, "saveCategory" | "deleteCategory">;
   notify: Notify;
 }) {
-  /** null = tambah baru */
   const dialog = useDialogTarget<CategoryMaster | null>();
   const deleteDialog = useDialogTarget<CategoryMaster>();
-  // Selalu pakai data terbaru (setelah simpan, props diperbarui oleh refresh)
   const latest = (c: CategoryMaster | null) => (c ? (categories.find((x) => x.id === c.id) ?? c) : null);
   const editing = latest(dialog.target);
   const deleting = latest(deleteDialog.target);

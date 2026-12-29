@@ -21,7 +21,6 @@ export default function AdminSummaryPage({ searchParams }: PageProps<"/admin">) 
         }
       />
 
-      {/* Data bergantung ?periode= (runtime), jadi di-stream di dalam Suspense */}
       <Suspense fallback={<SummarySkeleton />}>
         <SummaryContent searchParams={searchParams} />
       </Suspense>

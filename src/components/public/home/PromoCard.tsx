@@ -4,10 +4,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import type { HeroPromo } from "@/types/public";
 import { cn } from "@/utils/cn";
 
-/**
- * Kartu sorotan. Desktop: melayang di pojok kanan atas hero (diatur HeroBanner).
- * Tablet: horizontal (gambar kiri, teks kanan). Mobile: kartu penuh di bawah hero.
- */
 export default function PromoCard({ promo, className }: { promo: HeroPromo; className?: string }) {
   return (
     <article
@@ -32,7 +28,6 @@ export default function PromoCard({ promo, className }: { promo: HeroPromo; clas
           <h2 className="text-[15px] font-semibold leading-snug text-ink">{promo.title}</h2>
           <p className="mt-1 line-clamp-2 text-sm leading-snug text-muted">{promo.description}</p>
         </div>
-        {/* Seluruh kartu dapat diklik lewat ::after; tombol tetap terlihat sebagai CTA */}
         <Link
           href={promo.href}
           className={cn(

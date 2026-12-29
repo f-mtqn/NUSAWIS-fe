@@ -4,7 +4,6 @@ import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 
-/** Header atas area kerja (Pengelola/Dashboard Usaha): brand, situs utama, menu akun. */
 export default function WorkspaceTopbar({
   homeHref,
   sidebarId,
@@ -14,7 +13,6 @@ export default function WorkspaceTopbar({
   userMenu,
 }: {
   homeHref: string;
-  /** id sidebar untuk aria-controls tombol menu */
   sidebarId: string;
   menuButtonRef: RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;

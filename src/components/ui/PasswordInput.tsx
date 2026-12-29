@@ -3,7 +3,6 @@
 import { useState, type InputHTMLAttributes } from "react";
 import { AffixInput } from "./FormField";
 
-/** Tombol lihat/sembunyikan kata sandi. `label` membedakan tombol bila ada beberapa kolom sandi. */
 export function PasswordToggle({ visible, onToggle, label }: { visible: boolean; onToggle: () => void; label: string }) {
   const text = visible ? "Sembunyikan" : "Tampilkan";
   return (
@@ -18,7 +17,6 @@ export function PasswordToggle({ visible, onToggle, label }: { visible: boolean;
   );
 }
 
-/** Input kata sandi untuk dipakai di dalam `FormField`. */
 export function PasswordInput({
   label,
   ...props

@@ -18,7 +18,6 @@ import DeleteProductDialog from "./DeleteProductDialog";
 import ProductFormDialog from "./ProductFormDialog";
 import ProductList from "./ProductList";
 
-/** Halaman Produk/Jasa: CRUD lewat Server Action, daftar di state diperbarui dari jawabannya. */
 export default function ProdukView({
   business,
   initial,

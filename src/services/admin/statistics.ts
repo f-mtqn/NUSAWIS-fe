@@ -22,10 +22,6 @@ const getKpi = cache((days: number) => apiGet<BackendKpi>("/dashboard/kpi", { da
 const toDaily = (rows: BackendDailyCount[]): DailyValue[] => rows.map((r) => ({ date: r.date, value: r.count }));
 const sum = (rows: BackendDailyCount[]) => rows.reduce((total, r) => total + r.count, 0);
 
-/**
- * KPI N hari terakhir dan N hari sebelumnya. Backend hanya menghitung periode yang berakhir hari ini,
- * jadi pembanding diambil dari paruh awal 2N hari; kosong bila 2N melewati batas 90 hari.
- */
 async function getKpiWithPrevious(days: number) {
   const [kpi, double] = await Promise.all([getKpi(days), days * 2 <= MAX_DAYS ? getKpi(days * 2) : null]);
   const before = (rows?: BackendDailyCount[]) => rows && sum(rows.slice(0, rows.length - days));
@@ -57,7 +53,6 @@ const reportingPeriod = (days: number, end: string): ReportingPeriod => ({
 const REVIEW_PREVIEW = 6;
 const BUSINESS_PREVIEW = 5;
 
-/** Hal yang masih kosong pada destinasi yang belum terbit. */
 function reviewNote(d: BackendManagedDetail): string {
   const missing = [
     (d.lat === null || d.lng === null) && "koordinat",
@@ -138,7 +133,6 @@ export async function getStatistics(days: number): Promise<StatisticsOverview> {
   };
 }
 
-/** Peringkat backend hanya berisi nama & jumlah kunjungan halaman; kategori dan rating dari detailnya. */
 async function getFullRanking(days: number): Promise<DestinationRankingItem[]> {
   const { top_destinations } = await getKpi(days);
   return mapPool(

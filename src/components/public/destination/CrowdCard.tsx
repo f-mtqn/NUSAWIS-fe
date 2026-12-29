@@ -10,7 +10,6 @@ const BAR_TONE: Record<CrowdLevel, string> = {
   RAMAI: "bg-danger",
 };
 
-/** Kartu tingkat keramaian: badge, jumlah pengunjung, kapasitas, kesegaran data. */
 export default function CrowdCard({
   crowd,
   generatedAt,

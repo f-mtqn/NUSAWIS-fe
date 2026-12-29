@@ -5,11 +5,6 @@ import { useState } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { cn } from "@/utils/cn";
 
-/**
- * Foto destinasi dengan cadangan rapi: bila URL kosong atau gagal dimuat
- * (mis. offline), tampil gradien lembut + ikon, bukan kotak "X".
- * URL blob:/data: memakai <img> agar pratinjau berkas lokal tetap bekerja.
- */
 export default function PhotoTile({
   src,
   alt,
@@ -45,7 +40,7 @@ export default function PhotoTile({
           </div>
         </div>
       ) : isLocal ? (
-        // eslint-disable-next-line @next/next/no-img-element -- pratinjau blob:/data: lokal
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt={alt}

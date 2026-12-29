@@ -4,7 +4,6 @@ import { directionsUrl } from "@/lib/public-destination";
 import type { DestinationLocation } from "@/types/public";
 import LocationMapPreview from "./LocationMapPreview";
 
-/** Kartu lokasi: pratinjau peta, alamat lengkap, dan petunjuk arah. */
 export default function LocationCard({
   name,
   location,

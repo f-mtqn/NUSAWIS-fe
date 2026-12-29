@@ -19,10 +19,6 @@ import {
 
 export const metadata: Metadata = { title: "Kelola Kategori & Data Dasar" };
 
-/**
- * Kelola Kategori & Data Dasar: kategori, kecamatan, fasilitas, dan ambang keramaian.
- * Header statis langsung tampil; data di-stream di dalam Suspense karena bergantung pada sesi.
- */
 export default function MasterDataPage() {
   return (
     <>
@@ -50,7 +46,6 @@ async function MasterDataContent() {
   try {
     data = await getMasterData();
   } catch (error) {
-    // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <MasterDataErrorState message={message} />;
   }

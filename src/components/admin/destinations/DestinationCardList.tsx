@@ -6,7 +6,6 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { cn } from "@/utils/cn";
 import { CrowdMeta, DestinationStatusBadge, isInteractiveTarget, type DestinationRowsProps } from "./shared";
 
-/** Daftar kartu destinasi untuk mobile (<md). */
 export default function DestinationCardList({ items, selectedIds, onToggle, onView, disabled }: DestinationRowsProps) {
   return (
     <ul aria-label="Daftar destinasi" className="space-y-2">

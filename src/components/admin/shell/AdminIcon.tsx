@@ -1,6 +1,5 @@
 import type { SVGProps } from "react";
 
-/** Ikon garis sederhana (24×24, stroke = currentColor). Dekoratif secara bawaan. */
 const PATHS = {
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",

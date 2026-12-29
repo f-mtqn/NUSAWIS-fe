@@ -7,7 +7,6 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 import { PENGELOLA_HOME } from "@/lib/pengelola-navigation";
 
-/** Error boundary area Pengelola Wisata. Shell (sidebar/topbar/footer) tetap tampil. */
 export default function PengelolaError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);

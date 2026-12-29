@@ -19,7 +19,6 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** Rekomendasi personal untuk Wisatawan yang login; selain itu diarahkan ke rekomendasi umum. */
 export default function PersonalRecommendationsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="overflow-x-clip">
@@ -47,9 +46,7 @@ async function PersonalRecommendationsContent({ searchParams }: { searchParams: 
     return <RecommendationError title="Rekomendasi personal gagal dimuat" message={message} />;
   }
 
-  // Tamu, Pengelola, dan Admin tidak punya profil personal (SDD 9.1).
   if (!data) redirect(PUBLIC_ROUTES.recommendations);
 
-  // key: status favorit di layar dimulai ulang bila favorit berubah dari halaman lain
   return <RecommendationPersonalView key={data.profile.favoriteSlugs.join()} data={data} />;
 }

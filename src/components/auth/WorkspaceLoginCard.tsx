@@ -2,24 +2,22 @@
 
 import { useActionState, useState } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
+import Spinner from "@/components/ui/Spinner";
 import TextField from "@/components/ui/TextField";
 import type { WorkspaceSignInState } from "@/services/auth/workspace-actions";
 import PasswordField from "./PasswordField";
 
 type Props = {
-  /** Server Action khusus peran (signInAdminAction / signInPengelolaAction). */
   action: (state: WorkspaceSignInState, formData: FormData) => Promise<WorkspaceSignInState>;
   eyebrow: string;
   title: string;
   description: string;
   submitLabel: string;
-  /** Tujuan setelah masuk; sudah divalidasi server (safeWorkspaceNext). */
   next: string;
 };
 
 const INITIAL: WorkspaceSignInState = { error: null };
 
-/** Kartu masuk privat area Admin / Pengelola. Tidak ditautkan dari situs publik. */
 export default function WorkspaceLoginCard({ action, eyebrow, title, description, submitLabel, next }: Props) {
   const [state, formAction, pending] = useActionState(action, INITIAL);
   const [email, setEmail] = useState("");
@@ -67,8 +65,10 @@ export default function WorkspaceLoginCard({ action, eyebrow, title, description
         <button
           type="submit"
           disabled={pending}
-          className="h-[52px] w-full cursor-pointer rounded-lg bg-brand px-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
+          aria-busy={pending || undefined}
+          className="inline-flex h-[52px] w-full items-center justify-center gap-2 cursor-pointer rounded-lg bg-brand px-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
+          {pending && <Spinner />}
           {pending ? "Memproses..." : submitLabel}
         </button>
       </form>

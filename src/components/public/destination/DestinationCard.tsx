@@ -5,13 +5,11 @@ import { destinationHref, formatPriceRange, formatRating } from "@/lib/public-ro
 import type { DestinationCardItem } from "@/types/public";
 import DestinationImage from "./DestinationImage";
 
-/** Kartu destinasi bergaya listing: seluruh kartu dapat diklik ke halaman detail. */
 export default function DestinationCard({
   destination,
   sizes = "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw",
 }: {
   destination: DestinationCardItem;
-  /** Petunjuk lebar gambar untuk next/image (sesuaikan dengan grid pemakai) */
   sizes?: string;
 }) {
   const { name, slug, category, district, rating, reviewCount, price, crowdLevel } = destination;
@@ -30,7 +28,6 @@ export default function DestinationCard({
 
       <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-3.5">
         <h3 className="text-[17px] font-semibold leading-snug text-ink">
-          {/* ::after membuat seluruh kartu menjadi area klik */}
           <Link
             href={destinationHref(slug)}
             className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus:outline-none"

@@ -11,10 +11,6 @@ import {
   type AccountRowHandlers,
 } from "./AccountCells";
 
-/**
- * Daftar akun: tabel pada ≥lg (1024px), grid kartu 2 kolom pada tablet,
- * dan 1 kolom pada mobile. Kontrol yang sama dipakai di kedua tampilan.
- */
 export default function AccountList({ items, handlers }: { items: AccountListItem[]; handlers: AccountRowHandlers }) {
   return (
     <>

@@ -8,10 +8,6 @@ import { formatNumber } from "@/utils/format";
 
 type Counts = DestinationListResult["statusCounts"];
 
-/**
- * Chip filter status beserta jumlahnya (Semua · 120, DRAFT · 18, …).
- * Langsung diterapkan saat diklik. Pada layar sempit chip bisa digeser horizontal.
- */
 export default function StatusFilterTabs({
   counts,
   active,
@@ -25,7 +21,6 @@ export default function StatusFilterTabs({
 }) {
   const chips: { id: DestinationStatusFilter; label: string; count: number; dot?: string }[] = [
     { id: "ALL", label: "Semua", count: counts.ALL },
-    // Hanya muncul bila dibuka dari tautan "belum terbit" (Ringkasan)
     ...(active === "UNPUBLISHED"
       ? [{ id: "UNPUBLISHED" as const, label: "Belum terbit", count: counts.DRAFT + counts.VERIFIED }]
       : []),

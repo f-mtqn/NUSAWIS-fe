@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Spinner from "@/components/ui/Spinner";
 import TextField from "@/components/ui/TextField";
 import PasswordField from "./PasswordField";
 import { ApiError } from "@/services/api";
@@ -15,6 +16,8 @@ export default function RegisterCard({ redirectTo = PUBLIC_ROUTES.home }: { redi
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [navigating, startNavigation] = useTransition();
+  const busy = loading || navigating;
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -26,7 +29,7 @@ export default function RegisterCard({ redirectTo = PUBLIC_ROUTES.home }: { redi
     try {
       await register({ name, email, password });
       const loginHref = authHref(PUBLIC_ROUTES.login, redirectTo);
-      router.push(`${loginHref}${loginHref.includes("?") ? "&" : "?"}registered=1`);
+      startNavigation(() => router.push(`${loginHref}${loginHref.includes("?") ? "&" : "?"}registered=1`));
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 422 && Object.keys(err.details).length > 0) {
@@ -107,10 +110,12 @@ export default function RegisterCard({ redirectTo = PUBLIC_ROUTES.home }: { redi
 
         <button
           type="submit"
-          disabled={loading}
-          className="h-[52px] cursor-pointer w-full rounded-lg bg-brand px-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          className="inline-flex h-[52px] cursor-pointer w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {loading ? "Mendaftarkan..." : "Buat Akun"}
+          {busy && <Spinner />}
+          {busy ? "Mendaftarkan..." : "Buat Akun"}
         </button>
       </form>
 

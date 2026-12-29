@@ -1,12 +1,3 @@
-/**
- * Logika murni Riwayat Perubahan (Audit Log): parameter URL, preset & validasi
- * rentang waktu, serta label entitas/aksi. Tanpa React / sumber data.
- *
- *   ?rentang=kustom&dari=2026-10-01&sampai=2026-10-15&entitas=destinasi&aksi=ubah
- *   &pelaku=sinta&target=<uuid>&halaman=2&log=284
- *
- * Catatan audit HANYA-BACA: modul ini tidak memuat apa pun untuk mengubah catatan.
- */
 import type {
   AuditActionType,
   AuditDateRange,
@@ -26,14 +17,11 @@ export const AUDIT_PARAMS = {
   actor: "pelaku",
   target: "target",
   page: "halaman",
-  /** Buka panel rincian catatan */
   log: "log",
 } as const;
 
-/** Desain: "Menampilkan 1–6 dari 286 data · Halaman 1 dari 48" */
 export const AUDIT_PAGE_SIZE = 6;
 export const AUDIT_ACTOR_MAX_LENGTH = 100;
-/** Rentang kustom maksimal (hari, inklusif) */
 export const AUDIT_MAX_RANGE_DAYS = 366;
 
 /* ---------- Entitas & aksi ---------- */
@@ -87,7 +75,6 @@ export const DEFAULT_AUDIT_RANGE: AuditDateRange = { preset: DEFAULT_AUDIT_PRESE
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** "YYYY-MM-DD" yang benar-benar ada di kalender */
 export function isIsoDate(value: unknown): value is string {
   if (typeof value !== "string" || !ISO_DATE.test(value)) return false;
   const [y, m, d] = value.split("-").map(Number);
@@ -104,13 +91,8 @@ export function addDays(date: string, days: number) {
   return new Date(toUtc(date) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Jumlah hari inklusif: 20–26 Okt = 7 */
 export const rangeLengthDays = (from: string, to: string) => Math.round((toUtc(to) - toUtc(from)) / 86_400_000) + 1;
 
-/**
- * Ubah preset ke tanggal dari/sampai berdasarkan "hari ini" sumber data.
- * "all" mengembalikan from/to kosong (sumber data mengisinya dengan catatan terlama/terbaru).
- */
 export function resolveAuditRange(range: AuditDateRange, today: string): { from?: string; to?: string } {
   switch (range.preset) {
     case "today":
@@ -128,7 +110,6 @@ export function resolveAuditRange(range: AuditDateRange, today: string): { from?
   }
 }
 
-/** Pesan error rentang kustom (undefined = valid). Dipakai klien dan service. */
 export function validateCustomRange(from: string, to: string, today?: string): string | undefined {
   if (!from || !to) return "Isi tanggal mulai dan tanggal selesai.";
   if (!isIsoDate(from) || !isIsoDate(to)) return "Format tanggal tidak valid.";
@@ -146,9 +127,7 @@ export const isSameRange = (a: AuditDateRange, b: AuditDateRange) =>
 export interface AuditPageState {
   query: Required<Pick<AuditLogQuery, "range" | "entity" | "action" | "page" | "pageSize">> &
     Pick<AuditLogQuery, "actor" | "targetId">;
-  /** id catatan yang dibuka di panel rincian */
   logId?: string;
-  /** Rentang kustom di URL tidak valid → kembali ke bawaan */
   rangeInvalid?: boolean;
 }
 
@@ -159,7 +138,6 @@ function parseRange(params: RawParams): { range: AuditDateRange; invalid: boolea
   const slug = first(params[AUDIT_PARAMS.range])?.toLowerCase();
   const from = first(params[AUDIT_PARAMS.from]);
   const to = first(params[AUDIT_PARAMS.to]);
-  // dari/sampai tanpa ?rentang= tetap dianggap kustom
   const preset = AUDIT_RANGE_PRESETS.find((p) => p.slug === slug)?.id ?? (from || to ? "custom" : DEFAULT_AUDIT_PRESET);
 
   if (preset !== "custom") return { range: { preset }, invalid: Boolean(slug) && !AUDIT_RANGE_PRESETS.some((p) => p.slug === slug) };
@@ -189,7 +167,6 @@ export function parseAuditParams(params: RawParams): AuditPageState {
   };
 }
 
-/** Query string ("?..." atau ""); nilai bawaan tidak ditulis. */
 export function buildAuditSearch(state: { query: AuditLogQuery; logId?: string }) {
   const { query } = state;
   const sp = new URLSearchParams();
@@ -211,15 +188,9 @@ export function buildAuditSearch(state: { query: AuditLogQuery; logId?: string }
   return qs ? `?${qs}` : "";
 }
 
-/**
- * Tautan "Riwayat perubahan" dari modul lain, mis. panel destinasi:
- * auditHistoryHref("/admin/riwayat", "DESTINATION", "<uuid>")
- * → /admin/riwayat?rentang=semua&entitas=destinasi&target=<uuid>
- */
 export const auditHistoryHref = (base: string, entity: AuditEntityType, targetId: string) =>
   `${base}${buildAuditSearch({ query: { range: { preset: "all" }, entity, targetId } })}`;
 
-/** Ada filter selain rentang bawaan & halaman */
 export const hasAuditFilters = (q: AuditLogQuery) =>
   Boolean(
     (q.range && !isSameRange(q.range, DEFAULT_AUDIT_RANGE)) ||

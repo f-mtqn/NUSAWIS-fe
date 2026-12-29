@@ -4,7 +4,6 @@ import { formatItineraryDateRange, formatItineraryMeta, itineraryHref } from "@/
 import type { ItineraryListItem } from "@/types/public";
 import ItineraryBudgetStatus from "./ItineraryBudgetStatus";
 
-/** Baris kartu itinerary; tiga kolom di desktop, bertumpuk di mobile/tablet. */
 export default function ItineraryCard({
   itinerary,
   onRename,

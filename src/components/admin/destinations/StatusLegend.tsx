@@ -2,7 +2,6 @@ import Link from "next/link";
 import { DESTINATION_STATUS_META, DESTINATION_STATUS_ORDER } from "@/components/admin/status";
 import { DestinationStatusBadge } from "./shared";
 
-/** Legenda status di bagian bawah halaman. */
 export default function StatusLegend({ historyHref }: { historyHref: string }) {
   return (
     <footer className="mt-6 text-xs text-muted">

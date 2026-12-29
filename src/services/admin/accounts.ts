@@ -17,11 +17,6 @@ import type { UserRole } from "@/types/auth";
 import type { BackendBusinessReview, BackendManagedItem, BackendManager, BackendUser } from "@/types/backend";
 import { getDestinationIndex } from "./destinations";
 
-/*
- * Backend menyimpan penugasan per destinasi (GET /destinations/{id}/managers) dan pemilik per
- * usaha, tanpa ringkasan per akun. Keduanya dikumpulkan sekali per request lalu dibalik di sini.
- */
-
 const USERS = "/users";
 
 export const getAllUsers = cache(() => getAllPages<BackendUser>(USERS));
@@ -30,7 +25,6 @@ export const getAllBusinesses = cache(() => getAllPages<BackendBusinessReview>("
 
 const managersPath = (destinationId: string) => `/destinations/${encodeURIComponent(destinationId)}/managers`;
 
-/** Semua destinasi beserta pengelolanya. */
 const getManagedDestinations = cache(async (): Promise<{ destination: BackendManagedItem; managers: BackendManager[] }[]> => {
   const destinations = [...(await getDestinationIndex()).values()];
   return mapPool(destinations, async (destination) => ({
@@ -73,7 +67,6 @@ async function toAccounts(users: BackendUser[]): Promise<AccountListItem[]> {
 
 export const getActiveAdminCount = async () => (await getAdmins()).filter((u) => u.is_active).length;
 
-/** Backend menyaring nama/surel & peran; status aktif disaring di sini. */
 export async function getAccounts(query: AccountListQuery = {}): Promise<AccountListResult> {
   const { search: q, role, status, page = 1, pageSize = ACCOUNT_PAGE_SIZE } = query;
   const [slice, scopeTotal, activeAdminCount] = await Promise.all([
@@ -88,7 +81,6 @@ export async function getAccounts(query: AccountListQuery = {}): Promise<Account
   return { ...slice, items: await toAccounts(slice.items), scopeTotal, activeAdminCount };
 }
 
-/** Backend tidak punya GET /users/{id}, jadi akun dicari dari daftar. */
 export async function getAccountDetail(id: string): Promise<AccountDetail | null> {
   const user = (await getAllUsers()).find((u) => u.id === id);
   if (!user) return null;
@@ -128,7 +120,6 @@ export async function createAccount({ name, email, password, role }: AccountCrea
   await apiSend<BackendUser>(USERS, "POST", { name, email, password, role });
 }
 
-/** Keluar dari peran PENGELOLA menghapus penugasannya di backend; yang dilepas dikembalikan untuk pemberitahuan. */
 export async function updateAccountRole(id: string, role: UserRole): Promise<{ removed: ReferenceOption[] }> {
   const removed = role === "PENGELOLA" ? [] : ((await assignmentsByManager()).get(id) ?? []);
   await apiSend(`${USERS}/${encodeURIComponent(id)}/role`, "PATCH", { role });
@@ -139,7 +130,6 @@ export async function updateAccountStatus(id: string, isActive: boolean): Promis
   await apiSend(`${USERS}/${encodeURIComponent(id)}/active`, "PATCH", { is_active: isActive });
 }
 
-/** Samakan penugasan dengan `destinationIds`: hanya selisihnya yang dikirim. */
 export async function updateAccountAssignments(id: string, destinationIds: string[]): Promise<void> {
   const current = new Set(((await assignmentsByManager()).get(id) ?? []).map((d) => d.id));
   const wanted = new Set(destinationIds);

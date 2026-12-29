@@ -5,15 +5,12 @@ export interface AdminNavItem {
   label: string;
   href: string;
   icon: AdminIconName;
-  /** Deskripsi singkat untuk halaman "segera hadir" */
   description?: string;
-  /** "logout" = dirender sebagai tombol Server Action, bukan tautan. */
   kind?: "logout";
 }
 
 export const ADMIN_HOME = "/admin";
 
-/** Semua path admin di satu tempat. */
 export const ADMIN_ROUTES = {
   summary: ADMIN_HOME,
   destinations: "/admin/destinasi",
@@ -25,11 +22,9 @@ export const ADMIN_ROUTES = {
   statistics: "/admin/statistik",
   profile: "/admin/profil",
   publicSite: "/",
-  /** Halaman masuk privat admin (bukan /login Wisatawan); tujuan setelah keluar. */
   logout: WORKSPACE_AUTH.admin.loginPath,
 } as const;
 
-/** Menu utama sidebar admin. Urutan mengikuti desain. */
 export const ADMIN_NAV: AdminNavItem[] = [
   { label: "Ringkasan", href: ADMIN_ROUTES.summary, icon: "grid" },
   {
@@ -76,7 +71,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   },
 ];
 
-/** Tautan sekunder (bagian bawah sidebar & menu akun). */
 export const ADMIN_SECONDARY_NAV: AdminNavItem[] = [
   { label: "Situs utama", href: ADMIN_ROUTES.publicSite, icon: "arrowLeft" },
   {
@@ -88,7 +82,6 @@ export const ADMIN_SECONDARY_NAV: AdminNavItem[] = [
   { label: "Keluar", href: ADMIN_ROUTES.logout, icon: "logout", kind: "logout" },
 ];
 
-/** Halaman admin yang sudah punya route sendiri (tidak lagi memakai placeholder). */
 const IMPLEMENTED_ADMIN_PAGES: string[] = [
   ADMIN_HOME,
   ADMIN_ROUTES.destinations,
@@ -101,13 +94,11 @@ const IMPLEMENTED_ADMIN_PAGES: string[] = [
   ADMIN_ROUTES.profile,
 ];
 
-/** Halaman admin yang belum dibangun → ditangani oleh route placeholder. */
 export const ADMIN_PLACEHOLDER_PAGES = [...ADMIN_NAV, ...ADMIN_SECONDARY_NAV].filter(
   (item) =>
     item.kind !== "logout" && item.href.startsWith(`${ADMIN_HOME}/`) && !IMPLEMENTED_ADMIN_PAGES.includes(item.href)
 );
 
-/** Item aktif = kecocokan terpanjang (agar /admin/destinasi/baru tidak ikut mengaktifkan /admin/destinasi). */
 export function findActiveNavHref(pathname: string, items: AdminNavItem[] = ADMIN_NAV) {
   const matches = items.filter(
     (item) => pathname === item.href || (item.href !== ADMIN_HOME && pathname.startsWith(`${item.href}/`))

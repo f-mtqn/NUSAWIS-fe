@@ -6,7 +6,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 
-/** Kerangka halaman rekomendasi umum. */
 export function RecommendationGeneralSkeleton() {
   return (
     <div aria-busy="true">
@@ -30,7 +29,6 @@ export function RecommendationGeneralSkeleton() {
   );
 }
 
-/** Kerangka halaman rekomendasi personal. */
 export function RecommendationPersonalSkeleton() {
   return (
     <div aria-busy="true">
@@ -49,7 +47,6 @@ export function RecommendationPersonalSkeleton() {
   );
 }
 
-/** Rekomendasi gagal dimuat. */
 export function RecommendationError({ title, message }: { title: string; message?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

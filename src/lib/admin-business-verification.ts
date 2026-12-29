@@ -1,9 +1,3 @@
-/**
- * Logika murni Verifikasi Usaha: parameter URL, pemeriksaan sebelum memutus, dan
- * validasi alasan penolakan (dipakai klien DAN Server Action). Tanpa React / sumber data.
- *
- *   ?q=kedai&destinasi=<uuid>&status=pending&pemilik=<uuid>&halaman=2&tinjau=<uuid>
- */
 import type {
   BusinessDecisionInput,
   BusinessReviewCheckId,
@@ -21,11 +15,9 @@ export const BUSINESS_PARAMS = {
   status: "status",
   owner: "pemilik",
   page: "halaman",
-  /** Buka panel tinjau pengajuan */
   review: "tinjau",
 } as const;
 
-/** Desain: "Menampilkan 1–5 dari 44 data · Halaman 1 dari 9" */
 export const BUSINESS_PAGE_SIZE = 5;
 const MAX_SEARCH_LENGTH = 100;
 
@@ -40,7 +32,6 @@ const STATUS_SLUGS: Record<BusinessSubmissionStatus, string> = {
 export interface BusinessPageState {
   query: Required<Pick<BusinessSubmissionQuery, "status" | "page" | "pageSize">> &
     Pick<BusinessSubmissionQuery, "search" | "destinationId" | "ownerId">;
-  /** id pengajuan yang dibuka di panel tinjau */
   reviewId?: string;
 }
 
@@ -64,7 +55,6 @@ export function parseBusinessParams(params: RawParams): BusinessPageState {
   };
 }
 
-/** Query string ("?..." atau ""); nilai bawaan tidak ditulis. */
 export function buildBusinessSearch(state: { query: BusinessSubmissionQuery; reviewId?: string }) {
   const { query } = state;
   const sp = new URLSearchParams();
@@ -78,7 +68,6 @@ export function buildBusinessSearch(state: { query: BusinessSubmissionQuery; rev
   return qs ? `?${qs}` : "";
 }
 
-/** Ada filter selain status/halaman */
 export const hasBusinessFieldFilters = (q: BusinessSubmissionQuery) => Boolean(q.search || q.destinationId || q.ownerId);
 
 export const businessFilterKey = (q: BusinessSubmissionQuery) =>
@@ -89,7 +78,6 @@ export const matchesBusinessStatus = (status: BusinessSubmissionStatus, filter: 
 
 /* ---------- Pemeriksaan sebelum memutus ---------- */
 
-/** Panduan peninjau berdasarkan data yang dikirim pemilik. Tidak dikirim ke backend. */
 export const REVIEW_CHECKLIST: { id: BusinessReviewCheckId; label: string; hint: string }[] = [
   { id: "pemilik", label: "Pemilik dapat dikenali", hint: "Nama dan surel akun pemilik wajar untuk usaha ini." },
   { id: "alamat", label: "Alamat usaha jelas", hint: "Alamat lengkap dan berada di wilayah Kabupaten ABC." },
@@ -106,11 +94,9 @@ export const isChecklistComplete = (checked: Iterable<BusinessReviewCheckId>) =>
 
 /* ---------- Alasan penolakan ---------- */
 
-/** Sama dengan batas backend (BusinessReview.reject_reason) */
 export const REJECTION_REASON_MIN = 5;
 export const REJECTION_REASON_MAX = 500;
 
-/** Contoh alasan yang bisa disisipkan (tetap bisa disunting). */
 export const REJECTION_TEMPLATES: { label: string; text: string }[] = [
   { label: "Alamat tidak jelas", text: "Alamat usaha belum lengkap atau tidak dapat ditemukan." },
   { label: "Kontak tidak valid", text: "Nomor kontak usaha tidak dapat dihubungi." },
@@ -118,7 +104,6 @@ export const REJECTION_TEMPLATES: { label: string; text: string }[] = [
   { label: "Data belum lengkap", text: "Data usaha belum lengkap; lengkapi deskripsi dan kontak usaha." },
 ];
 
-/** Pesan error alasan penolakan (undefined = valid). */
 export function validateRejectionReason(raw: string): string | undefined {
   const reason = raw.trim();
   if (!reason) return "Alasan penolakan wajib diisi.";
@@ -132,10 +117,6 @@ export function validateRejectionReason(raw: string): string | undefined {
 
 export const isSubmissionId = isUuid;
 
-/**
- * Bentuk ulang payload keputusan dari klien. Mengembalikan pesan error bila tidak valid.
- * Persetujuan boleh sekaligus menautkan destinasi; penolakan wajib beralasan.
- */
 export function coerceDecisionInput(
   raw: unknown
 ): { ok: true; input: BusinessDecisionInput } | { ok: false; message: string; field?: "reason" | "destination" } {

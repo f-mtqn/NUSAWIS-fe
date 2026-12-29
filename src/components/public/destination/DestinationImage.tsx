@@ -5,10 +5,6 @@ import { useState } from "react";
 import { cn } from "@/utils/cn";
 import CategoryIcon from "./CategoryIcon";
 
-/**
- * Gambar destinasi dengan cadangan rapi: bila URL kosong atau gagal dimuat
- * (mis. offline), tampil gradien lembut + ikon kategori, bukan kotak "X".
- */
 export default function DestinationImage({
   src,
   alt,
@@ -24,7 +20,6 @@ export default function DestinationImage({
   sizes: string;
   className?: string;
   imageClassName?: string;
-  /** Prioritaskan gambar utama (LCP) di halaman detail. */
   priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);

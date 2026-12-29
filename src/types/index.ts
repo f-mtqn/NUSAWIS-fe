@@ -1,7 +1,3 @@
-/**
- * File definisi tipe data global TypeScript
- */
-
 export interface NavItem {
   label: string;
   href: string;

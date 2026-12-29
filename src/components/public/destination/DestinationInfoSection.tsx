@@ -3,7 +3,6 @@ import CharacteristicsCard from "./CharacteristicsCard";
 import FacilitiesCard from "./FacilitiesCard";
 import VisitInfoCard from "./VisitInfoCard";
 
-/** Kolom kiri: tentang destinasi, informasi kunjungan, fasilitas, karakteristik. */
 export default function DestinationInfoSection({ destination }: { destination: PublicDestinationDetail }) {
   return (
     <div className="space-y-7">

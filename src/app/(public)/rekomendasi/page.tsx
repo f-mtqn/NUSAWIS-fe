@@ -18,7 +18,6 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** Rekomendasi umum untuk tamu; ?masuk=1 membuka tampilan personal. */
 export default function RecommendationsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="overflow-x-clip">

@@ -10,7 +10,6 @@ import { formatRupiah } from "@/utils/format";
 
 const priceLabel = ({ price }: BusinessProduct) => (price === null ? "Hubungi penjual" : formatRupiah(price));
 
-/** Daftar produk: tabel berbaris kartu di desktop, kartu bertumpuk di mobile. */
 export default function ProductList({
   items,
   onEdit,

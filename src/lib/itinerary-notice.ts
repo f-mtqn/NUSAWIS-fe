@@ -1,15 +1,12 @@
-/** Pesan yang dibawa ke halaman daftar itinerary setelah navigasi penuh (mis. "tersimpan"). */
 const KEY = "itinerary-notice";
 
 export function leaveItineraryNotice(message: string) {
   try {
     sessionStorage.setItem(KEY, message);
   } catch {
-    /* sessionStorage tidak tersedia: daftar tampil tanpa pesan */
   }
 }
 
-/** Ambil pesan sekali; setelah itu dihapus. */
 export function takeItineraryNotice() {
   try {
     const message = sessionStorage.getItem(KEY);
@@ -26,7 +23,6 @@ export function leaveItineraryNotes(itineraryId: string, notes: string[]) {
   try {
     sessionStorage.setItem(notesKey(itineraryId), JSON.stringify(notes));
   } catch {
-    /* sessionStorage tidak tersedia: lewati */
   }
 }
 

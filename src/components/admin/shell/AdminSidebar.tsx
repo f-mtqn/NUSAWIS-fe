@@ -26,7 +26,6 @@ export default function AdminSidebar({
   const activeHref = findActiveNavHref(pathname);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Saat drawer dibuka di mobile/tablet, pindahkan fokus ke dalamnya
   useEffect(() => {
     if (open) closeButtonRef.current?.focus();
   }, [open]);
@@ -36,14 +35,11 @@ export default function AdminSidebar({
       id="admin-sidebar"
       aria-label="Navigasi admin"
       className={cn(
-        // Mobile & tablet: drawer
         "print:hidden fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col border-r border-slate-200 bg-white shadow-xl transition-[transform,visibility] duration-200 ease-out",
         open ? "translate-x-0" : "invisible -translate-x-full",
-        // Desktop: sidebar tetap
         "lg:visible lg:sticky lg:top-16 lg:bottom-auto lg:z-auto lg:h-[calc(100dvh-4rem)] lg:w-64 lg:shrink-0 lg:translate-x-0 lg:bg-surface/60 lg:shadow-none"
       )}
     >
-      {/* Kepala drawer (mobile & tablet) */}
       <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4 lg:hidden">
         <span className="text-base font-bold tracking-tight">Menu admin</span>
         <button

@@ -1,13 +1,8 @@
-/**
- * Bentuk data persis seperti kontrak backend NUSAWIS (/openapi.json), snake_case.
- * Hanya dipakai service layer: komponen memakai tipe camelCase di admin/pengelola/pengusaha.
- */
 import type { BusinessStatus, UserRole } from "./auth";
 
 export type BackendDataStatus = "DRAFT" | "VERIFIED" | "PUBLISHED";
 export type BackendCrowdLevel = "SEPI" | "SEDANG" | "RAMAI";
 
-/** Bentuk semua daftar berhalaman. per_page maksimal 50. */
 export interface BackendPage<T> {
   data: T[];
   meta: { page: number; per_page: number; total: number };
@@ -23,7 +18,6 @@ export interface BackendCategory extends BackendNamed {
 }
 
 export interface BackendCategoryCount extends BackendCategory {
-  /** Hanya destinasi PUBLISHED */
   destination_count: number;
 }
 
@@ -31,7 +25,6 @@ export interface BackendDistrictCount extends BackendNamed {
   destination_count: number;
 }
 
-/** Rasio terhadap kapasitas (0,40 = 40%). */
 export interface BackendCrowdThresholds {
   sedang: number;
   ramai: number;
@@ -83,7 +76,6 @@ export interface BackendManagedDetail {
   crowd_today: BackendCrowdNow;
 }
 
-/** Foto wisata / usaha. sort_order 0 = sampul. */
 export interface BackendPhoto {
   id: number;
   url: string;
@@ -147,7 +139,6 @@ export interface BackendKeywordCount {
   count: number;
 }
 
-/** GET /dashboard/kpi?days=1..90; periode selalu berakhir hari ini. */
 export interface BackendKpi {
   scope: "managed" | "all";
   start: string;
@@ -156,7 +147,6 @@ export interface BackendKpi {
   top_destinations: { id: string; name: string; slug: string; views: number }[];
   visitors_per_day: BackendDailyCount[];
   ratings: { total: number; average: number | null; new_in_period: number };
-  /** Hanya untuk Admin */
   admin: {
     destinations_by_status: Record<BackendDataStatus, number>;
     deleted_destinations: number;

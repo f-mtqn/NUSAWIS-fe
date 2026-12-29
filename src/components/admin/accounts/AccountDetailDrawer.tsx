@@ -13,7 +13,6 @@ import type { AccountRoutes } from "./types";
 
 const TITLE_ID = "detail-akun-judul";
 
-/** Panel "Lihat akun": ringkasan akun, penugasan (PENGELOLA), atau usaha (USER). */
 export default function AccountDetailDrawer({
   account,
   open,

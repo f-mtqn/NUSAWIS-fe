@@ -5,10 +5,6 @@ import ItineraryDialogShell from "./ItineraryDialogShell";
 
 const noop = () => {};
 
-/**
- * Dialog proses yang menutup halaman selama itinerary dibuat / disimpan, dan tetap tampil
- * sampai halaman berikutnya terbuka supaya pengguna tahu prosesnya belum selesai.
- */
 export default function ItineraryProgress({
   title,
   message,
@@ -18,7 +14,6 @@ export default function ItineraryProgress({
   message: string;
   description: string;
 }) {
-  // Kembali lewat tombol Back browser: halaman lama bisa dipulihkan beserta dialog ini.
   useEffect(() => {
     const reloadIfRestored = (event: PageTransitionEvent) => {
       if (event.persisted) window.location.reload();

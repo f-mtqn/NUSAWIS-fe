@@ -11,11 +11,6 @@ import { formatNumber } from "@/utils/format";
 import MasterDataTable, { type MasterDataColumn } from "./MasterDataTable";
 import type { ListControls } from "./types";
 
-/**
- * Kartu daftar data dasar: judul, pencarian, tabel/kartu, info paginasi, dan catatan.
- * Pencarian & paginasi dilakukan di klien (daftar data dasar kecil); state-nya
- * dipegang induk agar tersinkron dengan URL.
- */
 export default function MasterDataListCard<T extends { id: string; name: string }>({
   id,
   title,
@@ -33,13 +28,11 @@ export default function MasterDataListCard<T extends { id: string; name: string 
   title: string;
   description: ReactNode;
   headerAction?: ReactNode;
-  /** Kata benda untuk label: "kategori", "kecamatan", "fasilitas" */
   noun: string;
   searchPlaceholder: string;
   items: T[];
   columns: MasterDataColumn<T>[];
   controls: ListControls;
-  /** Saat belum ada data sama sekali */
   emptyState: { title: string; description?: string; action?: ReactNode };
   callout?: ReactNode;
 }) {

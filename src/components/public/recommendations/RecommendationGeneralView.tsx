@@ -15,7 +15,6 @@ import type { DestinationCardItem, GeneralRecommendationFilter } from "@/types/p
 import RecommendationFilterChips from "./RecommendationFilterChips";
 import RecommendationSignInCard from "./RecommendationSignInCard";
 
-/** Halaman rekomendasi umum untuk tamu. */
 export default function RecommendationGeneralView({
   items,
   catalogSize,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -20,10 +20,6 @@ import type { UserOut } from "@/types/auth";
 
 const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
 
-/**
- * Profil akun untuk Admin, Pengelola, dan Dashboard Usaha: ubah nama (PATCH /users/me) dan
- * ganti kata sandi. Email & peran hanya ditampilkan karena backend tidak mengizinkan diubah sendiri.
- */
 export default function AccountSettings({
   user,
   roleLabel,
@@ -31,7 +27,6 @@ export default function AccountSettings({
 }: {
   user: Pick<UserOut, "name" | "email">;
   roleLabel: string;
-  /** Halaman masuk area ini; dituju setelah kata sandi diganti karena semua sesi berakhir */
   loginHref: string;
 }) {
   const router = useRouter();
@@ -42,7 +37,9 @@ export default function AccountSettings({
   const [nameSaved, setNameSaved] = useState(false);
   const [passwords, setPasswords] = useState(EMPTY_PASSWORDS);
   const [passwordErrors, setPasswordErrors] = useState<Partial<typeof EMPTY_PASSWORDS & { form: string }>>({});
-  const [pending, setPending] = useState<"name" | "password" | null>(null);
+  const [saving, setSaving] = useState<"name" | "password" | null>(null);
+  const [leaving, startLeaving] = useTransition();
+  const pending = leaving ? "password" : saving;
 
   const submitName = async (event: FormEvent) => {
     event.preventDefault();
@@ -51,18 +48,18 @@ export default function AccountSettings({
     setNameSaved(false);
     if (problem) return;
 
-    setPending("name");
+    setSaving("name");
     try {
       const updated = await updateMe({ name: name.trim() });
       setUser(updated);
       setName(updated.name);
       setSavedName(updated.name);
       setNameSaved(true);
-      router.refresh(); // nama di menu akun & sidebar
+      router.refresh();
     } catch (error) {
       setNameError(apiErrorMessage(error, "Nama gagal disimpan. Periksa koneksi lalu coba lagi."));
     } finally {
-      setPending(null);
+      setSaving(null);
     }
   };
 
@@ -76,15 +73,18 @@ export default function AccountSettings({
     setPasswordErrors(errors);
     if (errors.current || errors.next || errors.confirm) return;
 
-    setPending("password");
+    setSaving("password");
     try {
       await changePassword({ current_password: passwords.current, new_password: passwords.next });
       setUser(null);
-      router.push(loginHref);
-      router.refresh();
+      startLeaving(() => {
+        router.push(loginHref);
+        router.refresh();
+      });
     } catch (error) {
       setPasswordErrors({ form: apiErrorMessage(error, "Kata sandi gagal diganti. Periksa koneksi lalu coba lagi.") });
-      setPending(null);
+    } finally {
+      setSaving(null);
     }
   };
 
@@ -133,7 +133,7 @@ export default function AccountSettings({
             )}
           </FormField>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={pending !== null || name.trim() === savedName}>
+            <Button type="submit" loading={pending === "name"} disabled={pending !== null || name.trim() === savedName}>
               {pending === "name" ? "Menyimpan…" : "Simpan nama"}
             </Button>
             <p role="status" className="text-sm font-medium text-success empty:hidden">
@@ -154,7 +154,7 @@ export default function AccountSettings({
               {passwordErrors.form}
             </p>
           )}
-          <Button type="submit" variant="outline" disabled={pending !== null}>
+          <Button type="submit" variant="outline" loading={pending === "password"} disabled={pending !== null}>
             {pending === "password" ? "Memproses…" : "Ganti kata sandi"}
           </Button>
         </form>

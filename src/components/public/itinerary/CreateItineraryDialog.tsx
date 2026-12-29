@@ -23,11 +23,6 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 type Mode = "auto" | "manual";
 
-/**
- * Modal buat itinerary baru.
- * - Otomatis (default): jadwal disusun sistem dari budget, rekomendasi, dan kategori yang disukai.
- * - Kosong: itinerary tanpa jadwal, destinasi ditambah sendiri.
- */
 export default function CreateItineraryDialog({
   categories,
   onClose,
@@ -74,7 +69,6 @@ export default function CreateItineraryDialog({
       return;
     }
     if (result.ok && result.itinerary) {
-      // Itinerary otomatis selalu dibuka di builder supaya bisa langsung ditinjau / diacak ulang.
       const opensBuilder = mode === "auto" || openBuilder;
       if (opensBuilder) setProgress("opening");
       onCreated(result.itinerary, opensBuilder, result.message, result.notes);

@@ -1,8 +1,3 @@
-/**
- * Skema atribut khusus per kategori destinasi, dengan kunci = slug kategori.
- * Backend menyimpan `attributes` sebagai objek bebas tanpa skema, jadi daftar field-nya
- * ditetapkan di sini mengikuti data destinasi yang sudah ada.
- */
 import type { CategoryAttributeField } from "@/types/admin";
 
 const YES_NO = [
@@ -54,7 +49,6 @@ export const CATEGORY_ATTRIBUTES: Record<string, CategoryAttributeField[]> = {
   "oleh-oleh": [yesNo("produk_lokal", "Menjual produk lokal"), yesNo("terima_pesanan", "Menerima pesanan")],
 };
 
-/** Nilai backend → isian form */
 export function toAttributeInputs(attributes?: Record<string, unknown> | null): Record<string, string | number> {
   const result: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(attributes ?? {})) {
@@ -64,7 +58,6 @@ export function toAttributeInputs(attributes?: Record<string, unknown> | null): 
   return result;
 }
 
-/** Isian form → nilai backend, bertipe sesuai skema. Field kosong tidak disertakan. */
 export function toAttributeValues(fields: CategoryAttributeField[], inputs: Record<string, string | number>) {
   const result: Record<string, string | number | boolean> = {};
   for (const field of fields) {

@@ -4,7 +4,6 @@ import CrowdLegend from "@/components/pengelola/shared/CrowdLegend";
 import type { CrowdSnapshot } from "@/types/pengelola";
 import { formatDateTimeWib, formatNumber } from "@/utils/format";
 
-/** Kartu keramaian saat ini: jumlah, badge, progres kapasitas, dan legenda. */
 export default function CrowdStatusCard({ crowd }: { crowd: CrowdSnapshot }) {
   return (
     <Card className="flex h-full flex-col rounded-2xl p-4 sm:p-5">

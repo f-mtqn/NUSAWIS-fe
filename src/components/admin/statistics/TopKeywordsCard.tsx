@@ -4,14 +4,12 @@ import { SectionCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import type { KeywordCount } from "@/types/admin";
 
-/** "Kata kunci teratas": yang paling sering diketik wisatawan di pencarian destinasi. */
 export default function TopKeywordsCard({
   keywords,
   periodText,
   className,
 }: {
   keywords: KeywordCount[];
-  /** "20–26 Oktober 2026" */
   periodText: string;
   className?: string;
 }) {

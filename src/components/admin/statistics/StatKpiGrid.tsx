@@ -13,20 +13,13 @@ interface StatKpi {
   change: ReactNode;
 }
 
-/**
- * 4 kartu KPI. Bertumpuk di mobile, 2 kolom di tablet–desktop, 1 baris di layar lebar (xl).
- * Kartu tidak dapat diklik (bukan navigasi); perubahan dibanding periode sebelumnya
- * yang sama panjang ditulis lengkap untuk pembaca layar.
- */
 export default function StatKpiGrid({
   kpis,
   periodLabel,
   previousLabel,
 }: {
   kpis: StatisticsKpis;
-  /** "20–26 Okt 2026" */
   periodLabel: string;
-  /** "13–19 Okt 2026"; kosong bila pembandingnya di luar jangkauan data */
   previousLabel?: string;
 }) {
   const { visits, pageViews, searches, rating } = kpis;

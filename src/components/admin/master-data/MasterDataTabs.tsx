@@ -8,11 +8,6 @@ import { formatNumber } from "@/utils/format";
 export const tabId = (tab: MasterDataTab) => `data-dasar-tab-${tab}`;
 export const panelId = (tab: MasterDataTab) => `data-dasar-panel-${tab}`;
 
-/**
- * Tab data dasar (pola WAI-ARIA tablist, aktivasi otomatis).
- * Panah kiri/kanan, Home, End berpindah tab. Pada layar sempit, strip tab
- * digeser horizontal (tidak membuat halaman melebar) dan tab aktif digulir ke tampilan.
- */
 export default function MasterDataTabs({
   tabs,
   active,
@@ -25,11 +20,10 @@ export default function MasterDataTabs({
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Geser strip secara horizontal saja (tanpa menggulir halaman ke atas/bawah)
     const strip = listRef.current?.parentElement;
     const el = listRef.current?.querySelector<HTMLElement>(`#${tabId(active)}`);
     if (!strip || !el) return;
-    const left = el.offsetLeft; // strip `relative` → offsetParent-nya
+    const left = el.offsetLeft;
     if (left < strip.scrollLeft) strip.scrollLeft = left - 16;
     else if (left + el.offsetWidth > strip.scrollLeft + strip.clientWidth)
       strip.scrollLeft = left + el.offsetWidth - strip.clientWidth + 16;

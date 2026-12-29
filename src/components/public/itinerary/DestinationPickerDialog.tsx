@@ -10,7 +10,6 @@ import { formatRupiah } from "@/lib/public-routes";
 import type { ItineraryDay, ItineraryDestinationOption } from "@/types/public";
 import ItineraryDialogShell from "./ItineraryDialogShell";
 
-/** Picker destinasi untuk satu hari; pencarian nama/kategori/kecamatan. */
 export default function DestinationPickerDialog({
   day,
   dayNumber,

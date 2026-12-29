@@ -9,11 +9,6 @@ import type { DestinationStatus } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
 
-/**
- * Pilih semua (halaman ini) + panel "Ubah status massal".
- * Pada mobile & tablet, saat ada pilihan, muncul bilah aksi menempel di bawah layar
- * agar aksi tetap terjangkau ketika daftar digulir.
- */
 export default function BulkStatusBar({
   pageCount,
   selectedOnPage,
@@ -50,7 +45,6 @@ export default function BulkStatusBar({
         ? `${formatNumber(selectedTotal)} destinasi dipilih. Pilih status tujuan.`
         : `${formatNumber(selectedTotal)} destinasi akan diubah ke ${DESTINATION_STATUS_META[target].label} setelah konfirmasi.`;
 
-  // Dari bilah bawah: bila status tujuan belum dipilih, arahkan ke dropdown
   const submitFromStickyBar = () => {
     if (target === "") {
       panelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -115,7 +109,6 @@ export default function BulkStatusBar({
         </Button>
       </div>
 
-      {/* Bilah aksi menempel (mobile & tablet) */}
       {selectedTotal > 0 && (
         <div
           role="region"

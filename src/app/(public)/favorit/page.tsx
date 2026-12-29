@@ -14,7 +14,6 @@ export const metadata: Metadata = {
   description: "Destinasi yang Anda simpan sebagai favorit.",
 };
 
-/** Favorit Wisatawan yang login; selain itu diarahkan ke halaman masuk. */
 export default function FavoritesPage() {
   return (
     <div className="overflow-x-clip">
@@ -40,7 +39,6 @@ async function FavoritesContent() {
   }
   if (!data) redirect(authHref(PUBLIC_ROUTES.login, PUBLIC_ROUTES.favorites));
 
-  // key: status di layar dimulai ulang bila favorit berubah dari halaman lain
   return <FavoritesView key={data.items.map((item) => item.slug).join()} data={data} />;
 }
 

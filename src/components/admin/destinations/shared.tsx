@@ -4,7 +4,6 @@ import { CROWD_LEVEL_META } from "@/lib/admin-master-data";
 import type { DestinationCrowd, DestinationListItem, DestinationStatus } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
 
-/** Props bersama tabel (tablet/desktop) dan daftar kartu (mobile). */
 export interface DestinationRowsProps {
   items: DestinationListItem[];
   selectedIds: ReadonlySet<string>;
@@ -18,7 +17,6 @@ export function DestinationStatusBadge({ status }: { status: DestinationStatus }
   return <StatusBadge label={meta.label} tone={meta.tone} />;
 }
 
-/** "42 / 200 · Sepi": pengunjung di dalam saat ini terhadap kapasitas. */
 export function CrowdMeta({ crowd }: { crowd: DestinationCrowd }) {
   const { currentVisitors, capacity, level } = crowd;
   return (
@@ -30,7 +28,6 @@ export function CrowdMeta({ crowd }: { crowd: DestinationCrowd }) {
   );
 }
 
-/** Klik baris/kartu memilih baris, kecuali bila yang diklik elemen interaktif. */
 export function isInteractiveTarget(target: EventTarget) {
   return target instanceof Element && Boolean(target.closest("a, button, input, select, label, textarea"));
 }

@@ -2,7 +2,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { findScheduleConflicts, formatTimeLabel } from "@/lib/public-itinerary";
 import type { ItineraryDay } from "@/types/public";
 
-/** Peringatan jadwal bertabrakan; selalu non-blocking. */
 export default function ItineraryValidationBanner({ days }: { days: ItineraryDay[] }) {
   const issues = days.flatMap((day, index) =>
     findScheduleConflicts(day).map((conflict) => ({ ...conflict, dayNumber: index + 1 }))

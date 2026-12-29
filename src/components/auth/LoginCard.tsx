@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Spinner from "@/components/ui/Spinner";
 import TextField from "@/components/ui/TextField";
 import PasswordField from "./PasswordField";
 import { ApiError } from "@/services/api";
@@ -10,7 +11,6 @@ import { login, logout } from "@/services/auth";
 import { useAuth } from "./AuthProvider";
 import { PUBLIC_ROUTES, authHref, loginReason, safeWisatawanRedirect } from "@/lib/public-routes";
 
-/** Halaman /login hanya untuk akun Wisatawan (termasuk Pelaku Usaha). */
 const WISATAWAN_ROLE = "USER";
 
 export default function LoginCard({
@@ -18,7 +18,6 @@ export default function LoginCard({
   justRegistered = false,
 }: {
   redirectTo?: string;
-  /** Baru selesai mendaftar (?registered=1) */
   justRegistered?: boolean;
 }) {
   const router = useRouter();
@@ -27,6 +26,8 @@ export default function LoginCard({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [navigating, startNavigation] = useTransition();
+  const busy = loading || navigating;
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -44,8 +45,10 @@ export default function LoginCard({
         return;
       }
       setUser(user);
-      router.push(safeWisatawanRedirect(redirectTo));
-      router.refresh();
+      startNavigation(() => {
+        router.push(safeWisatawanRedirect(redirectTo));
+        router.refresh();
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 422 && Object.keys(err.details).length > 0) {
@@ -119,10 +122,12 @@ export default function LoginCard({
 
         <button
           type="submit"
-          disabled={loading}
-          className="h-[52px] cursor-pointer w-full rounded-lg bg-brand px-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          className="inline-flex h-[52px] cursor-pointer w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-base font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {loading ? "Memproses..." : "Masuk"}
+          {busy && <Spinner />}
+          {busy ? "Memproses..." : "Masuk"}
         </button>
 
         <p className="rounded-lg bg-brand-soft px-4 py-3 text-sm text-ink/90">

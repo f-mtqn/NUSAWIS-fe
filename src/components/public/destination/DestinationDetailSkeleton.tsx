@@ -1,6 +1,5 @@
 import { Skeleton } from "@/components/ui/States";
 
-/** Kerangka halaman detail saat data dimuat (mode simulasi loading). */
 export default function DestinationDetailSkeleton() {
   return (
     <div aria-busy="true">

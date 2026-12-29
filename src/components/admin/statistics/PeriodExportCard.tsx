@@ -11,10 +11,6 @@ import type { ExportState } from "./types";
 
 const HEADING_ID = "periode-ekspor-judul";
 
-/**
- * Kartu "Periode & ekspor laporan". Periode selalu berakhir hari ini (batasan backend,
- * paling panjang 90 hari). Ekspor mengikuti periode aktif.
- */
 export default function PeriodExportCard({
   days,
   pending,
@@ -29,7 +25,6 @@ export default function PeriodExportCard({
   days: number;
   pending: boolean;
   updatedAt: string;
-  /** "20–26 Okt 2026" */
   activeLabel: string;
   exportState: ExportState;
   hrefForDays: (days: number) => string;

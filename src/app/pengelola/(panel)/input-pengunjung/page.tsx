@@ -19,7 +19,6 @@ import { recordVisitorEntryAction } from "./actions";
 
 export const metadata: Metadata = { title: "Input Pengunjung" };
 
-/** Input Pengunjung: form MASUK/KELUAR, keramaian live, dan riwayat hari ini. */
 export default function PengelolaVisitorEntryPage({ searchParams }: PageProps<"/pengelola/input-pengunjung">) {
   return (
     <Suspense fallback={<VisitorEntrySkeleton />}>

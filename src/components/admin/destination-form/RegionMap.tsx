@@ -5,14 +5,8 @@ import { isInsideBounds, projectPoint, unprojectPoint } from "@/lib/admin-destin
 import type { GeoBounds, GeoPoint } from "@/types/admin";
 import { cn } from "@/utils/cn";
 
-/** Pergeseran pin per tombol panah (derajat); Shift = 5× */
 const KEY_STEP = 0.002;
 
-/**
- * Peta skematis wilayah Kabupaten (tanpa pustaka/tile eksternal).
- * Posisi dihitung linear dari batas wilayah, cukup akurat untuk area kabupaten.
- * Mode interaktif: klik/ketuk untuk menaruh pin, panah untuk menggeser.
- */
 export default function RegionMap({
   bounds,
   point,
@@ -23,7 +17,6 @@ export default function RegionMap({
 }: {
   bounds: GeoBounds;
   point: GeoPoint | null;
-  /** Bila diisi, peta menjadi interaktif */
   onPick?: (point: GeoPoint) => void;
   label: string;
   className?: string;
@@ -77,7 +70,6 @@ export default function RegionMap({
         className
       )}
     >
-      {/* Wilayah, sungai, dan jalan (dekoratif) */}
       <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 -z-10 h-full w-full">
         <path
           d="M6 18 L28 6 L55 9 L82 4 L95 22 L92 48 L97 74 L80 94 L52 90 L30 96 L8 82 L4 54 Z"

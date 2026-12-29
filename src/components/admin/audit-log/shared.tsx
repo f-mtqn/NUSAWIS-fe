@@ -39,7 +39,6 @@ const ACTION_TONES: Record<AuditActionType, BadgeTone> = {
   ASSIGN: "neutral",
 };
 
-/** "Usaha" dengan ikon; tanpa warna agar aksi tetap paling menonjol. */
 export function EntityBadge({ type, className }: { type: AuditEntityType; className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs font-medium text-muted", className)}>
@@ -68,14 +67,12 @@ export function RoleTag({ role, className }: { role?: UserRole; className?: stri
   );
 }
 
-/** "Usaha · Kedai Seroja" untuk label aksesibel */
 export const targetLabel = (target: AuditTarget) =>
   `${target.subtype ?? AUDIT_ENTITY_LABELS[target.type]} · ${target.name}`;
 
 export const detailActionLabel = (item: Pick<AuditLogListItem, "detailKind">) =>
   item.detailKind === "diff" ? "Lihat perubahan" : "Lihat rincian";
 
-/** Waktu dua baris seperti desain: "26 Okt 2026" / "10.15" */
 export function WibTime({ value, className }: { value: string; className?: string }) {
   return (
     <time dateTime={value} className={cn("block tabular-nums", className)}>
@@ -88,7 +85,6 @@ export function WibTime({ value, className }: { value: string; className?: strin
   );
 }
 
-/** Tautan ke data sasaran di modul admin lain (null bila tidak ada halaman tujuan). */
 export function auditTargetHref(target: AuditTarget, routes: AuditLogRoutes): string | null {
   const id = encodeURIComponent(target.id);
   switch (target.type) {
@@ -119,7 +115,6 @@ export const TARGET_LINK_LABELS: Record<AuditEntityType, string> = {
 export const isEmptyValue = (value: AuditValue) =>
   value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
-/** Teks nilai (tanpa elemen), untuk daftar & pembaca layar */
 export function formatAuditValue(value: AuditValue, format: AuditValueFormat = "text"): string {
   if (value === null || isEmptyValue(value)) return "—";
   if (Array.isArray(value)) return value.join(", ");
@@ -132,7 +127,6 @@ export function formatAuditValue(value: AuditValue, format: AuditValueFormat = "
   return value;
 }
 
-/** Nilai tunggal (bukan daftar) dengan badge untuk status/peran */
 export function AuditScalar({ value, format }: { value: AuditValue; format?: AuditValueFormat }) {
   if (isEmptyValue(value)) {
     return (
@@ -160,7 +154,6 @@ export function AuditScalar({ value, format }: { value: AuditValue; format?: Aud
 
 /* ---------- Pemberitahuan halaman ---------- */
 
-/** Banner hanya-baca (desain). */
 export function ReadOnlyNotice() {
   return (
     <div
@@ -175,7 +168,6 @@ export function ReadOnlyNotice() {
   );
 }
 
-/** Catatan di bagian bawah halaman (desain). */
 export function AuditHelperNote() {
   return (
     <aside
@@ -191,7 +183,6 @@ export function AuditHelperNote() {
   );
 }
 
-/** Baris label kecil + isi untuk metadata panel */
 export function MetaRow({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>

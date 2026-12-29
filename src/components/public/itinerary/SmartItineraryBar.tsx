@@ -13,10 +13,6 @@ import type {
 import ItineraryDialogShell from "./ItineraryDialogShell";
 import SmartPreferencesFields from "./SmartPreferencesFields";
 
-/**
- * Panel itinerary cerdas di builder: ringkasan preferensi, tombol acak ulang, dan catatan
- * penyusunan (mis. budget tidak cukup). Jadwal yang ditambahkan sendiri tidak ikut diacak.
- */
 export default function SmartItineraryBar({
   preferences,
   categories,
@@ -129,7 +125,7 @@ export default function SmartItineraryBar({
                 Batal
               </Button>
               <Button type="button" onClick={submit} disabled={pending}>
-                <PublicIcon name="sparkle" className="h-4 w-4" />
+                <PublicIcon name={pending ? "refresh" : "sparkle"} className={pending ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
                 {pending ? "Menyusun…" : "Susun ulang"}
               </Button>
             </>

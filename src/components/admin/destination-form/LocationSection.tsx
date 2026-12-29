@@ -28,7 +28,6 @@ export default function LocationSection({
   form: FormBindings;
   districts: ReferenceOption[];
   bounds: GeoBounds;
-  /** Set lintang & bujur sekaligus (dari peta) */
   onPointChange: (point: GeoPoint) => void;
 }) {
   const { values, setValue, errorFor, touch, disabled } = form;
@@ -165,7 +164,6 @@ function CoordinateInput({
           disabled={disabled}
           onChange={(e) => setValue(field, e.target.value)}
           onBlur={() => {
-            // Rapikan ke 6 desimal bila valid
             const n = parseDecimal(values[field]);
             if (!Number.isNaN(n)) setValue(field, formatCoordinate(n));
             touch(errorKey);

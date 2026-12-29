@@ -2,7 +2,6 @@ import { Card } from "@/components/ui/Card";
 import type { AssignedDestination } from "@/types/pengelola";
 import DestinationSelect from "./DestinationSelect";
 
-/** Kartu konteks destinasi yang tampil di atas setiap halaman pengelola. */
 export default function DestinationContextCard({
   destinations,
   currentId,

@@ -6,19 +6,11 @@ import {
   workspaceRoleForPath,
 } from "@/lib/workspace-auth";
 
-/**
- * Penjaga cepat (optimistic) area Admin & Pengelola: hanya memeriksa keberadaan
- * cookie sesi, BUKAN keabsahannya. Validasi sesi & peran ke backend ada di
- * requireWorkspaceSession (profil shell, setiap halaman panel, setiap Server Action).
- * Area publik, /login, dan /usaha-saya tidak tersentuh (lihat matcher).
- */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const role = workspaceRoleForPath(pathname);
   if (!role) return NextResponse.next();
 
-  // Halaman masuk selalu terbuka. Pengalihan "sudah masuk" dilakukan halaman itu
-  // sendiri dengan validasi penuh, agar cookie basi tidak memicu loop pengalihan.
   if (isWorkspaceLoginPath(role, pathname)) return NextResponse.next();
 
   if (request.cookies.get(SESSION_COOKIE_NAME)?.value) return NextResponse.next();

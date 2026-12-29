@@ -10,10 +10,6 @@ interface RatingBucket {
   count: number;
 }
 
-/**
- * "Distribusi rating": jumlah ulasan per bintang (5 → 1).
- * BELUM DIPASANG: backend belum punya endpoint jumlah ulasan per bintang.
- */
 export default function RatingDistributionCard({
   ratings,
   average,
@@ -25,9 +21,7 @@ export default function RatingDistributionCard({
   ratings: RatingBucket[];
   average: number | null;
   reviewCount: number;
-  /** "20–26 Oktober 2026" */
   periodText: string;
-  /** "Semua destinasi Kabupaten ABC" */
   scopeText: string;
   className?: string;
 }) {

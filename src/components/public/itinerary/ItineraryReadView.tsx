@@ -19,7 +19,6 @@ import type { ItineraryBuilderData, ItineraryStop } from "@/types/public";
 import ItineraryNotes from "./ItineraryNotes";
 import { BudgetBadge, BudgetMeter } from "./shared";
 
-/** Itinerary yang sudah jadi: daftar jadwal per hari, hanya dibaca. Mengubah lewat "Edit jadwal". */
 export default function ItineraryReadView({ data }: { data: ItineraryBuilderData }) {
   const { itinerary } = data;
   const { summary, days, participants } = itinerary;
@@ -159,7 +158,6 @@ function StopRow({
   linked,
 }: {
   stop: ItineraryStop;
-  /** Destinasi yang sudah tidak terbit tidak punya halaman publik. */
   linked: boolean;
 }) {
   const time = [stop.startTime, stop.endTime].filter(Boolean).map(formatTimeLabel).join(" – ");

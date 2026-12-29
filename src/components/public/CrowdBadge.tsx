@@ -2,7 +2,6 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CROWD_LEVEL_META, type CrowdSymbol } from "@/lib/public-routes";
 import type { CrowdLevel } from "@/types/public";
 
-/** Simbol keramaian: ○ sepi, ◐ sedang, ● ramai. Warna mengikuti currentColor. */
 export function CrowdSymbolIcon({ symbol, className = "h-3 w-3" }: { symbol: CrowdSymbol; className?: string }) {
   return (
     <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false" className={className}>
@@ -18,10 +17,8 @@ export function CrowdSymbolIcon({ symbol, className = "h-3 w-3" }: { symbol: Cro
   );
 }
 
-/** Badge tingkat keramaian: simbol + warna + teks, jadi tidak bergantung warna saja. */
 export default function CrowdBadge({ level, className }: { level: CrowdLevel | null; className?: string }) {
   if (!level) {
-    // Backend: crowd.level null = belum ada data / data lebih tua dari 6 jam.
     return (
       <span title="Data keramaian belum diperbarui" className="inline-flex">
         <StatusBadge label="Belum diperbarui" tone="neutral" className={className} />

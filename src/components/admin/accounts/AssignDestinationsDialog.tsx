@@ -12,11 +12,6 @@ import { formatNumber } from "@/utils/format";
 import type { AccountActions } from "./types";
 import { useAccountMutation } from "./useAccountMutation";
 
-/**
- * Panel "Tugaskan Destinasi" untuk PENGELOLA: centang destinasi yang dikelola.
- * Destinasi terpilih tampil paling atas; pengelola lain ditampilkan karena
- * penugasan tidak eksklusif.
- */
 export default function AssignDestinationsDialog({
   account,
   destinations,
@@ -46,7 +41,6 @@ export default function AssignDestinationsDialog({
   const term = normalizeText(search);
   const visible = destinations
     .filter((d) => !term || normalizeText(`${d.name} ${d.district}`).includes(term))
-    // Terpilih di atas (urutan awal dipertahankan agar daftar tidak melompat saat dicentang)
     .sort((a, b) => Number(initial.includes(b.id)) - Number(initial.includes(a.id)));
 
   const toggle = (id: string, checked: boolean) => {

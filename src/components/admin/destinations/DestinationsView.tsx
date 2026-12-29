@@ -40,22 +40,13 @@ import StatusChangeConfirmDialog, { type StatusChangeRequest } from "./StatusCha
 import StatusLegend from "./StatusLegend";
 
 export interface DestinationRoutes {
-  /** Form tambah destinasi */
   create: string;
-  /** Form ubah destinasi; id ditambahkan sebagai ?ubah=<id> */
   edit: string;
   history: string;
 }
 
 type Feedback = { tone: "success" | "error"; text: string; action?: { label: string; href: string } };
 
-/**
- * Orkestrator halaman Kelola Destinasi (klien).
- * - Filter & paginasi disimpan di URL → server mengambil data via service layer.
- * - Pilihan baris, dialog, dan umpan balik adalah state lokal.
- * - Perubahan status lewat Server Action (`updateStatus`) yang lalu menyegarkan data.
- * Semua data datang dari props; komponen ini tidak tahu sumber datanya.
- */
 export default function DestinationsView({
   result,
   deleted,
@@ -71,7 +62,6 @@ export default function DestinationsView({
   deleted: DestinationListItem[];
   filterOptions: DestinationFilterOptions;
   state: DestinationPageState;
-  /** Destinasi yang dibuka lewat ?tinjau=<id> (boleh di luar halaman aktif) */
   initialDetail: DestinationListItem | null;
   routes: DestinationRoutes;
   updateStatus: (input: BulkStatusUpdateInput) => Promise<DestinationStatusActionResult>;
@@ -96,7 +86,6 @@ export default function DestinationsView({
   }
 
   const [bulkTarget, setBulkTarget] = useState<DestinationStatus | "">("");
-  // Datang dari Form Destinasi setelah simpan berhasil (?disimpan=dibuat|diubah)
   const [feedback, setFeedback] = useState<Feedback | null>(() =>
     state.saved && initialDetail
       ? {
@@ -114,7 +103,6 @@ export default function DestinationsView({
     setDetailSource(initialDetail?.id);
     setDetail(initialDetail);
   }
-  // Pakai versi terbaru dari daftar bila ada (mis. setelah status diubah)
   const detailItem = detail ? (result.items.find((i) => i.id === detail.id) ?? detail) : null;
 
   /* ---------- Dialog konfirmasi ---------- */
@@ -144,7 +132,6 @@ export default function DestinationsView({
     if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Perbarui URL tanpa memuat ulang data agar panel detail bisa dibagikan/di-refresh
   const replaceDetailInUrl = (id?: string) =>
     window.history.replaceState(null, "", `${pathname}${searchFor(query, id)}`);
 
@@ -153,10 +140,9 @@ export default function DestinationsView({
     replaceDetailInUrl(item.id);
   };
 
-  // Hapus ?disimpan= dari URL agar pemberitahuan tidak muncul lagi saat halaman dimuat ulang/dibagikan
   useEffect(() => {
     if (state.saved) window.history.replaceState(null, "", `${pathname}${searchFor(query, state.detailId)}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup sekali per kedatangan
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.saved]);
 
   const closeDetail = () => {
@@ -215,7 +201,6 @@ export default function DestinationsView({
         setSelection(new Map(items.filter((i) => res.failedIds.includes(i.id)).map((i) => [i.id, i])));
         if (res.failedIds.length === 0) setBulkTarget("");
       } else if (detail && res.updatedIds.includes(detail.id)) {
-        // Data segar datang lewat refresh; tambal lokal bila destinasi keluar dari halaman ini
         setDetail({ ...detail, status: target });
       }
     });

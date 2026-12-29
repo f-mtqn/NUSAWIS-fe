@@ -16,11 +16,10 @@ import { cn } from "@/utils/cn";
 import RecommendationRankCard from "./RecommendationRankCard";
 import RecommendationReasonDialog from "./RecommendationReasonDialog";
 
-/** Halaman 10 rekomendasi personal untuk sesi masuk. */
 export default function RecommendationPersonalView({ data }: { data: PersonalRecommendationsData }) {
   const [reasonTarget, setReasonTarget] = useState<PersonalRecommendation | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const { favorites, toggleFavorite } = useFavoriteToggle(data.profile.favoriteSlugs, setToast);
+  const { favorites, busy, toggleFavorite } = useFavoriteToggle(data.profile.favoriteSlugs, setToast);
 
   const favoriteCount = favorites.size;
   const ratingCount = data.profile.ratings.length;
@@ -98,6 +97,7 @@ export default function RecommendationPersonalView({ data }: { data: PersonalRec
                     <RecommendationRankCard
                       recommendation={recommendation}
                       favorite={favorites.has(recommendation.destination.slug)}
+                      saving={busy.has(recommendation.destination.slug)}
                       wide={wide}
                       onToggleFavorite={() => void toggleFavorite(recommendation.destination)}
                       onExplain={() => setReasonTarget(recommendation)}

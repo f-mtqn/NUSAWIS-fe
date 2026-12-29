@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-/** Blok placeholder berkedip untuk loading state. */
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cn("animate-pulse rounded-md bg-slate-200/70", className)} />;
 }
 
-/** Tampilan saat data kosong. */
 export function EmptyState({
   title,
   description,
@@ -35,7 +33,6 @@ export function EmptyState({
   );
 }
 
-/** Tampilan saat data gagal dimuat. */
 export function ErrorState({
   title = "Data gagal dimuat",
   description,

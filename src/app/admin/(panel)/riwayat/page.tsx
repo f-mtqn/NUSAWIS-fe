@@ -17,11 +17,6 @@ export const metadata: Metadata = { title: "Riwayat Perubahan" };
 
 type Params = PageProps<"/admin/riwayat">["searchParams"];
 
-/**
- * Riwayat Perubahan (Audit Log): telusuri tindakan admin, pengelola, dan pengguna
- * di seluruh Kabupaten ABC. HANYA-BACA — halaman ini tidak punya Server Action.
- * Header statis langsung tampil; data bergantung query string sehingga di-stream di dalam Suspense.
- */
 export default function AdminAuditLogPage({ searchParams }: PageProps<"/admin/riwayat">) {
   return (
     <>
@@ -51,11 +46,9 @@ async function AuditLogContent({ searchParams }: { searchParams: Params }) {
     data = await Promise.all([
       getAuditLogs(state.query),
       getAuditActorSuggestions(),
-      // ?log=<id> membuka panel rincian, meski catatannya di luar halaman/filter aktif
       state.logId ? getAuditLogDetail(state.logId) : Promise.resolve(null),
     ]);
   } catch (error) {
-    // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <AuditLogErrorState message={message} resetHref={ADMIN_ROUTES.history} />;
   }

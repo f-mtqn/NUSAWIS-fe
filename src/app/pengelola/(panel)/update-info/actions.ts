@@ -13,7 +13,6 @@ import { apiErrorMessage } from "@/services/backend";
 import { saveDestinationInfo } from "@/services/pengelola";
 import type { DestinationInfoErrors, SaveDestinationInfoResult } from "@/types/pengelola";
 
-/** Nama field backend → nama field form */
 const FIELD_ERRORS: Record<string, keyof DestinationInfoErrors> = {
   description: "description",
   open_hours: "operatingDays",
@@ -23,11 +22,6 @@ const FIELD_ERRORS: Record<string, keyof DestinationInfoErrors> = {
   facilities: "facilities",
 };
 
-/**
- * Server Action Update Info Wisata. Validasi yang sama dengan klien dijalankan
- * ulang di server (batas panjang, nomor telepon, harga minimum ≤ maksimum, jam
- * tutup setelah jam buka).
- */
 export async function saveDestinationInfoAction(request: unknown): Promise<SaveDestinationInfoResult> {
   await requireWorkspaceSession("pengelola");
   const parsed = coerceDestinationInfoInput(request);

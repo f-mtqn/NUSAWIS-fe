@@ -6,14 +6,10 @@ import { formatNumber, formatPercent } from "@/utils/format";
 export interface KpiCardProps {
   label: string;
   value: number;
-  /** Keterangan di bawah angka, mis. "18 DRAFT · 22 VERIFIED · 80 PUBLISHED" */
   caption: string;
   icon: AdminIconName;
-  /** Tujuan saat kartu diklik */
   href: string;
-  /** Perubahan (%) dibanding periode sebelumnya */
   change?: number;
-  /** Sorot kartu yang butuh tindakan (mis. antrean menunggu) */
   highlight?: boolean;
 }
 

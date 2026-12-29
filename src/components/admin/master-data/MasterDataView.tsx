@@ -20,13 +20,6 @@ type Feedback = { tone: "success" | "error"; text: string };
 
 const EMPTY_LIST: ListState = { search: "", page: 1 };
 
-/**
- * Orkestrator halaman Kelola Kategori & Data Dasar (klien).
- * - Tab aktif ada di URL (?tab=) → bisa dibagikan, tombol Kembali berfungsi.
- * - Pencarian & halaman per tab disimpan lokal lalu dicerminkan ke URL (?q=, ?halaman=).
- * - Semua panel tetap terpasang (hanya disembunyikan) sehingga draf tidak hilang saat pindah tab.
- * - Perubahan lewat Server Action yang menyegarkan data; komponen tidak tahu sumber datanya.
- */
 export default function MasterDataView({
   data,
   actions,

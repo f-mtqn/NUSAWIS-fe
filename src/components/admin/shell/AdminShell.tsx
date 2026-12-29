@@ -6,13 +6,6 @@ import AdminTopbar from "./AdminTopbar";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-/**
- * Kerangka responsif seluruh halaman admin.
- * - Desktop (≥1024px): sidebar menempel (sticky) di kiri.
- * - Mobile & Tablet: sidebar menjadi drawer geser dengan overlay.
- * Bagian yang bergantung profil (menu akun, info instansi) dikirim sebagai slot
- * dari server component, sehingga shell ini tidak mengambil data sendiri.
- */
 export default function AdminShell({
   userMenu,
   sidebarHeader,
@@ -33,14 +26,12 @@ export default function AdminShell({
   useEffect(() => {
     if (!open) return;
 
-    // Kunci scroll halaman selama drawer terbuka
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeDrawer();
     };
-    // Jika layar diperlebar ke desktop, drawer tidak lagi relevan
     const mq = window.matchMedia(DESKTOP_QUERY);
     const onChange = (e: MediaQueryListEvent) => e.matches && setOpen(false);
 
@@ -54,7 +45,6 @@ export default function AdminShell({
   }, [open, closeDrawer]);
 
   return (
-    // overflow-x-clip (bukan hidden) agar elemen sticky tetap berfungsi
     <div className="min-h-dvh overflow-x-clip bg-surface print:min-h-0 print:bg-white">
       <a
         href="#konten-admin"
@@ -71,7 +61,6 @@ export default function AdminShell({
       />
 
       <div className="flex">
-        {/* Overlay drawer (mobile & tablet saja) */}
         <div
           aria-hidden="true"
           onClick={closeDrawer}

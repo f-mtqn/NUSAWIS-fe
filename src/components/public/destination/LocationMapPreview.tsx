@@ -1,9 +1,5 @@
 import PublicIcon from "@/components/public/PublicIcon";
 
-/**
- * Pratinjau peta bergaya (bukan gambar statis) sebagai pengganti kotak "X":
- * jalan, Ruang terbuka, dan penanda lokasi. Detail koordinat tetap di teks.
- */
 export default function LocationMapPreview({ label }: { label: string }) {
   return (
     <div

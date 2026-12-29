@@ -8,7 +8,6 @@ import { ITINERARY_MAX_TITLE_LENGTH, parseItineraryRenameInput } from "@/lib/pub
 import type { ItineraryListItem } from "@/types/public";
 import ItineraryDialogShell from "./ItineraryDialogShell";
 
-/** Modal ubah judul itinerary. */
 export default function RenameItineraryDialog({
   itinerary,
   onClose,
@@ -36,8 +35,12 @@ export default function RenameItineraryDialog({
     }
 
     setPending(true);
-    const result = await renameItineraryAction(parsed.value);
+    const result = await renameItineraryAction(parsed.value).catch(() => null);
     setPending(false);
+    if (!result) {
+      setFailure("Server tidak merespons. Periksa koneksi lalu coba lagi.");
+      return;
+    }
     if (result.ok && result.itinerary) {
       onSaved(result.itinerary, result.message);
       return;
@@ -57,7 +60,7 @@ export default function RenameItineraryDialog({
           <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
             Batal
           </Button>
-          <Button type="submit" form="rename-itinerary-form" disabled={pending}>
+          <Button type="submit" form="rename-itinerary-form" loading={pending}>
             {pending ? "Menyimpan…" : "Simpan judul"}
           </Button>
         </>

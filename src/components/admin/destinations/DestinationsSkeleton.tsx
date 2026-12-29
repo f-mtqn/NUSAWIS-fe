@@ -1,7 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/States";
 
-/** Placeholder saat daftar destinasi pertama kali dimuat. */
 export default function DestinationsSkeleton() {
   return (
     <div role="status" aria-label="Memuat daftar destinasi" className="space-y-6">

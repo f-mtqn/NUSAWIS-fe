@@ -7,10 +7,6 @@ import { inputClasses } from "@/components/ui/FormField";
 import { cn } from "@/utils/cn";
 import { formatDateLong } from "@/utils/format";
 
-/**
- * Field tanggal yang menampilkan tanggal panjang ("20 Oktober 2026") dan
- * membuka pemilih tanggal native di panel kecil.
- */
 export default function DateField({
   id,
   label,
@@ -22,7 +18,6 @@ export default function DateField({
 }: {
   id: string;
   label: string;
-  /** "YYYY-MM-DD" */
   value: string;
   min?: string;
   max?: string;

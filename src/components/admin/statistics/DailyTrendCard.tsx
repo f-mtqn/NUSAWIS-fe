@@ -5,10 +5,6 @@ import { EmptyState } from "@/components/ui/States";
 import type { DailyValue } from "@/types/admin";
 import { formatDayLabel, formatDayMonth, formatDayOfMonth, formatNumber } from "@/utils/format";
 
-/**
- * Kartu tren harian (Kunjungan per hari / Pencarian per hari): grafik garis yang bisa
- * dijelajahi dengan kursor, sentuhan, atau tombol panah, plus garis rata-rata harian.
- */
 export default function DailyTrendCard({
   id,
   title,
@@ -23,11 +19,9 @@ export default function DailyTrendCard({
   description: string;
   daily: DailyValue[];
   total: number;
-  /** "kunjungan", "pencarian" */
   unit: string;
   className?: string;
 }) {
-  // Label sumbu X: tanggal saja bila satu bulan, "28 Sep" bila melintasi bulan
   const multiMonth = daily.length > 0 && daily[0].date.slice(0, 7) !== daily[daily.length - 1].date.slice(0, 7);
   const points = daily.map((d) => ({
     label: multiMonth ? formatDayMonth(d.date) : formatDayOfMonth(d.date),

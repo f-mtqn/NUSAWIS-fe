@@ -11,7 +11,6 @@ import {
 } from "@/lib/public-explore";
 import type { ExploreFilters, ExploreGroup, ExploreSort } from "@/types/public";
 
-/** Pilihan urutan & pengelompokan hasil; langsung diterapkan lewat URL (halaman → 1). */
 export default function SortControls({ filters, simulate }: { filters: ExploreFilters; simulate?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -30,7 +29,6 @@ export default function SortControls({ filters, simulate }: { filters: ExploreFi
           const sort = event.target.value as ExploreSort;
           apply({ sort: sort === defaultSort ? undefined : sort });
         }}
-        // Relevansi hanya bermakna bila ada kata kunci
         options={EXPLORE_SORT_OPTIONS.filter((o) => o.id !== "relevance" || filters.search).map((o) => ({
           value: o.id,
           label: o.label,

@@ -8,7 +8,6 @@ import { findActiveWorkspaceNavHref, type WorkspaceNavItem } from "@/lib/workspa
 import { cn } from "@/utils/cn";
 import LogoutButton from "./LogoutButton";
 
-/** Sidebar area kerja: menempel di desktop, drawer di mobile/tablet. */
 export default function WorkspaceSidebar({
   open,
   onClose,
@@ -34,7 +33,6 @@ export default function WorkspaceSidebar({
   ariaLabel: string;
   primaryNavLabel: string;
   secondaryNavLabel: string;
-  /** Server Action logout area ini; tanpa ini item "Keluar" tetap tautan biasa. */
   logoutAction?: () => Promise<void>;
 }) {
   const pathname = usePathname();

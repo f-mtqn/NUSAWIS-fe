@@ -3,27 +3,17 @@
 import { useState } from "react";
 import { setDestinationFavorite } from "@/services/public";
 
-/**
- * Daftar slug favorit di layar + simpan ke backend. Tampilan berubah lebih dulu dan
- * dikembalikan bila backend menolak. `onNotice` menerima pesan untuk pengguna.
- */
 export function useFavoriteToggle(initialSlugs: string[], onNotice: (message: string) => void) {
   const [favorites, setFavorites] = useState(() => new Set(initialSlugs));
-  const [busySlug, setBusySlug] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
 
-  function mark(slug: string, favorite: boolean) {
-    setFavorites((current) => {
-      const next = new Set(current);
-      if (favorite) next.add(slug);
-      else next.delete(slug);
-      return next;
-    });
-  }
+  const mark = (slug: string, favorite: boolean) => setFavorites((current) => withMember(current, slug, favorite));
+  const markBusy = (slug: string, saving: boolean) => setBusy((current) => withMember(current, slug, saving));
 
   async function toggleFavorite({ id, slug, name }: { id: string; slug: string; name: string }) {
-    if (busySlug) return;
+    if (busy.has(slug)) return;
     const wasFavorite = favorites.has(slug);
-    setBusySlug(slug);
+    markBusy(slug, true);
     mark(slug, !wasFavorite);
     try {
       const result = await setDestinationFavorite(id, !wasFavorite);
@@ -33,9 +23,16 @@ export function useFavoriteToggle(initialSlugs: string[], onNotice: (message: st
       mark(slug, wasFavorite);
       onNotice(error instanceof Error ? error.message : "Gagal memperbarui favorit.");
     } finally {
-      setBusySlug(null);
+      markBusy(slug, false);
     }
   }
 
-  return { favorites, toggleFavorite };
+  return { favorites, busy, toggleFavorite };
+}
+
+function withMember(current: ReadonlySet<string>, slug: string, member: boolean) {
+  const next = new Set(current);
+  if (member) next.add(slug);
+  else next.delete(slug);
+  return next;
 }

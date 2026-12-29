@@ -8,10 +8,6 @@ import { apiErrorMessage } from "@/services/backend";
 import { recordVisitorEntry } from "@/services/pengelola";
 import type { VisitorEntryResult } from "@/types/pengelola";
 
-/**
- * Server Action Input Pengunjung. Payload divalidasi ulang di server karena Server Action
- * bisa dipanggil langsung. Backend menolak (409) bila yang keluar melebihi yang di dalam.
- */
 export async function recordVisitorEntryAction(request: unknown): Promise<VisitorEntryResult> {
   const user = await requireWorkspaceSession("pengelola");
   const parsed = coerceVisitorEntryInput(request);

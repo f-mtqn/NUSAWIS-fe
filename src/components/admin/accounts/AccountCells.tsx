@@ -11,16 +11,13 @@ import { formatNumber } from "@/utils/format";
 
 export type CellLayout = "table" | "card";
 
-/** Handler baris yang diberikan AccountsView */
 export interface AccountRowHandlers {
   activeAdminCount: number;
-  /** id akun yang sedang disimpan (sakelar/peran) */
   pendingId?: string;
   onRoleChange: (account: AccountListItem, role: UserRole) => void;
   onActiveChange: (account: AccountListItem, active: boolean) => void;
   onView: (account: AccountListItem) => void;
   onAssign: (account: AccountListItem) => void;
-  /** id akun yang panel detailnya sedang dimuat */
   loadingViewId?: string;
 }
 
@@ -40,7 +37,6 @@ export function AccountIdentity({ account, layout }: { account: AccountListItem;
   );
 }
 
-/** Dropdown peran. Perubahan TIDAK langsung disimpan: induk membuka dialog konfirmasi. */
 export function RoleSelect({
   account,
   handlers,
@@ -50,7 +46,6 @@ export function RoleSelect({
   handlers: AccountRowHandlers;
   layout: CellLayout;
 }) {
-  // Cek terhadap peran non-ADMIN: menangkap akun sendiri & ADMIN aktif terakhir
   const selfGuard = roleChangeGuard(account, "USER", handlers.activeAdminCount);
   const locked = Boolean(selfGuard);
   const noteId = `peran-catatan-${layout}-${account.id}`;
@@ -91,7 +86,6 @@ export function RoleSelect({
   );
 }
 
-/** Sakelar aktif/nonaktif; menonaktifkan meminta konfirmasi (diurus induk). */
 export function ActiveSwitch({
   account,
   handlers,
@@ -124,7 +118,6 @@ export function ActiveSwitch({
   );
 }
 
-/** Kolom "Penugasan / usaha" */
 export function AssignmentSummary({ account }: { account: AccountListItem }) {
   if (account.role === "ADMIN") return <span className="text-slate-700">Seluruh Kabupaten ABC</span>;
 
@@ -153,7 +146,6 @@ export function AssignmentSummary({ account }: { account: AccountListItem }) {
   );
 }
 
-/** Kolom "Aksi": PENGELOLA → Tugaskan Destinasi (+ Lihat akun), lainnya → Lihat akun. */
 export function AccountRowActions({
   account,
   handlers,

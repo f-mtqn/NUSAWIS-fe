@@ -42,7 +42,6 @@ function RatingCell({ item }: { item: DestinationRankingItem }) {
 
 const viewLinkClass = buttonClasses({ variant: "outline", size: "sm", className: "h-11 lg:h-9 print:hidden" });
 
-/** Tabel semantik (desktop & cetak). `printOnly` dipakai untuk daftar lengkap saat ekspor PDF. */
 function RankingTable({
   items,
   routes,
@@ -98,13 +97,11 @@ function RankingTable({
   );
 }
 
-/** Kartu per destinasi (mobile & tablet). */
 function RankingCards({ items, routes }: { items: DestinationRankingItem[]; routes: StatisticsRoutes }) {
   return (
     <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200">
       {items.map((item) => (
         <li key={item.destination.id} className="p-4">
-          {/* Mobile: nama → angka → tombol. Tablet: nama + tombol di baris 1, angka selebar kartu di baris 2. */}
           <article
             aria-labelledby={`peringkat-${item.destination.id}`}
             className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-4"
@@ -153,10 +150,6 @@ function RankingCards({ items, routes }: { items: DestinationRankingItem[]; rout
   );
 }
 
-/**
- * "Peringkat destinasi": 10 destinasi yang halamannya paling sering dibuka. Tabel semantik di ≥lg,
- * kartu di bawahnya. Saat cetak/PDF, `printItems` (seluruh peringkat) menggantikan halaman aktif.
- */
 export default function DestinationRanking({
   result,
   printItems,
@@ -169,7 +162,6 @@ export default function DestinationRanking({
   result: DestinationRankingResult;
   printItems: DestinationRankingItem[] | null;
   routes: StatisticsRoutes;
-  /** "20–26 Oktober 2026" */
   periodText: string;
   hrefForPage: (page: number) => string;
   onNavigate: (page: number, event: MouseEvent<HTMLAnchorElement>) => void;
@@ -218,7 +210,6 @@ export default function DestinationRanking({
               <RankingCards items={items} routes={routes} />
             </div>
           </div>
-          {/* Cetak/PDF: seluruh peringkat (bila tersedia), selain itu halaman aktif */}
           <RankingTable
             items={printItems ?? items}
             routes={routes}

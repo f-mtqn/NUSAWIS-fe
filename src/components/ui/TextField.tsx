@@ -2,7 +2,6 @@ import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
-  /** Elemen di sisi kanan input, mis. tombol "Tampilkan" */
   trailing?: ReactNode;
 };
 

@@ -24,11 +24,6 @@ export const metadata: Metadata = { title: "Verifikasi Usaha" };
 
 type Params = PageProps<"/admin/verifikasi">["searchParams"];
 
-/**
- * Verifikasi Usaha: cari & saring pengajuan, tinjau detail, lalu setujui atau
- * tolak (dengan alasan wajib). Header statis langsung tampil; data bergantung
- * query string sehingga di-stream di dalam Suspense.
- */
 export default function AdminBusinessVerificationPage({ searchParams }: PageProps<"/admin/verifikasi">) {
   return (
     <>
@@ -59,12 +54,10 @@ async function VerificationContent({ searchParams }: { searchParams: Params }) {
     data = await Promise.all([
       getBusinessSubmissions(state.query),
       getBusinessDestinationOptions(),
-      // ?tinjau=<id> membuka panel tinjau, meski pengajuannya di luar halaman/filter aktif
       state.reviewId ? getBusinessSubmissionDetail(state.reviewId) : Promise.resolve(null),
     ]);
     if (data[2]?.status === "PENDING") linkable = await getLinkableDestinations();
   } catch (error) {
-    // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <VerificationErrorState message={message} resetHref={ADMIN_ROUTES.businessVerification} />;
   }

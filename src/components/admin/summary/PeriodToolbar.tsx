@@ -11,10 +11,6 @@ import type { ReportingPeriod } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatDateTimeWib, formatRangeLong } from "@/utils/format";
 
-/**
- * Kartu "Periode pelaporan": pilih periode (disimpan di URL ?periode=) dan
- * tombol perbarui data. Status perubahan diumumkan lewat aria-live.
- */
 export default function PeriodToolbar({
   periods,
   selectedId,

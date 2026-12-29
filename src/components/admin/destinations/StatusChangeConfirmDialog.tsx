@@ -18,11 +18,6 @@ export interface StatusChangeRequest {
   origin: "bulk" | "detail";
 }
 
-/**
- * Konfirmasi sebelum mengubah status (massal maupun satu destinasi).
- * Menampilkan ringkasan perpindahan status, peringatan bila DRAFT langsung
- * diterbitkan, dan baris yang dilewati karena statusnya sudah sama.
- */
 export default function StatusChangeConfirmDialog({
   request,
   pending,

@@ -7,7 +7,6 @@ import { backendItemId, formatOpeningHours, parseTimeToMinutes } from "@/lib/pub
 import type { ItineraryStop } from "@/types/public";
 import { MoneyInput } from "./shared";
 
-/** Kartu satu pemberhentian: jam kunjungan, estimasi biaya, urutan, dan hapus. */
 export default function ItineraryStopCard({
   stop,
   index,
@@ -25,12 +24,10 @@ export default function ItineraryStopCard({
   total: number;
   dayNumber: number;
   disabled?: boolean;
-  /** Sedang mencari pengganti destinasi ini. */
   rerolling?: boolean;
   onUpdate: (patch: Partial<Pick<ItineraryStop, "startTime" | "endTime" | "costPerPerson">>) => void;
   onRemove: () => void;
   onMove: (direction: "up" | "down") => void;
-  /** Ganti destinasi dengan alternatif dari sistem (itinerary cerdas). */
   onReroll?: () => void;
 }) {
   const fieldId = useId();

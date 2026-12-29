@@ -11,7 +11,6 @@ import RegionMap from "./RegionMap";
 const TITLE_ID = "pilih-titik-judul";
 const DESC_ID = "pilih-titik-deskripsi";
 
-/** Dialog pemilih titik: titik baru baru diterapkan setelah "Gunakan titik ini". */
 export default function MapPointPicker({
   open,
   onClose,
@@ -29,7 +28,6 @@ export default function MapPointPicker({
 }) {
   return (
     <Dialog open={open} onClose={onClose} labelledBy={TITLE_ID} describedBy={DESC_ID} className="sm:max-w-2xl">
-      {/* Dirender ulang tiap dibuka sehingga titik sementara selalu mulai dari nilai form */}
       <PickerBody
         onClose={onClose}
         onConfirm={onConfirm}

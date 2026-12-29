@@ -8,7 +8,6 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 
-/** Kerangka saat daftar akun dimuat. */
 export function AccountsSkeleton() {
   return (
     <div aria-busy="true" aria-label="Memuat daftar akun" className="space-y-6">
@@ -32,7 +31,6 @@ export function AccountsSkeleton() {
   );
 }
 
-/** Daftar akun gagal dimuat; header halaman tetap tampil. */
 export function AccountsErrorState({ message, resetHref }: { message?: string; resetHref: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

@@ -10,7 +10,6 @@ import { addProductAction, deleteProductAction, updateProductAction } from "./ac
 
 export const metadata: Metadata = { title: "Produk/Jasa" };
 
-/** Produk/Jasa: daftar, tambah/edit/hapus, pagination, dan validasi harga. */
 export default function PengusahaProductsPage() {
   return (
     <Suspense fallback={<ProdukSkeleton />}>
@@ -19,7 +18,6 @@ export default function PengusahaProductsPage() {
   );
 }
 
-/** Kegagalan memuat ditangani error.tsx (shell tetap tampil). */
 async function ProductsContent() {
   const access = await getBusinessAccess();
   const header = <PengusahaPageHeader title="Produk/Jasa" description="Atur daftar produk dan harga usaha Anda." />;

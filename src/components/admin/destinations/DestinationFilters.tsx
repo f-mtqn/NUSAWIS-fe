@@ -14,12 +14,6 @@ export interface DestinationFieldFilters {
   districtId: string;
 }
 
-/**
- * Kartu "Pencarian & penyaringan".
- * Kolom teks & dropdown disimpan sebagai draf lalu diterapkan lewat "Terapkan filter"
- * (atau Enter), sedangkan chip status langsung diterapkan.
- * Parent memberi `key` dari filter yang aktif sehingga draf ter-reset setelah navigasi.
- */
 export default function DestinationFilters({
   options,
   applied,
@@ -35,7 +29,6 @@ export default function DestinationFilters({
   applied: DestinationFieldFilters;
   statusCounts: DestinationListResult["statusCounts"];
   activeStatus: DestinationStatusFilter;
-  /** Ada filter apa pun (termasuk status) yang sedang diterapkan */
   hasActiveFilters: boolean;
   pending?: boolean;
   onApply: (filters: DestinationFieldFilters) => void;
@@ -59,7 +52,6 @@ export default function DestinationFilters({
   const clearSearch = () => {
     const next = { ...draft, search: "" };
     setDraft(next);
-    // Hapus pencarian yang sudah diterapkan langsung, tanpa perlu klik Terapkan
     if (applied.search) onApply({ ...next, categoryId: applied.categoryId, districtId: applied.districtId });
     document.getElementById(searchId)?.focus();
   };
@@ -126,7 +118,7 @@ export default function DestinationFilters({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button type="submit" disabled={!dirty || pending}>
+            <Button type="submit" loading={pending && dirty} disabled={!dirty || pending}>
               Terapkan filter
             </Button>
             <Button

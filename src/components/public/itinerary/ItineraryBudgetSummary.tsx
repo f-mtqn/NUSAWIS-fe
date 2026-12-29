@@ -9,7 +9,6 @@ import { formatRupiah } from "@/lib/public-routes";
 import type { ItineraryDay, ItinerarySummary } from "@/types/public";
 import { BudgetBadge, BudgetMeter } from "./shared";
 
-/** Sidebar ringkasan budget yang menempel di desktop. */
 export default function ItineraryBudgetSummary({
   summary,
   days,

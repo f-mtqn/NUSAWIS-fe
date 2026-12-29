@@ -3,7 +3,6 @@
 import type { ItineraryDay } from "@/types/public";
 import { cn } from "@/utils/cn";
 
-/** Pil hari; menggeser fokus ke bagian hari tanpa menyembunyikan hari lain. */
 export default function ItineraryDayTabs({
   days,
   activeDay,

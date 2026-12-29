@@ -13,10 +13,6 @@ import { RowAction } from "./shared";
 import type { ListControls, MasterDataActions, Notify } from "./types";
 import { useFocusHeadingAfterDelete } from "./useFocusHeadingAfterDelete";
 
-/**
- * Tab "Fasilitas": tambah, ubah, dan hapus pilihan fasilitas.
- * Destinasi menyimpan nama fasilitasnya sendiri, jadi perubahan di sini tidak mengubah data destinasi.
- */
 export default function FacilitySection({
   facilities,
   controls,
@@ -28,7 +24,6 @@ export default function FacilitySection({
   actions: Pick<MasterDataActions, "saveFacility" | "deleteFacility">;
   notify: Notify;
 }) {
-  /** null = tambah baru */
   const editDialog = useDialogTarget<FacilityMaster | null>();
   const deleteDialog = useDialogTarget<FacilityMaster>();
   const latest = (f: FacilityMaster | null) => (f ? (facilities.find((x) => x.id === f.id) ?? f) : null);

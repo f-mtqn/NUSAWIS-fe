@@ -1,7 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/States";
 
-/** Kerangka loading yang mengikuti tata letak Ringkasan. */
 export default function SummarySkeleton() {
   return (
     <div role="status" aria-label="Memuat ringkasan" className="space-y-4 sm:space-y-6">

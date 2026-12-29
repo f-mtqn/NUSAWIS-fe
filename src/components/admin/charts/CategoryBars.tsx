@@ -4,7 +4,6 @@ import { EmptyState } from "@/components/ui/States";
 import type { CategoryCount } from "@/types/admin";
 import HorizontalBarChart from "./HorizontalBarChart";
 
-/** Kartu "Destinasi per kategori" (Ringkasan & Statistik): jumlah destinasi terbit, bukan kunjungan. */
 export default function CategoryBars({ categories, className }: { categories: CategoryCount[]; className?: string }) {
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const hasData = sorted.some((c) => c.count > 0);

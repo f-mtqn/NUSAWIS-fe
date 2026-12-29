@@ -1,10 +1,9 @@
 import type { BadgeTone } from "@/components/ui/StatusBadge";
 import type { BusinessSubmissionStatus, DestinationStatus } from "@/types/admin";
 
-/** Pemetaan status domain → tampilan badge. Satu tempat untuk seluruh admin. */
 export const DESTINATION_STATUS_META: Record<
   DestinationStatus,
-  { label: string; tone: BadgeTone; hint: string; /** Keterangan singkat untuk legenda */ short: string }
+  { label: string; tone: BadgeTone; hint: string; short: string }
 > = {
   DRAFT: { label: "DRAFT", tone: "warning", hint: "Data masih disusun, belum diverifikasi.", short: "belum selesai" },
   VERIFIED: { label: "VERIFIED", tone: "primary", hint: "Sudah diverifikasi, menunggu diterbitkan.", short: "terverifikasi" },
@@ -15,7 +14,7 @@ export const DESTINATION_STATUS_ORDER: DestinationStatus[] = ["DRAFT", "VERIFIED
 
 export const BUSINESS_STATUS_META: Record<
   BusinessSubmissionStatus,
-  { label: string; tone: BadgeTone; hint: string; /** Keterangan singkat untuk legenda */ short: string }
+  { label: string; tone: BadgeTone; hint: string; short: string }
 > = {
   PENDING: { label: "PENDING", tone: "warning", hint: "Menunggu keputusan pengelola atau admin.", short: "menunggu" },
   APPROVED: {

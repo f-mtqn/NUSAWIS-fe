@@ -1,8 +1,3 @@
-/**
- * Service Dashboard Usaha (server): satu-satunya tempat halaman & Server Action usaha
- * mengambil data dari backend (/api/v1/businesses/me*). Unggah/hapus foto berjalan dari
- * browser, lihat ./photos.
- */
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { PENGUSAHA_HOME } from "@/lib/pengusaha-navigation";
@@ -27,17 +22,15 @@ const productPath = (id: string) => `${MINE}/products/${encodeURIComponent(id)}`
 
 /* ---------- Sesi & hak akses ---------- */
 
-/** Pemilik sesi menurut backend; tanpa sesi → /login lalu kembali ke Dashboard Usaha. */
 export const requireBusinessUser = cache(async (): Promise<UserOut> => {
   let user: UserOut | null;
   try {
     user = await getMe();
   } catch (error) {
-    // 403 = akun dinonaktifkan; alasan lengkapnya tampil saat mencoba masuk
     if (!(error instanceof ApiError && error.status === 403)) throw error;
     user = null;
   }
-  if (!user) redirect(authHref(PUBLIC_ROUTES.login, PENGUSAHA_HOME));
+  if (user?.role !== "USER") redirect(authHref(PUBLIC_ROUTES.login, PENGUSAHA_HOME));
   return user;
 });
 
@@ -66,7 +59,6 @@ function toContext(d: BackendBusinessDashboard, user: UserOut): BusinessContext 
   };
 }
 
-/** Usaha yang disetujui, atau status pengajuan terakhir bila dashboard belum terbuka (403). */
 export const getBusinessAccess = cache(async (): Promise<BusinessAccess> => {
   const user = await requireBusinessUser();
   try {
@@ -74,7 +66,7 @@ export const getBusinessAccess = cache(async (): Promise<BusinessAccess> => {
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 403)) throw error;
   }
-  const latest = user.role === "USER" ? await getMyBusiness() : null;
+  const latest = await getMyBusiness();
   return {
     ok: false,
     submission: latest && { name: latest.name, status: latest.status, rejectReason: latest.reject_reason },
@@ -86,7 +78,6 @@ export const getBusinessAccess = cache(async (): Promise<BusinessAccess> => {
 export const getBusinessCategories = async (): Promise<ReferenceOption[]> =>
   (await apiGet<BackendCategoryCount[]>("/categories")).map(toOption);
 
-/** Simpan profil; hanya field yang berubah yang dikirim agar riwayat audit tetap bersih. */
 export async function saveBusinessProfile(input: BusinessProfileInput): Promise<void> {
   const { business: current } = await apiGet<BackendBusinessDashboard>(`${MINE}/dashboard`);
   const payload: Record<string, unknown> = {

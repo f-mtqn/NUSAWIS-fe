@@ -8,10 +8,6 @@ import { cn } from "@/utils/cn";
 const itemBase =
   "inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors lg:h-10 lg:min-w-10";
 
-/**
- * Paginasi untuk data yang dikelola di state klien (Riwayat pencatatan).
- * Kontrol tetap tampil walau hanya satu halaman agar perilakunya jelas.
- */
 export default function TablePager({
   page,
   totalPages,

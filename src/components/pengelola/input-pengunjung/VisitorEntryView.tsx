@@ -15,10 +15,6 @@ import type {
 } from "@/types/pengelola";
 import { formatNumber, formatTimeWib } from "@/utils/format";
 
-/**
- * Halaman Input Pengunjung interaktif. Baris baru langsung ditambahkan ke state
- * (optimistic append) setelah Server Action mengonfirmasi data tersimpan.
- */
 export default function VisitorEntryView({
   destination,
   initialLog,

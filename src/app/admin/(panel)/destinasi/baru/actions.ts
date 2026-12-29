@@ -12,11 +12,6 @@ import { ApiError } from "@/services/api";
 import { apiErrorMessage } from "@/services/backend";
 import type { SaveDestinationResult } from "@/types/admin";
 
-/**
- * Simpan destinasi (buat baru / ubah).
- * Payload divalidasi ulang di server karena Server Action bisa dipanggil langsung.
- * Nama mirip (diperiksa backend saat membuat) menjadi peringatan, kecuali `confirmDuplicate` = true.
- */
 export async function saveDestinationAction(request: {
   id?: unknown;
   input: unknown;

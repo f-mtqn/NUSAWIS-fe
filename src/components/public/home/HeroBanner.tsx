@@ -3,10 +3,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import type { HeroContent, HeroPromo } from "@/types/public";
 import PromoCard from "./PromoCard";
 
-/**
- * Hero dengan foto lanskap + scrim gradien agar teks putih selalu terbaca.
- * Kartu promo melayang di kanan atas pada desktop; di bawah hero pada tablet/mobile.
- */
 export default function HeroBanner({ hero, promo }: { hero: HeroContent; promo: HeroPromo }) {
   return (
     <div className="relative flex flex-col gap-4 lg:block">
@@ -22,7 +18,6 @@ export default function HeroBanner({ hero, promo }: { hero: HeroContent; promo: 
           sizes="(min-width: 1440px) 1360px, 100vw"
           className="-z-20 object-cover object-[45%_40%]"
         />
-        {/* Scrim: gelap di kiri-bawah (area teks), tetap memperlihatkan foto di kanan */}
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-slate-950/5 lg:bg-gradient-to-r lg:from-slate-950/75 lg:via-slate-950/35 lg:to-transparent"

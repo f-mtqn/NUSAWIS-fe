@@ -8,7 +8,6 @@ import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 
 export const metadata: Metadata = { title: "Profil akun" };
 
-/** Profil akun Admin: nama & kata sandi (GET/PATCH /users/me). */
 export default function AdminProfilePage() {
   return (
     <>

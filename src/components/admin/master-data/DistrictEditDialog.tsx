@@ -6,7 +6,6 @@ import { formatNumber } from "@/utils/format";
 import NameEditDialog, { type NameDialogProps } from "./NameEditDialog";
 import type { MasterDataActions } from "./types";
 
-/** Tambah (tanpa `district`) atau ubah nama kecamatan. */
 export default function DistrictEditDialog({
   district,
   districts,

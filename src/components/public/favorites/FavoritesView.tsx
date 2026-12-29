@@ -5,19 +5,16 @@ import { useState } from "react";
 import NoticeToast from "@/components/public/NoticeToast";
 import PublicIcon from "@/components/public/PublicIcon";
 import DestinationCard from "@/components/public/destination/DestinationCard";
+import Spinner from "@/components/ui/Spinner";
 import { EmptyState } from "@/components/ui/States";
 import { useFavoriteToggle } from "@/hooks/useFavoriteToggle";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 import type { FavoritesData } from "@/types/public";
 import { cn } from "@/utils/cn";
 
-/**
- * Daftar favorit Wisatawan. Kartu yang dilepas tetap tampil sampai halaman dibuka
- * lagi, sehingga salah klik bisa langsung dibatalkan dengan tombol yang sama.
- */
 export default function FavoritesView({ data }: { data: FavoritesData }) {
   const [toast, setToast] = useState<string | null>(null);
-  const { favorites, toggleFavorite } = useFavoriteToggle(
+  const { favorites, busy, toggleFavorite } = useFavoriteToggle(
     data.items.map((item) => item.slug),
     setToast
   );
@@ -40,6 +37,7 @@ export default function FavoritesView({ data }: { data: FavoritesData }) {
         <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-6">
           {data.items.map((destination) => {
             const favorite = favorites.has(destination.slug);
+            const saving = busy.has(destination.slug);
             return (
               <li key={destination.id} className="relative">
                 <DestinationCard
@@ -51,12 +49,18 @@ export default function FavoritesView({ data }: { data: FavoritesData }) {
                   aria-pressed={favorite}
                   aria-label={`Favorit: ${destination.name}`}
                   onClick={() => void toggleFavorite(destination)}
+                  disabled={saving}
+                  aria-busy={saving || undefined}
                   className={cn(
                     "absolute right-5 top-5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                     favorite ? "text-primary" : "text-muted"
                   )}
                 >
-                  <PublicIcon name="heart" className="h-5 w-5" fill={favorite ? "currentColor" : "none"} strokeWidth={1.9} />
+                  {saving ? (
+                    <Spinner className="h-5 w-5" />
+                  ) : (
+                    <PublicIcon name="heart" className="h-5 w-5" fill={favorite ? "currentColor" : "none"} strokeWidth={1.9} />
+                  )}
                 </button>
               </li>
             );

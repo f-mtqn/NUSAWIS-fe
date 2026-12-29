@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { AUTH_NAV_LINKS, NAV_LINKS } from "@/lib/navigation";
 
-/** Tautan footer mengikuti status login, sama seperti Navbar. */
 export default function FooterLinks() {
   const { user } = useAuth();
 

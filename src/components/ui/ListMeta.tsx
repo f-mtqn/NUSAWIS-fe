@@ -1,9 +1,5 @@
 import { formatNumber } from "@/utils/format";
 
-/**
- * Teks jumlah data di bawah tabel/list, mis.
- * "Menampilkan 1–4 dari 4 data · Halaman 1 dari 1".
- */
 export default function ListMeta({
   page,
   pageSize,
@@ -25,7 +21,6 @@ export default function ListMeta({
   );
 }
 
-/** Keterangan penutup paginasi saat sudah di halaman terakhir. */
 export function NoNextPage() {
   return <p className="text-xs text-muted sm:text-sm">Tidak ada halaman berikutnya.</p>;
 }

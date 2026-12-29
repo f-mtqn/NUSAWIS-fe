@@ -8,10 +8,6 @@ import { cn } from "@/utils/cn";
 
 const STARS: ReviewRating[] = [1, 2, 3, 4, 5];
 
-/**
- * Bintang penilaian dengan isi pecahan (mis. 4,6). Lapisan kuning dipotong
- * sesuai persentase sehingga tetap tajam di semua ukuran.
- */
 export function StarRatingDisplay({
   value,
   className,
@@ -47,10 +43,6 @@ export function StarRatingDisplay({
   );
 }
 
-/**
- * Pemilih 1–5 bintang. Memakai radio native agar panah kiri/kanan, Home, dan
- * End bekerja tanpa JavaScript tambahan; label angka memenuhi target sentuh.
- */
 export function StarRatingInput({
   value,
   onChange,

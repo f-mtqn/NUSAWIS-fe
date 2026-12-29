@@ -7,11 +7,6 @@ import { formatRupiah } from "@/lib/public-routes";
 import type { PriceScale } from "@/types/public";
 import { formatThousands } from "@/utils/format";
 
-/**
- * "Harga maksimum": kolom ketik dan slider yang saling mengikuti. Kosong / slider digeser penuh =
- * semua harga. Yang dikirim adalah kolom ketik, jadi angka di atas skala slider tetap bisa dipakai.
- * Warna track & thumb mengikuti token primary lewat `accent-color`, area sentuh setinggi 44px.
- */
 export default function PriceRangeField({
   name,
   scale,
@@ -19,11 +14,9 @@ export default function PriceRangeField({
 }: {
   name: string;
   scale: PriceScale;
-  /** undefined = Semua harga */
   defaultValue?: number;
 }) {
   const id = useId();
-  /** null = Semua harga */
   const [value, setValue] = useState<number | null>(defaultValue ?? null);
   const sliderValue = value === null ? scale.max : Math.min(value, scale.max);
   const percent = ((sliderValue - scale.min) / (scale.max - scale.min)) * 100;
@@ -52,10 +45,8 @@ export default function PriceRangeField({
         value={value === null ? "" : formatThousands(String(value))}
         onChange={(e) => handleType(e.target.value)}
       />
-      {/* Track tipis digambar terpisah; input transparen setinggi 44px di atasnya = area sentuh */}
       <div className="relative mt-1 h-11">
         <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-slate-200">
-          {/* Lebar mengikuti pusat thumb (20px) */}
           <div className="h-full rounded-full bg-primary" style={{ width: `calc(${percent / 100} * (100% - 1.25rem) + 0.625rem)` }} />
         </div>
         <input

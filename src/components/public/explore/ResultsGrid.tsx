@@ -1,7 +1,6 @@
 import DestinationCard from "@/components/public/destination/DestinationCard";
 import type { DestinationCardItem, ExploreGroup } from "@/types/public";
 
-/** Hasil berurutan dengan kelompok yang sama digabung; urutannya sudah diatur backend. */
 function toGroups(items: DestinationCardItem[], groupBy: ExploreGroup) {
   const groups: { id: string; name: string; items: DestinationCardItem[] }[] = [];
   for (const item of items) {
@@ -13,7 +12,6 @@ function toGroups(items: DestinationCardItem[], groupBy: ExploreGroup) {
   return groups;
 }
 
-/** Grid hasil: 1 / 2 / 3 kolom (mobile / tablet / desktop), opsional dengan judul per kelompok. */
 export default function ResultsGrid({ items, groupBy }: { items: DestinationCardItem[]; groupBy?: ExploreGroup }) {
   if (!groupBy) return <CardGrid items={items} />;
   return (

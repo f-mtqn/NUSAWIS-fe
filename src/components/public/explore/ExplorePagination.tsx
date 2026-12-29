@@ -6,10 +6,6 @@ import { cn } from "@/utils/cn";
 const ITEM =
   "inline-flex h-11 min-w-11 items-center justify-center rounded-xl border px-3.5 text-sm font-semibold transition-colors lg:h-10 lg:min-w-10";
 
-/**
- * Paginasi gaya desain: Sebelumnya · 1 2 3 … · Berikutnya.
- * Mobile: ringkas ("3 / 10"); ≥sm: nomor halaman. Halaman aktif terisi primary.
- */
 export default function ExplorePagination({
   page,
   totalPages,

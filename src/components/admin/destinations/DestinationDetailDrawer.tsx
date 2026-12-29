@@ -13,10 +13,6 @@ import { CrowdMeta, DestinationStatusBadge } from "./shared";
 
 const TITLE_ID = "detail-destinasi-judul";
 
-/**
- * Panel "Lihat / Ubah": detail destinasi, ubah status satu destinasi
- * (tetap lewat dialog konfirmasi), dan tautan ke form ubah data lengkap.
- */
 export default function DestinationDetailDrawer({
   destination,
   editHref,
@@ -39,7 +35,6 @@ export default function DestinationDetailDrawer({
   return (
     <Dialog open={destination !== null} onClose={onClose} labelledBy={TITLE_ID} variant="drawer">
       {destination && (
-        // key: pilihan status ter-reset saat destinasi / statusnya berubah
         <DrawerBody
           key={`${destination.id}:${destination.status}`}
           destination={destination}
@@ -132,8 +127,8 @@ function DrawerBody({
         {destination.isDeleted ? (
           <section className="rounded-xl border border-warning/30 bg-warning-soft p-4">
             <p className="text-sm font-medium text-warning">Destinasi ini sudah dihapus. Pulihkan dulu untuk mengubahnya.</p>
-            <Button type="button" className="mt-3 w-full" disabled={pending} onClick={() => onRestore(destination)}>
-              Pulihkan destinasi
+            <Button type="button" className="mt-3 w-full" loading={pending} onClick={() => onRestore(destination)}>
+              {pending ? "Memulihkan…" : "Pulihkan destinasi"}
             </Button>
           </section>
         ) : (

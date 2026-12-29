@@ -1,9 +1,3 @@
-/**
- * Sesi area kerja Admin & Pengelola (server saja: memakai `next/headers`).
- *
- * Satu-satunya bukti login adalah cookie `access_token` milik backend. Keabsahan sesi &
- * peran selalu ditanyakan ke `GET /users/me`; isi cookie tidak pernah dipercaya di sini.
- */
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -18,7 +12,6 @@ import type { UserOut } from "@/types/auth";
 import { AUTH_ENDPOINTS } from "./endpoints";
 import { getMe } from "./profile";
 
-/** Identitas pemilik sesi yang sudah divalidasi. */
 export type WorkspaceUser = Pick<UserOut, "id" | "name" | "email" | "role">;
 
 export type WorkspaceSignInResult = { ok: true } | { ok: false; message: string };
@@ -36,7 +29,6 @@ type SessionCookie = {
   sameSite: "lax" | "strict" | "none";
 };
 
-/** Ambil cookie sesi dari header Set-Cookie respons login, beserta atribut yang ditetapkan backend. */
 function readSessionCookie(headers: Headers): SessionCookie | null {
   const prefix = `${SESSION_COOKIE_NAME}=`;
   const raw = headers.getSetCookie().find((cookie) => cookie.startsWith(prefix));
@@ -63,7 +55,6 @@ function readSessionCookie(headers: Headers): SessionCookie | null {
   };
 }
 
-/** Cabut sesi di backend. `token` diisi bila cookie-nya belum/tidak disimpan di browser. */
 async function revokeBackendSession(token?: string) {
   try {
     await fetcher<unknown>(AUTH_ENDPOINTS.logout, {
@@ -72,7 +63,6 @@ async function revokeBackendSession(token?: string) {
       ...(token ? { headers: { Cookie: `${SESSION_COOKIE_NAME}=${token}` } } : {}),
     });
   } catch (error) {
-    // 401 = sesi memang sudah berakhir. Selain itu token masih berlaku sampai kedaluwarsa.
     if (error instanceof ApiError && error.status === 401) return;
     console.error("Sesi gagal dicabut di backend:", error instanceof Error ? error.message : error);
   }
@@ -101,12 +91,10 @@ export async function signInWorkspace(
     return { ok: false, message: signInErrorMessage(error) };
   }
 
-  // Penugasan di dalam callback tidak terlacak oleh analisis alur TypeScript.
   const issued = session as SessionCookie | null;
   if (!issued) return { ok: false, message: SERVER_UNREACHABLE };
 
   if (user.role !== WORKSPACE_AUTH[role].accountRole || !user.is_active) {
-    // Backend sudah telanjur membuat sesi untuk akun ini; jangan dibiarkan menggantung.
     await revokeBackendSession(issued.value);
     return { ok: false, message: NO_ACCESS };
   }
@@ -119,7 +107,6 @@ export async function signInWorkspace(
 function signInErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return SERVER_UNREACHABLE;
   if (error.status === 401 || error.status === 422) return INVALID_CREDENTIALS;
-  // 403 akun nonaktif, 429 terlalu banyak percobaan, 503 layanan mati: pesan backend lebih jelas.
   return error.status === 403 || error.status === 429 || error.status === 503 ? error.message : SERVER_UNREACHABLE;
 }
 
@@ -131,32 +118,22 @@ export async function signOutWorkspace() {
 
 /* ---------- Validasi sesi ---------- */
 
-/** Pemilik cookie sesi menurut backend. Di-cache per request agar shell & halaman cukup satu panggilan. */
 const readBackendUser = cache(async (): Promise<UserOut | null> => {
   if (!(await cookies()).get(SESSION_COOKIE_NAME)?.value) return null;
   try {
-    return await getMe(); // 401 → null
+    return await getMe();
   } catch (error) {
-    if (error instanceof ApiError && error.status === 403) return null; // akun dinonaktifkan
+    if (error instanceof ApiError && error.status === 403) return null;
     throw error;
   }
 });
 
-/**
- * Pemilik sesi bila sah DAN perannya sesuai area, selain itu null.
- * Melempar error bila backend tidak dapat memastikan (mis. mati): akses tidak pernah diberikan.
- */
 export async function getWorkspaceSession(role: WorkspaceRole): Promise<WorkspaceUser | null> {
   const user = await readBackendUser();
   if (!user || !user.is_active || user.role !== WORKSPACE_AUTH[role].accountRole) return null;
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
 
-/**
- * Pemeriksaan sebenarnya setelah proxy: wajib di setiap Server Action & halaman panel,
- * di dalam batas <Suspense> dan di LUAR try/catch (redirect bekerja dengan melempar).
- * Tanpa sesi yang sah → halaman masuk area.
- */
 export async function requireWorkspaceSession(role: WorkspaceRole): Promise<WorkspaceUser> {
   const user = await getWorkspaceSession(role);
   if (!user) redirect(workspaceLoginHref(role));

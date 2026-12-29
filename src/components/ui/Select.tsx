@@ -6,10 +6,6 @@ export interface SelectOption {
   label: string;
 }
 
-/**
- * <select> native bergaya seragam dengan label terlihat.
- * Native dipilih agar keyboard, pembaca layar, dan picker seluler bekerja tanpa JS tambahan.
- */
 export function Select({
   label,
   options,
@@ -23,7 +19,6 @@ export function Select({
 }: Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> & {
   label: string;
   options: SelectOption[];
-  /** Opsi pertama bernilai "" (mis. "Semua kategori") */
   placeholder?: string;
   hint?: string;
   error?: string;

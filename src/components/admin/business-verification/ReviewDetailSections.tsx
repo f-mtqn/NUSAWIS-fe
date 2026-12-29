@@ -8,10 +8,6 @@ import { cn } from "@/utils/cn";
 import { formatDateLong, formatDateTimeWib } from "@/utils/format";
 import type { BusinessVerificationRoutes } from "./types";
 
-/*
- * Bagian-bagian presentasional panel tinjau pengajuan. Murni dari props.
- */
-
 function Section({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="space-y-3">
@@ -40,7 +36,6 @@ const EMPTY = <span className="text-warning">Belum diisi</span>;
 const inlineLink =
   "inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline lg:min-h-8";
 
-/** Keputusan yang sudah dibuat (hanya-baca) atau keterangan menunggu. */
 export function DecisionSummary({ submission }: { submission: BusinessSubmissionDetail }) {
   const { decision } = submission;
 
@@ -154,7 +149,6 @@ export function OwnerSection({
   );
 }
 
-/** Destinasi yang ditautkan (opsional). Selama PENDING, tautannya dipilih di bagian keputusan. */
 export function DestinationSection({
   submission,
   routes,

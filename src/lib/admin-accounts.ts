@@ -1,7 +1,3 @@
-/**
- * Logika murni Kelola Akun & Peran: parameter URL, label, dan aturan perubahan
- * sensitif (dipakai klien DAN Server Action). Tidak bergantung pada React / sumber data.
- */
 import { validateAccountName, validateNewPassword } from "@/lib/account";
 import type {
   AccountCreateInput,
@@ -20,16 +16,13 @@ export const ACCOUNT_PARAMS = {
   role: "peran",
   status: "status",
   page: "halaman",
-  /** Buka panel "Lihat akun" */
   view: "lihat",
-  /** Buka panel "Tugaskan Destinasi" */
   assign: "tugaskan",
 } as const;
 
 export const ACCOUNT_PAGE_SIZE = 6;
 const MAX_SEARCH_LENGTH = 100;
 
-/** Urutan dropdown peran pada desain */
 export const ACCOUNT_ROLES: UserRole[] = ["USER", "PENGELOLA", "ADMIN"];
 
 const STATUS_SLUGS: Record<AccountStatusFilter, string> = { ACTIVE: "aktif", INACTIVE: "nonaktif" };
@@ -62,7 +55,6 @@ export function parseAccountParams(params: RawParams): AccountPageState {
   };
 }
 
-/** Query string ("?..." atau ""); nilai bawaan tidak ditulis. */
 export function buildAccountSearch(state: {
   query: AccountListQuery;
   viewId?: string;
@@ -90,13 +82,10 @@ export const ROLE_META: Record<UserRole, { label: string; tone: "primary" | "war
   USER: { label: "USER", tone: "neutral", description: "Wisatawan; dapat mengajukan usaha di destinasi." },
 };
 
-/** Pelaku Usaha = USER dengan sedikitnya satu usaha APPROVED (bukan peran). */
 export const isBusinessActor = (role: UserRole, businesses: BusinessCounts) => role === "USER" && businesses.approved > 0;
 
-/** "Taman Lembah Aruna + Danau Seroja" */
 export const joinNames = (names: string[], separator = " + ") => names.join(separator);
 
-/** "Budi dan Maya", "A, B, dan C" */
 export function listNames(names: string[]) {
   if (names.length <= 1) return names.join("");
   return `${names.slice(0, -1).join(", ")} dan ${names[names.length - 1]}`;
@@ -109,7 +98,6 @@ export type AccountGuard = { reason: "self" | "last_admin"; message: string } | 
 const isLastActiveAdmin = (account: Pick<AccountListItem, "role" | "isActive">, activeAdminCount: number) =>
   account.role === "ADMIN" && account.isActive && activeAdminCount <= 1;
 
-/** Alasan peran akun tidak boleh diubah ke `nextRole` (null = boleh). */
 export function roleChangeGuard(
   account: Pick<AccountListItem, "role" | "isActive" | "isCurrentUser">,
   nextRole: UserRole,
@@ -121,7 +109,6 @@ export function roleChangeGuard(
   return null;
 }
 
-/** Alasan akun tidak boleh dinonaktifkan (null = boleh). Mengaktifkan selalu boleh. */
 export function deactivateGuard(
   account: Pick<AccountListItem, "role" | "isActive" | "isCurrentUser">,
   activeAdminCount: number
@@ -141,7 +128,6 @@ export const isRole = (role: unknown): role is UserRole => ACCOUNT_ROLES.include
 
 export type AccountCreateErrors = Partial<Record<keyof AccountCreateInput, string>>;
 
-/** Pemeriksaan awal; aturan lengkap (mis. email sudah terdaftar) tetap di backend. */
 export function validateAccountCreate(input: AccountCreateInput): AccountCreateErrors {
   const errors: AccountCreateErrors = {
     name: validateAccountName(input.name),
@@ -163,7 +149,6 @@ export function coerceAccountCreate(raw: unknown): AccountCreateInput {
   };
 }
 
-/** Daftar id destinasi unik yang formatnya valid; null bila bukan array / terlalu banyak. */
 export function coerceDestinationIds(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;
   const ids = [...new Set(raw.filter(isUuid))];

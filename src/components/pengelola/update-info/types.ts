@@ -1,9 +1,7 @@
 import type { DestinationInfo, DestinationInfoErrors, DestinationInfoInput } from "@/types/pengelola";
 
-/** Nilai form Update Info (harga disimpan sebagai digit agar mudah diformat). */
 export interface UpdateInfoValues {
   description: string;
-  /** Indeks hari buka, 0 = Senin */
   operatingDays: number[];
   open: string;
   close: string;
@@ -15,7 +13,6 @@ export interface UpdateInfoValues {
 
 export type UpdateInfoField = keyof UpdateInfoValues;
 
-/** id DOM field, untuk memfokuskan field pertama yang tidak valid. */
 export const UPDATE_INFO_FIELD_IDS: Record<string, string> = {
   description: "update-description",
   operatingDays: "update-operating-days",
@@ -40,7 +37,6 @@ export function toUpdateInfoValues(info: DestinationInfo): UpdateInfoValues {
   };
 }
 
-/** Kosong = belum diketahui (null) */
 const parsePrice = (value: string) => (value.trim() ? Number(value) : null);
 
 export function toDestinationInfoInput(info: DestinationInfo, values: UpdateInfoValues): DestinationInfoInput {
@@ -55,7 +51,6 @@ export function toDestinationInfoInput(info: DestinationInfo, values: UpdateInfo
   };
 }
 
-/** Fokus ke field pertama yang error (urutan mengikuti tampilan form). */
 export function focusFirstError(errors: DestinationInfoErrors) {
   const order: (keyof DestinationInfoErrors)[] = [
     "description",

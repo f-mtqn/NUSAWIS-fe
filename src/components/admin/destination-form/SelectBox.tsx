@@ -1,7 +1,6 @@
 import { inputClasses } from "@/components/ui/FormField";
 import { cn } from "@/utils/cn";
 
-/** <select> native bergaya seragam, dengan status error. */
 export default function SelectBox({
   value,
   onChange,

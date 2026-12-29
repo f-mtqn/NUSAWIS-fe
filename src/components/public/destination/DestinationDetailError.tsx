@@ -6,7 +6,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 
-/** Detail destinasi gagal dimuat (mode simulasi error). */
 export default function DestinationDetailError({ message }: { message?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

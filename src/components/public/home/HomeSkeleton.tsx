@@ -2,7 +2,6 @@ import Container from "@/components/layouts/Container";
 import { Skeleton } from "@/components/ui/States";
 import HomeTopBand from "./HomeTopBand";
 
-/** Kerangka saat data Beranda dimuat (?simulate=slow). Bentuknya meniru HomeView. */
 export default function HomeSkeleton() {
   return (
     <div className="overflow-x-hidden" aria-busy="true" aria-live="polite">

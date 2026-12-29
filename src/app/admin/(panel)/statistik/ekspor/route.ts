@@ -3,12 +3,6 @@ import { buildStatisticsCsv, parseStatisticsParams, statisticsExportFileName } f
 import { getStatisticsReport } from "@/services/admin";
 import { getWorkspaceSession } from "@/services/auth/workspace-session";
 
-/**
- * Ekspor laporan Statistik & KPI untuk periode aktif.
- *   GET ?hari=30&format=csv   → unduhan CSV
- *   GET ?hari=30&format=json  → laporan lengkap (tampilan cetak/PDF)
- * Data diambil lewat service layer yang sama dengan halaman.
- */
 export async function GET(request: NextRequest) {
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const state = parseStatisticsParams(params);

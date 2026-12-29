@@ -7,13 +7,11 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 import { ADMIN_HOME } from "@/lib/admin-navigation";
 
-/** Error boundary area admin. Shell (sidebar/topbar) tetap tampil. */
 export default function AdminError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
 
-  // Di production pesan error server disamarkan oleh Next.js, jadi hanya ditampilkan saat development
   const message =
     process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
 

@@ -18,11 +18,6 @@ export const metadata: Metadata = {
 
 const SIMULATIONS: MockSimulation[] = ["empty", "error", "slow"];
 
-/**
- * Jelajahi: pencarian + filter + paginasi. URL adalah sumber kebenaran.
- * Kerangka (judul, kotak cari, filter) dan hasil di-stream terpisah: saat filter
- * berubah hanya area hasil yang menampilkan skeleton.
- */
 export default function ExplorePage({ searchParams }: PageProps<"/jelajahi">) {
   return (
     <Suspense fallback={<ExplorePageSkeleton />}>
@@ -38,7 +33,6 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/jela
 
   return (
     <ExploreView options={options} filters={query} simulate={simulate}>
-      {/* key: Suspense menampilkan skeleton lagi setiap kali query berubah */}
       <Suspense
         key={buildExploreSearch(query, { page: query.page, simulate }) || "bawaan"}
         fallback={<ResultsSkeleton />}
@@ -62,7 +56,6 @@ async function ExploreResults({
   try {
     result = await searchDestinations(query, simulate);
   } catch (error) {
-    // Di production pesan error server disamarkan, jadi hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <ExploreErrorState message={message} />;
   }

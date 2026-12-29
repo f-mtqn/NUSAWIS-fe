@@ -6,7 +6,6 @@ import { formatNumber } from "@/utils/format";
 import NameEditDialog, { type NameDialogProps } from "./NameEditDialog";
 import type { MasterDataActions } from "./types";
 
-/** Tambah (tanpa `category`) atau ubah nama kategori. Alamat halaman (slug) & atribut form tidak ikut berubah. */
 export default function CategoryEditDialog({
   category,
   categories,

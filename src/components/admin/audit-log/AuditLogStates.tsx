@@ -9,7 +9,6 @@ import { Card } from "@/components/ui/Card";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 import { ReadOnlyNotice } from "./shared";
 
-/** Kerangka saat riwayat dimuat (bentuk mengikuti filter + daftar). */
 export function AuditLogSkeleton() {
   return (
     <div aria-busy="true" aria-label="Memuat riwayat perubahan" className="space-y-6">
@@ -38,7 +37,6 @@ export function AuditLogSkeleton() {
   );
 }
 
-/** Riwayat gagal dimuat; header halaman tetap tampil. */
 export function AuditLogErrorState({ message, resetHref }: { message?: string; resetHref: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

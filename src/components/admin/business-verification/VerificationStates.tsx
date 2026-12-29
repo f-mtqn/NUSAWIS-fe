@@ -8,7 +8,6 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 
-/** Kerangka saat pengajuan usaha dimuat. */
 export function VerificationSkeleton() {
   return (
     <div aria-busy="true" aria-label="Memuat pengajuan usaha" className="space-y-6">
@@ -36,7 +35,6 @@ export function VerificationSkeleton() {
   );
 }
 
-/** Pengajuan gagal dimuat; header halaman tetap tampil. */
 export function VerificationErrorState({ message, resetHref }: { message?: string; resetHref: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

@@ -9,7 +9,6 @@ import { destinationHref } from "@/lib/public-routes";
 import type { BusinessProfile } from "@/types/pengusaha";
 import { formatDateLong, formatNumber } from "@/utils/format";
 
-/** Kartu "Usaha aktif Anda" dengan foto, detail, dan aksi utama. */
 export default function ActiveBusinessCard({ business, coverUrl }: { business: BusinessProfile; coverUrl?: string }) {
   const { destination } = business;
   return (

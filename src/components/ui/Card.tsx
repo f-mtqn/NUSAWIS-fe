@@ -1,7 +1,6 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-/** Wadah kartu dasar: border lembut + bayangan tipis. */
 export function Card({
   as: Tag = "section",
   className,
@@ -22,10 +21,6 @@ export function Card({
   );
 }
 
-/**
- * Kartu bagian dengan judul, deskripsi, aksi di kanan atas, dan footer.
- * Dipakai oleh semua blok di halaman admin agar ritme visual konsisten.
- */
 export function SectionCard({
   id,
   title,

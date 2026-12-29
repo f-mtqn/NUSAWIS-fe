@@ -1,10 +1,3 @@
-/**
- * Base API client & fetcher helper sesuai Panduan Integrasi NUSAWIS API.
- * - Client-side: memanggil relative path (/api/v1/...) lewat Next.js rewrites
- *   agar cookie httpOnly berjalan di origin yang sama tanpa masalah CORS/Safari.
- * - Server-side: memanggil NEXT_PUBLIC_API_URL langsung.
- */
-
 const SERVER_API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
 export type QueryValue = string | number | boolean | null | undefined;
@@ -66,11 +59,6 @@ function buildUrl(endpoint: string, query?: QueryParams): string {
   return isBrowser ? `${url.pathname}${url.search}` : url.toString();
 }
 
-/**
- * Di server (Server Component / Server Action) browser tidak ikut mengirim cookie, jadi
- * cookie sesi request saat ini diteruskan manual ke backend. Saat build (tanpa request)
- * cookies() melempar error → kirim tanpa cookie.
- */
 async function serverCookieHeader(): Promise<Record<string, string>> {
   if (typeof window !== "undefined") return {};
   try {
@@ -84,9 +72,7 @@ async function serverCookieHeader(): Promise<Record<string, string>> {
 
 export interface FetcherOptions extends RequestInit {
   query?: QueryParams;
-  /** Jangan panggil global 401 handler (mis. saat cek /users/me atau login). */
   skipAuthRedirect?: boolean;
-  /** Akses respons mentah, mis. membaca Set-Cookie di server. Dipanggil juga saat respons gagal. */
   onResponse?: (response: Response) => void;
 }
 
@@ -100,7 +86,6 @@ export async function fetcher<T>(
   const res = await fetch(url, {
     credentials: "include",
     headers: {
-      // FormData: browser menetapkan sendiri Content-Type beserta boundary-nya.
       ...(body !== undefined && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(await serverCookieHeader()),
       ...headers,

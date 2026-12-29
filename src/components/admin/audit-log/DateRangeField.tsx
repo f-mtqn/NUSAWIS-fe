@@ -9,7 +9,6 @@ import type { AuditDateRange, AuditRangePreset } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { formatRangeLong } from "@/utils/format";
 
-/** Teks rentang: "20 Oktober 2026 — 26 Oktober 2026" atau "Semua waktu" */
 export function describeRange(range: AuditDateRange, today: string) {
   const { from, to } = resolveAuditRange(range, today);
   if (range.preset === "all") return "Semua waktu";
@@ -17,11 +16,6 @@ export function describeRange(range: AuditDateRange, today: string) {
   return from === to ? formatRangeLong(from, to).split(" — ")[0] : formatRangeLong(from, to);
 }
 
-/**
- * Pemilih "Rentang waktu": preset (Hari ini, 7/30 hari, Bulan ini, Semua waktu)
- * atau tanggal kustom. Mengubah DRAF filter; diterapkan lewat "Terapkan filter".
- * Panel non-modal: Esc / klik di luar menutup dan fokus kembali ke tombol.
- */
 export default function DateRangeField({
   value,
   today,
@@ -30,7 +24,6 @@ export default function DateRangeField({
   onChange,
 }: {
   value: AuditDateRange;
-  /** "Hari ini" sumber data ("YYYY-MM-DD") */
   today: string;
   error?: string;
   disabled?: boolean;
@@ -60,14 +53,12 @@ export default function DateRangeField({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
-  // Fokus ke preset terpilih saat panel dibuka
   useEffect(() => {
     if (open) rootRef.current?.querySelector<HTMLInputElement>(`#${CSS.escape(panelId)} input[type="radio"]:checked`)?.focus();
   }, [open, panelId]);
 
   const choosePreset = (preset: AuditRangePreset) => {
     if (preset !== "custom") return onChange({ preset });
-    // Kustom diawali rentang yang sedang tampil agar tinggal disesuaikan
     const current = resolveAuditRange(value, today);
     onChange({ preset, from: value.from ?? current.from ?? today, to: value.to ?? current.to ?? today });
   };

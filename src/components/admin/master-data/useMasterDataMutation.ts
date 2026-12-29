@@ -3,10 +3,6 @@
 import { useState, useTransition } from "react";
 import type { MasterDataFieldErrors, MasterDataMutationResult } from "@/types/admin";
 
-/**
- * Menjalankan Server Action data dasar dan memetakan hasilnya ke state form:
- * error per field (validasi server), pesan gagal umum, dan callback sukses.
- */
 export function useMasterDataMutation(onSuccess: (message: string) => void, onFailure?: (message: string) => void) {
   const [pending, startTransition] = useTransition();
   const [serverErrors, setServerErrors] = useState<MasterDataFieldErrors>({});

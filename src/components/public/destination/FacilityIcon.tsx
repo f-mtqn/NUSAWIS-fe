@@ -1,4 +1,3 @@
-/** Ikon garis fasilitas (24×24, stroke = currentColor). */
 const PATHS: Record<string, string> = {
   parkir: "M7 20V4h6a4 4 0 0 1 0 8H7M7 12h6",
   toilet: "M6 3h12v18H6zM6 12h12M15 8h.01",

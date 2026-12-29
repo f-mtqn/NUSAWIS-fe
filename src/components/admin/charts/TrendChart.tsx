@@ -5,22 +5,11 @@ import { cn } from "@/utils/cn";
 import { formatNumber, niceCeil } from "@/utils/format";
 
 export interface TrendPoint {
-  /** Label sumbu X, mis. "20" */
   label: string;
-  /** Label lengkap untuk tooltip & tabel, mis. "Sen, 20 Okt" */
   fullLabel: string;
   value: number;
 }
 
-/**
- * Grafik garis responsif tanpa library.
- * - SVG memakai viewBox 0–100 + preserveAspectRatio="none" sehingga lebarnya
- *   mengikuti kontainer; ketebalan garis dijaga dengan non-scaling-stroke.
- * - Titik, label, dan tooltip adalah elemen HTML yang diposisikan dengan persen,
- *   jadi tidak ikut terdistorsi.
- * - Interaksi: arahkan kursor / ketuk area grafik, atau fokus lalu tombol ← →.
- * - Pembaca layar mendapat tabel data tersembunyi.
- */
 export default function TrendChart({
   points,
   unit,
@@ -31,18 +20,10 @@ export default function TrendChart({
   className,
 }: {
   points: TrendPoint[];
-  /** Satuan untuk tooltip, mis. "kunjungan" */
   unit: string;
   ariaLabel: string;
-  /** Garis acuan putus-putus opsional, mis. rata-rata harian */
   reference?: { value: number; label: string };
-  /**
-   * Batas sumbu Y opsional. Tanpa `domain`, sumbu dimulai dari 0 dan berakhir di
-   * angka bulat di atas nilai tertinggi (perilaku lama). `max` dipakai apa adanya,
-   * mis. tren rating 4,0–5,0.
-   */
   domain?: { min?: number; max?: number };
-  /** Format label sumbu, tooltip, dan tabel pembaca layar. Bawaan: formatNumber. */
   valueFormat?: (value: number) => string;
   className?: string;
 }) {
@@ -64,7 +45,6 @@ export default function TrendChart({
   const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(p.value)}`).join(" ");
   const areaPath = `${linePath} L${x(n - 1)},100 L${x(0)},100 Z`;
 
-  // Jarangkan label X bila titik banyak (mis. periode sebulan)
   const labelEvery = n > 14 ? Math.ceil(n / 7) : 1;
 
   const indexFromPointer = (e: PointerEvent<HTMLDivElement>) => {
@@ -230,8 +210,6 @@ export default function TrendChart({
         </div>
       </div>
 
-      {/* Tabel data untuk pembaca layar. Dibungkus div: <table> mengabaikan width:1px dari sr-only
-          sehingga bisa melebarkan halaman. */}
       <div className="sr-only">
         <table id={tableId}>
           <caption>{ariaLabel}</caption>

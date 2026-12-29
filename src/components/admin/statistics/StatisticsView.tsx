@@ -35,13 +35,6 @@ import type { ExportState, StatisticsRoutes } from "./types";
 const SCOPE_TEXT = "Seluruh Kabupaten ABC";
 const LONGEST_PERIOD = Math.max(...STATISTICS_PERIODS);
 
-/**
- * Orkestrator halaman Statistik & KPI (klien).
- * - Periode & halaman peringkat tersimpan di URL (?hari&halaman) → server mengambil
- *   SEMUA data periode sekaligus lewat service layer, sehingga KPI, grafik, dan
- *   peringkat selalu konsisten.
- * - Ekspor memakai periode aktif: CSV diunduh dari route handler, PDF lewat cetak.
- */
 export default function StatisticsView({
   overview,
   ranking,
@@ -81,7 +74,6 @@ export default function StatisticsView({
   const [printItems, setPrintItems] = useState<DestinationRankingItem[] | null>(null);
   const [printRequested, setPrintRequested] = useState(false);
 
-  // Pesan hasil ekspor hilang sendiri setelah beberapa detik
   useEffect(() => {
     if (exportState.kind !== "done" && exportState.kind !== "failed") return;
     const timer = setTimeout(() => setExportState({ kind: "idle" }), 8000);
@@ -113,7 +105,6 @@ export default function StatisticsView({
   const exportPdf = async () => {
     setExportState({ kind: "working", format: "pdf" });
     try {
-      // Peringkat lengkap untuk laporan cetak (layar hanya menampilkan satu halaman)
       const response = await fetch(exportUrl("json"), { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const report = (await response.json()) as StatisticsReport;
@@ -124,7 +115,6 @@ export default function StatisticsView({
     }
   };
 
-  // Cetak setelah daftar lengkap ter-render. Judul dokumen = nama file PDF bawaan.
   useEffect(() => {
     if (!printRequested) return;
     const fileTitle = statisticsExportFileName(active, "pdf").replace(/\.pdf$/, "");

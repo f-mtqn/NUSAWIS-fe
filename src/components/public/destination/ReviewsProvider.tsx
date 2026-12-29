@@ -22,17 +22,12 @@ type DestinationReviewsValue = {
   summary: ReviewSummary;
   viewer: PublicViewer | null;
   canRate: boolean;
-  /** Ulasan milik pengunjung saat ini (dari backend atau hasil submit di sesi ini). */
   myReview: PublicReview | null;
   submitRating: (input: DestinationRatingInput) => Promise<void>;
 };
 
 const DestinationReviewsContext = createContext<DestinationReviewsValue | null>(null);
 
-/**
- * Sumber state ulasan untuk satu halaman detail. Header, banner ringkasan, dan
- * daftar ulasan membaca state yang sama agar rating langsung konsisten.
- */
 export function DestinationReviewsProvider({
   destinationId,
   initialReviews,
@@ -58,7 +53,6 @@ export function DestinationReviewsProvider({
     return propViewer;
   }, [user, propViewer]);
 
-  // Sesuai SDD 9.1 (bagian 4 Fe-Be.pdf): hanya role USER yang boleh memberi rating.
   const canRate = user ? user.role === "USER" : Boolean(propViewer);
 
   const submitRating = useCallback(

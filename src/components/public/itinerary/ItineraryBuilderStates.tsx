@@ -6,7 +6,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 
-/** Kerangka halaman builder saat data dimuat. */
 export function ItineraryBuilderSkeleton() {
   return (
     <div aria-busy="true">
@@ -34,7 +33,6 @@ export function ItineraryBuilderSkeleton() {
   );
 }
 
-/** Builder gagal dimuat. */
 export function ItineraryBuilderError({ message }: { message?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

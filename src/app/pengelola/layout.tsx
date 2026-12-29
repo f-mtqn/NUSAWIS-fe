@@ -5,11 +5,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/**
- * Pembungkus area pengelola: hanya metadata (noindex). Kerangka dasbor ada di
- * `(panel)/layout.tsx`, sehingga halaman `masuk` tampil tanpa sidebar/topbar.
- * Akses dijaga oleh `src/proxy.ts`.
- */
 export default function PengelolaAreaLayout({ children }: LayoutProps<"/pengelola">) {
   return children;
 }

@@ -4,10 +4,6 @@ import { cn } from "@/utils/cn";
 import DetailButton, { type AuditListProps } from "./DetailButton";
 import { ActionBadge, EntityBadge, RoleTag, WibTime } from "./shared";
 
-/**
- * Daftar kartu (<lg). Mobile: bertumpuk dengan tombol penuh lebar.
- * Tablet (≥sm): baris horizontal — waktu | isi | tombol.
- */
 export default function AuditLogCardList({ items, loadingId, activeId, disabled, onView }: AuditListProps) {
   return (
     <ul aria-label="Catatan aktivitas" className="grid gap-3">

@@ -16,7 +16,6 @@ import { formatFileSize } from "@/utils/format";
 
 const { maxFiles, maxBytes, acceptedTypes } = DESTINATION_PHOTO_RULES;
 
-/** Galeri foto destinasi. Tambah, hapus, dan ganti foto utama langsung tersimpan di backend. */
 export default function PhotoGalleryCard({
   destinationId,
   destinationName,
@@ -49,7 +48,6 @@ export default function PhotoGalleryCard({
     setBusy("upload");
     setProblems([]);
     setFeedback("");
-    // Satu per satu agar urutannya sesuai pilihan
     for (const file of files) {
       if (!acceptedTypes.includes(file.type)) failed.push(`${file.name}: format tidak didukung (gunakan JPG/PNG/WebP).`);
       else if (file.size > maxBytes) failed.push(`${file.name}: ${formatFileSize(file.size)}, melebihi batas ${formatFileSize(maxBytes)}.`);
@@ -167,7 +165,7 @@ export default function PhotoGalleryCard({
           <AdminIcon name={busy === "upload" ? "refresh" : "plus"} className={cn("h-4 w-4", busy === "upload" && "animate-spin")} />
           {busy === "upload" ? "Mengunggah…" : "Tambah foto"}
         </Button>
-        <Button type="button" variant="outline" onClick={makeMain} disabled={busy !== null || !selected || selected.id === main?.id}>
+        <Button type="button" variant="outline" onClick={makeMain} loading={busy === "main"} disabled={busy !== null || !selected || selected.id === main?.id}>
           {busy === "main" ? "Menyimpan…" : "Jadikan foto utama"}
         </Button>
         <Button

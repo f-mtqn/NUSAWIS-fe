@@ -5,10 +5,8 @@ import { ITINERARY_PACES } from "@/lib/public-itinerary";
 import type { ItineraryCategoryOption, ItineraryPace } from "@/types/public";
 import { cn } from "@/utils/cn";
 
-/** Kategori yang bukan "tempat dikunjungi"; tetap bisa dipilih, tapi tidak disarankan. */
 const NOT_VISITS = new Set(["akomodasi", "penginapan", "transportasi", "jasa-pemandu"]);
 
-/** Pilihan itinerary cerdas: kecepatan perjalanan + kategori yang disukai. */
 export default function SmartPreferencesFields({
   idPrefix,
   pace,

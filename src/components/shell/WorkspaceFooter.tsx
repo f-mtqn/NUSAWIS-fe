@@ -1,4 +1,3 @@
-/** Footer bersama area Pengelola Wisata & Dashboard Usaha. */
 export default function WorkspaceFooter() {
   return (
     <footer className="border-t border-slate-200 bg-white">

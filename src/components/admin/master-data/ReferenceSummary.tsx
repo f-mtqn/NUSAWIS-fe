@@ -4,10 +4,6 @@ import { formatThresholdSummary } from "@/lib/admin-master-data";
 import type { CrowdThresholds, MasterDataTab } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
 
-/**
- * Kotak "Referensi wilayah & operasional". Setiap bagian adalah tautan ke tab terkait
- * (href untuk dibuka di tab baru; klik biasa ditangani tanpa memuat ulang).
- */
 export default function ReferenceSummary({
   districtCount,
   facilityCount,

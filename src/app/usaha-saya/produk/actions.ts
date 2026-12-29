@@ -21,7 +21,6 @@ function revalidateProducts() {
   revalidatePath(PENGUSAHA_ROUTES.products);
 }
 
-/** Validasi ulang di server (Server Action bisa dipanggil langsung), lalu simpan. */
 async function saveProduct(
   request: unknown,
   save: (input: BusinessProductInput) => Promise<BusinessProduct>

@@ -4,19 +4,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
 const VARIANTS = {
-  /** Mobile: bottom sheet · ≥sm: kotak di tengah */
   modal:
     "m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-2xl sm:m-auto sm:max-w-lg sm:rounded-2xl",
-  /** Mobile: bottom sheet tinggi · ≥sm: panel di sisi kanan setinggi layar */
   drawer:
     "m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-2xl sm:ml-auto sm:mt-0 sm:h-dvh sm:max-h-dvh sm:max-w-md sm:rounded-none sm:rounded-l-2xl",
 } as const;
 
-/**
- * Dialog berbasis <dialog> native (showModal): fokus terkunci di dalam, Esc menutup,
- * konten di belakang menjadi inert. Dikontrol penuh lewat prop `open`.
- * Klik pada backdrop menutup dialog kecuali `dismissible` = false (mis. saat menyimpan).
- */
 export function Dialog({
   open,
   onClose,
@@ -37,9 +30,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  /** `open` terbaru, dibaca setelah penutupan paksa oleh browser */
   const openRef = useRef(open);
-  /** Esc sudah ditangani di onCancel, tetapi browser tetap akan menutup dialog */
   const cancelHandledRef = useRef(false);
 
   useEffect(() => {
@@ -50,7 +41,6 @@ export function Dialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  // Kunci scroll halaman selama dialog terbuka
   useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
@@ -67,17 +57,13 @@ export function Dialog({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       onCancel={(e) => {
-        // Esc: tutup lewat state agar tetap terkontrol
         e.preventDefault();
-        // Tanpa aktivasi pengguna, browser tidak mengizinkan pembatalan → close tetap terjadi
         if (!e.cancelable) cancelHandledRef.current = true;
         if (dismissible) onClose();
       }}
       onClose={() => {
-        // Browser bisa menutup paksa (mis. Esc berulang); samakan state
         if (cancelHandledRef.current) cancelHandledRef.current = false;
         else if (open) onClose();
-        // Bila induk tetap ingin dialog terbuka (mis. konfirmasi buang perubahan), buka lagi
         requestAnimationFrame(() => {
           const dialog = ref.current;
           if (dialog && openRef.current && !dialog.open) dialog.showModal();

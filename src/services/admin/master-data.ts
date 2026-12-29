@@ -10,7 +10,6 @@ import type {
 
 export const CROWD_THRESHOLDS_PATH = "/settings/crowd-thresholds";
 
-/** Backend menyimpan rasio (0,40); layar memakai persen (40). */
 export const toThresholds = (t: BackendCrowdThresholds): CrowdThresholds => ({
   quietBelow: Math.round(t.sedang * 100),
   busyAbove: Math.round(t.ramai * 100),
@@ -46,7 +45,6 @@ export const updateCategory = rename("categories");
 export const updateDistrict = rename("districts");
 export const updateFacility = rename("facilities");
 
-/** Slug kategori dibuat backend dari namanya. */
 const create = (resource: NamedResource) => async (input: MasterNameInput) => {
   await apiSend(`/${resource}`, "POST", { name: input.name });
 };
@@ -55,7 +53,6 @@ export const createCategory = create("categories");
 export const createDistrict = create("districts");
 export const createFacility = create("facilities");
 
-/** Kategori & kecamatan yang masih dipakai ditolak backend (409). */
 const remove = (resource: NamedResource) => async (id: string) => {
   await apiSend(`/${resource}/${encodeURIComponent(id)}`, "DELETE");
 };

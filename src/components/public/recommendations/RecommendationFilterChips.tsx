@@ -4,7 +4,6 @@ import { GENERAL_RECOMMENDATION_FILTERS } from "@/lib/public-recommendations";
 import type { GeneralRecommendationFilter } from "@/types/public";
 import { cn } from "@/utils/cn";
 
-/** Pil filter pilihan umum; tidak mengubah data, hanya tampilan. */
 export default function RecommendationFilterChips({
   value,
   onChange,

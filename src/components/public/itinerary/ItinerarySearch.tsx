@@ -3,7 +3,6 @@
 import { useId } from "react";
 import PublicIcon from "@/components/public/PublicIcon";
 
-/** Pencarian judul itinerary dengan tombol bersihkan. */
 export default function ItinerarySearch({
   query,
   onQueryChange,

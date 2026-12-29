@@ -8,24 +8,16 @@ import type { StatisticsRoutes } from "./types";
 
 const ratingFmt = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** 4.25 → "4,3"; null → "—" */
 export const formatRating = (value: number | null | undefined) => (value === null || value === undefined ? "—" : ratingFmt.format(value));
 
-/** "Lihat destinasi" → Kelola Destinasi dengan panel tinjau terbuka */
 export const destinationHref = (routes: StatisticsRoutes, id: string) =>
   `${routes.destinations}?${DESTINATION_PARAMS.detail}=${encodeURIComponent(id)}`;
 
-/**
- * Lencana perubahan dibanding periode sebelumnya. Arah selalu ditulis (ikon + teks
- * pembaca layar), tidak hanya warna.
- */
 export function ChangeBadge({
   delta,
   comparedTo,
 }: {
-  /** Dalam persen */
   delta: number | undefined;
-  /** "13–19 Okt 2026" */
   comparedTo?: string;
 }) {
   if (delta === undefined || !Number.isFinite(delta) || !comparedTo) {
@@ -51,7 +43,6 @@ export function ChangeBadge({
   );
 }
 
-/** Catatan definisi metrik di bagian bawah halaman (sesuai desain). */
 export function DefinitionsNote({ summaryHref, children }: { summaryHref: string; children?: ReactNode }) {
   return (
     <aside

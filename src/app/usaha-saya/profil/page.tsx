@@ -10,7 +10,6 @@ import { saveBusinessProfileAction } from "./actions";
 
 export const metadata: Metadata = { title: "Profil Usaha" };
 
-/** Profil Usaha: form data usaha, destinasi terkait, dan foto utama. */
 export default function PengusahaProfilePage() {
   return (
     <Suspense fallback={<ProfilSkeleton />}>
@@ -19,7 +18,6 @@ export default function PengusahaProfilePage() {
   );
 }
 
-/** Kegagalan memuat ditangani error.tsx (shell tetap tampil). */
 async function ProfileContent() {
   const access = await getBusinessAccess();
   const header = <PengusahaPageHeader title="Profil Usaha" description="Perbarui informasi usaha Anda agar mudah ditemukan pengunjung." />;

@@ -9,7 +9,6 @@ const TABS: { id: BusinessStatusFilter; label: string }[] = [
   { id: "REJECTED", label: "REJECTED" },
 ];
 
-/** Tab filter status pengajuan; navigasi lewat URL agar bisa dibuka di tab baru. */
 export default function StatusTabs({
   status,
   hrefForStatus,

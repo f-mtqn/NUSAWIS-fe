@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import AdminIcon, { type AdminIconName } from "@/components/admin/shell/AdminIcon";
 import { cn } from "@/utils/cn";
 
-/** Kartu metrik ringkas (Ringkasan & Statistik) dengan ikon lembut. */
 export default function MetricTile({
   label,
   value,

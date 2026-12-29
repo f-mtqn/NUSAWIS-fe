@@ -6,7 +6,6 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 
-/** Kerangka halaman daftar itinerary saat data dimuat. */
 export function ItineraryListSkeleton() {
   return (
     <div aria-busy="true">
@@ -25,7 +24,6 @@ export function ItineraryListSkeleton() {
   );
 }
 
-/** Daftar itinerary gagal dimuat. */
 export function ItineraryListError({ message }: { message?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

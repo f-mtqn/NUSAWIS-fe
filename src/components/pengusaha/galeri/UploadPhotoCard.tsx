@@ -9,7 +9,6 @@ import type { BusinessGalleryPhoto } from "@/types/pengusaha";
 import { ACCEPTED_PHOTO_ATTR, PHOTO_TYPE_LABEL } from "@/lib/pengusaha";
 import { cn } from "@/utils/cn";
 
-/** Kartu unggah foto: dropzone + tombol pilih berkas. */
 export default function UploadPhotoCard({
   samplePhoto,
   onFiles,
@@ -23,7 +22,6 @@ export default function UploadPhotoCard({
   problems: string[];
   pending?: boolean;
   disabled?: boolean;
-  /** Isian tambahan di bawah area unggah, mis. keterangan foto */
   children?: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);

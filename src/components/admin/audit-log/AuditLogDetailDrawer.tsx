@@ -22,11 +22,6 @@ import type { AuditLogRoutes } from "./types";
 const TITLE_ID = "rincian-catatan-judul";
 const DESC_ID = "rincian-catatan-hanya-baca";
 
-/**
- * Panel rincian catatan audit (drawer kanan ≥sm, bottom sheet di mobile).
- * SEPENUHNYA HANYA-BACA: tidak ada kontrol ubah/hapus; satu-satunya aksi adalah
- * membuka data sasaran di modul lain, menyalin tautan catatan, dan menutup panel.
- */
 export default function AuditLogDetailDrawer({
   log,
   open,
@@ -37,7 +32,6 @@ export default function AuditLogDetailDrawer({
   log: AuditLogDetail | null;
   open: boolean;
   routes: AuditLogRoutes;
-  /** Path relatif yang membuka catatan ini (?log=<id>) */
   shareHref: string;
   onClose: () => void;
 }) {
@@ -161,7 +155,6 @@ function DrawerBody({
         {log.detailKind === "diff" ? <AuditDiffView changes={log.changes} /> : <AuditSnapshotView fields={log.fields} />}
       </div>
 
-      {/* Mobile: tautan sasaran di atas, Salin & Tutup berdampingan agar ruang perbandingan tetap lega */}
       <footer className="grid grid-cols-2 gap-2 border-t border-slate-100 px-4 py-3 sm:flex sm:flex-wrap sm:items-center sm:px-6">
         {targetHref && (
           <Link

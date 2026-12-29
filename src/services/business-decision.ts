@@ -4,12 +4,6 @@ import { ApiError } from "@/services/api";
 import { apiErrorMessage } from "@/services/backend";
 import type { BusinessDecisionResult } from "@/types/admin";
 
-/*
- * Memutus pengajuan usaha; dipakai Server Action Admin dan Pengelola. Payload divalidasi
- * ulang di server (alasan wajib untuk menolak). Pengajuan yang sudah diputus tidak dapat
- * diubah lagi; backend menolaknya dengan 409. Sesi diperiksa oleh pemanggil.
- */
-
 function toFailure(error: unknown): BusinessDecisionResult {
   const message = apiErrorMessage(error, "Keputusan gagal disimpan. Periksa koneksi lalu coba lagi.");
   if (error instanceof ApiError) {

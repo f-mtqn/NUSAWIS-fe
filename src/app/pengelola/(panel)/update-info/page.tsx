@@ -19,7 +19,6 @@ import { saveDestinationInfoAction } from "./actions";
 
 export const metadata: Metadata = { title: "Update Info Wisata" };
 
-/** Update Info Wisata: identitas tetap, form informasi publik, dan galeri foto. */
 export default function PengelolaUpdateInfoPage({ searchParams }: PageProps<"/pengelola/update-info">) {
   return (
     <Suspense fallback={<UpdateInfoSkeleton />}>

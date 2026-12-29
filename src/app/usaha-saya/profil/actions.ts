@@ -8,7 +8,6 @@ import { apiErrorMessage } from "@/services/backend";
 import { requireBusinessUser, saveBusinessProfile } from "@/services/pengusaha";
 import type { SaveBusinessProfileResult } from "@/types/pengusaha";
 
-/** Simpan Profil Usaha. Payload divalidasi ulang di server dengan batas yang sama dengan backend. */
 export async function saveBusinessProfileAction(request: unknown): Promise<SaveBusinessProfileResult> {
   await requireBusinessUser();
   const input = coerceBusinessProfileInput(request);

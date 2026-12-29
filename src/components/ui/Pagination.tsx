@@ -1,20 +1,26 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import { cn } from "@/utils/cn";
 import { pageWindow } from "@/utils/pagination";
+import Spinner from "./Spinner";
 
-// Fungsi murni dipindah ke utils agar bisa dipakai Server Component; diekspor ulang untuk kompatibilitas
 export { pageWindow };
 
 const itemBase =
-  "inline-flex h-11 min-w-11 lg:h-10 lg:min-w-10 items-center justify-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors";
+  "relative inline-flex h-11 min-w-11 lg:h-10 lg:min-w-10 items-center justify-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors";
 
-/**
- * Paginasi berbasis <Link> (bisa dibuka di tab baru & dirayapi).
- * `onNavigate` opsional untuk mengambil alih navigasi (mis. agar ada pending state).
- */
+function LinkLabel({ children }: { children: ReactNode }) {
+  const { pending } = useLinkStatus();
+  return (
+    <>
+      <span className={cn("inline-flex items-center gap-1", pending && "invisible")}>{children}</span>
+      {pending && <Spinner className="absolute" />}
+    </>
+  );
+}
+
 export function Pagination({
   page,
   totalPages,
@@ -29,7 +35,6 @@ export function Pagination({
   hrefForPage: (page: number) => string;
   onNavigate?: (page: number, event: MouseEvent<HTMLAnchorElement>) => void;
   label?: string;
-  /** Tetap tampilkan kontrol (dalam keadaan nonaktif) walau hanya ada satu halaman */
   showWhenSingle?: boolean;
   className?: string;
 }) {
@@ -48,7 +53,7 @@ export function Pagination({
       }}
       className={cn(itemBase, extra.className)}
     >
-      {children}
+      <LinkLabel>{children}</LinkLabel>
     </Link>
   );
 
@@ -80,12 +85,10 @@ export function Pagination({
             : disabled(prevLabel)}
         </li>
 
-        {/* Mobile: ringkas */}
         <li className="px-2 text-sm text-muted sm:hidden">
           Hal. <span className="font-semibold text-ink">{page}</span> / {totalPages}
         </li>
 
-        {/* ≥sm: nomor halaman */}
         {pageWindow(page, totalPages).map((p, i) => (
           <li key={p === "gap" ? `gap-${i}` : p} className="hidden sm:block">
             {p === "gap" ? (

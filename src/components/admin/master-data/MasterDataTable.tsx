@@ -7,18 +7,11 @@ export interface MasterDataColumn<T> {
   key: string;
   header: string;
   cell: (item: T, layout: CellLayout) => ReactNode;
-  /** Kolom identitas baris: <th scope="row"> di tabel, judul kartu di mobile */
   primary?: boolean;
-  /** Kolom aksi: di mobile tampil sebagai deretan tombol di bawah kartu */
   actions?: boolean;
-  /** Lebar/perataan kolom di tabel */
   className?: string;
 }
 
-/**
- * Tabel data dasar (≥md) yang berubah menjadi daftar kartu di mobile.
- * Kolom didefinisikan sekali; setiap sel tahu sedang dirender di tabel atau kartu.
- */
 export default function MasterDataTable<T extends { id: string }>({
   caption,
   columns,

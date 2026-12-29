@@ -4,7 +4,6 @@ import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
 import { PENGELOLA_ROUTES } from "@/lib/pengelola-navigation";
 
-/** Ditampilkan bila akun pengelola belum memiliki penugasan destinasi. */
 export default function NoDestinationState() {
   return (
     <EmptyState

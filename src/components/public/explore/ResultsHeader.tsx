@@ -5,10 +5,6 @@ import { formatNumber } from "@/utils/format";
 import type { ExploreFilterOptions, ExploreFilters } from "@/types/public";
 import { buildFilterChips, summarizeFilters } from "./filter-summary";
 
-/**
- * Jumlah hasil + bar ringkasan filter + chip hapus cepat.
- * `actions` (mis. tombol filter mobile) ditaruh di samping judul.
- */
 export default function ResultsHeader({
   totalItems,
   filters,

@@ -7,7 +7,6 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 
-/** Kegagalan memuat data pada area kerja; header/shell halaman tetap terkendali. */
 export default function DataErrorState({
   title = "Data gagal dimuat",
   message,

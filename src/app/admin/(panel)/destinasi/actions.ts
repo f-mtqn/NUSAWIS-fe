@@ -11,10 +11,6 @@ import { isUuid } from "@/utils/uuid";
 const STATUSES: DestinationStatus[] = ["DRAFT", "VERIFIED", "PUBLISHED"];
 const MAX_IDS = 100;
 
-/**
- * Ubah status satu/beberapa destinasi lalu segarkan halaman.
- * Input divalidasi ulang di server karena Server Action bisa dipanggil langsung.
- */
 export async function updateDestinationStatusesAction(input: {
   ids: unknown;
   status: unknown;
@@ -36,7 +32,6 @@ export async function updateDestinationStatusesAction(input: {
 
   try {
     const result = await updateDestinationStatuses({ ids: [...new Set(ids)], status: status as DestinationStatus });
-    // Perubahan status tercatat di Riwayat Perubahan
     revalidatePath(ADMIN_ROUTES.history);
     refresh();
     return { ok: true, ...result };

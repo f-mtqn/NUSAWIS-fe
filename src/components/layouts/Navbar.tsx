@@ -1,68 +1,81 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useTransition, type MouseEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import PublicIcon from "@/components/public/PublicIcon";
 import { Dropdown, dropdownItemClass } from "@/components/ui/Dropdown";
+import Spinner from "@/components/ui/Spinner";
 import { AUTH_NAV_LINKS, NAV_LINKS } from "@/lib/navigation";
 import { cn } from "@/utils/cn";
 import Container from "./Container";
 import Logo from "./Logo";
+import { NavLinkLabel, NavProgressBar } from "./NavPending";
 
 function UserMenu() {
-  const { user, logout } = useAuth();
+  const router = useRouter();
+  const { user, logout, loggingOut } = useAuth();
+  const [opening, startOpening] = useTransition();
   if (!user) return null;
 
-  return (
-    <Dropdown
-      label={`Menu pengguna ${user.name}`}
-      align="end"
-      triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm font-medium text-ink transition-colors hover:border-primary hover:text-primary md:min-h-9"
-      trigger={
-        <>
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong">
-            {user.name.charAt(0).toUpperCase()}
-          </span>
-          <span className="max-w-[120px] truncate">{user.name}</span>
-          <PublicIcon name="chevronDown" className="h-4 w-4 text-muted" />
-        </>
-      }
-    >
-      <Link href="/profil" role="menuitem" className={dropdownItemClass}>
-        <PublicIcon name="user" className="h-4 w-4" />
-        Profil saya
-      </Link>
-      {user.role === "ADMIN" && (
-        <Link href="/admin" role="menuitem" className={dropdownItemClass}>
-          <PublicIcon name="users" className="h-4 w-4" />
-          Dashboard Admin
-        </Link>
-      )}
-      {user.role === "PENGELOLA" && (
-        <Link href="/pengelola" role="menuitem" className={dropdownItemClass}>
-          <PublicIcon name="users" className="h-4 w-4" />
-          Dashboard Pengelola
-        </Link>
-      )}
-      <span className="my-1 block h-px bg-slate-100" aria-hidden="true" />
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => void logout()}
-        className={cn(dropdownItemClass, "w-full text-left text-danger hover:text-danger")}
+  if (loggingOut) {
+    return (
+      <span
+        role="status"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium text-muted md:min-h-9"
       >
-        <PublicIcon name="arrowRight" className="h-4 w-4 rotate-180" />
-        Keluar
-      </button>
-    </Dropdown>
+        <Spinner />
+        Keluar…
+      </span>
+    );
+  }
+
+  const openProfile = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    startOpening(() => router.push("/profil"));
+  };
+
+  return (
+    <>
+      {opening && <NavProgressBar />}
+      <Dropdown
+        label={`Menu pengguna ${user.name}`}
+        align="end"
+        triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm font-medium text-ink transition-colors hover:border-primary hover:text-primary md:min-h-9"
+        trigger={
+          <>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary-strong">
+              {user.name.charAt(0).toUpperCase()}
+            </span>
+            <span className="max-w-[120px] truncate">{user.name}</span>
+            <PublicIcon name="chevronDown" className="h-4 w-4 text-muted" />
+          </>
+        }
+      >
+        <Link href="/profil" role="menuitem" onClick={openProfile} className={dropdownItemClass}>
+          <PublicIcon name="user" className="h-4 w-4" />
+          Profil saya
+        </Link>
+        <span className="my-1 block h-px bg-slate-100" aria-hidden="true" />
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => void logout()}
+          className={cn(dropdownItemClass, "w-full text-left text-danger hover:text-danger")}
+        >
+          <PublicIcon name="arrowRight" className="h-4 w-4 rotate-180" />
+          Keluar
+        </button>
+      </Dropdown>
+    </>
   );
 }
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, logout, loggingOut } = useAuth();
   const [openOnPath, setOpenOnPath] = useState<string | null>(null);
   const open = openOnPath === pathname;
 
@@ -103,7 +116,7 @@ export default function Navbar() {
                     className={linkClass(item.href)}
                     aria-current={isActive(item.href) ? "page" : undefined}
                   >
-                    {item.label}
+                    <NavLinkLabel>{item.label}</NavLinkLabel>
                   </Link>
                 </li>
               ))}
@@ -145,7 +158,7 @@ export default function Navbar() {
                 className={linkClass(item.href)}
                 aria-current={isActive(item.href) ? "page" : undefined}
               >
-                {item.label}
+                <NavLinkLabel>{item.label}</NavLinkLabel>
               </Link>
             </li>
           ))}
@@ -162,24 +175,17 @@ export default function Navbar() {
                 </div>
               </div>
               <Link href="/profil" className={linkClass("/profil")}>
-                Profil saya
+                <NavLinkLabel>Profil saya</NavLinkLabel>
               </Link>
-              {user.role === "ADMIN" && (
-                <Link href="/admin" className={linkClass("/admin")}>
-                  Dashboard Admin
-                </Link>
-              )}
-              {user.role === "PENGELOLA" && (
-                <Link href="/pengelola" className={linkClass("/pengelola")}>
-                  Dashboard Pengelola
-                </Link>
-              )}
               <button
                 type="button"
                 onClick={() => void logout()}
-                className={cn(linkClass("/"), "w-full text-left text-danger")}
+                disabled={loggingOut}
+                aria-busy={loggingOut || undefined}
+                className={cn(linkClass("/"), "w-full gap-2 text-left text-danger disabled:opacity-60")}
               >
-                Keluar
+                {loggingOut && <Spinner />}
+                {loggingOut ? "Keluar…" : "Keluar"}
               </button>
             </li>
           )}

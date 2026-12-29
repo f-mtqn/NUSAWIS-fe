@@ -1,6 +1,3 @@
-/**
- * Teks tampilan Beranda (copy UI, bukan data wisata). Gambar dari /public/assets.
- */
 import type { HeroContent, HeroPromo } from "@/types/public";
 
 const HERO_IMAGE = "/assets/bg-1.jpg";

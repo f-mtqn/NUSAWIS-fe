@@ -18,16 +18,10 @@ import {
   getPublicSimilarDestinations,
 } from "@/services/public";
 
-/*
- * Tanpa generateStaticParams: isi selalu diambil saat diminta, jadi build tidak bergantung pada
- * backend dan tidak tercatat sebagai kunjungan (backend mencatat setiap GET detail). "Blocking"
- * dengan alasan yang sama dengan /itinerary/[id]: Navbar membaca usePathname() di luar Suspense.
- */
 export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/destinasi/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  // Kartu cukup untuk metadata; tidak memicu simulasi/delay detail.
   const destination = await getPublicDestinationBySlug(slug);
 
   if (!destination) return { title: "Destinasi tidak ditemukan | Nusawis" };
@@ -38,10 +32,6 @@ export async function generateMetadata({ params }: PageProps<"/destinasi/[slug]"
   };
 }
 
-/**
- * Detail destinasi publik. Kerangka halaman langsung tampil; data di-stream di
- * dalam Suspense sehingga ?simulate=loading menampilkan skeleton.
- */
 export default function DestinationPage({ params, searchParams }: PageProps<"/destinasi/[slug]">) {
   return (
     <div className="overflow-x-clip">
@@ -78,7 +68,6 @@ async function DestinationContent({
 
   const [destination, loadedReviews, related, similar] = data;
   if (!destination) notFound();
-  // Daftar ulasan gagal dimuat → halaman tetap tampil dengan ringkasan dari detail.
   const reviews = loadedReviews ?? { summary: destination.reviewSummary, items: [] };
 
   return (
@@ -93,7 +82,6 @@ async function DestinationContent({
   );
 }
 
-/** Semua data halaman diambil paralel agar delay simulasi tidak bertumpuk. */
 function loadDestinationDetail(slug: string, simulate: DestinationMockSimulation | undefined) {
   return Promise.all([
     getPublicDestinationDetail(slug, simulate),

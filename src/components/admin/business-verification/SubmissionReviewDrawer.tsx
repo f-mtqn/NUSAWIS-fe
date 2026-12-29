@@ -39,13 +39,6 @@ import type { BusinessVerificationRoutes, DecideSubmission } from "./types";
 const TITLE_ID = "tinjau-pengajuan-judul";
 const DANGER = "bg-danger text-white hover:bg-danger/90 active:bg-danger";
 
-/**
- * Panel "Lihat detail" pengajuan usaha (drawer kanan ≥sm, bottom sheet di mobile).
- * - PENDING: centang keempat pemeriksaan → "Setujui" aktif (dengan konfirmasi);
- *   "Tolak" meminta alasan wajib yang dikirim kepada pemilik.
- * - Sudah diputus: hanya-baca.
- * - Menutup saat ada centang/alasan yang belum dikirim meminta konfirmasi.
- */
 export default function SubmissionReviewDrawer({
   submission,
   linkableDestinations,
@@ -56,7 +49,6 @@ export default function SubmissionReviewDrawer({
   onDecided,
 }: {
   submission: BusinessSubmissionDetail | null;
-  /** Destinasi yang masih bisa ditautkan saat menyetujui */
   linkableDestinations: ReferenceOption[];
   open: boolean;
   routes: BusinessVerificationRoutes;
@@ -83,7 +75,6 @@ export default function SubmissionReviewDrawer({
       className="sm:max-w-lg"
     >
       {submission && (
-        // key: state tinjau ter-reset saat pengajuan / statusnya berubah
         <ReviewBody
           key={`${submission.id}:${submission.status}`}
           submission={submission}
@@ -161,7 +152,6 @@ function ReviewBody({
     if (on) next.add(id);
     else next.delete(id);
     update({ checked: next });
-    // Pemeriksaan yang dibatalkan juga membatalkan konfirmasi persetujuan
     if (!on && mode === "confirmApprove") setMode("review");
   };
 

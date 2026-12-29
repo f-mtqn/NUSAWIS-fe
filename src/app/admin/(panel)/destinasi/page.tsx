@@ -50,7 +50,6 @@ export default function AdminDestinationsPage({ searchParams }: PageProps<"/admi
         }
       />
 
-      {/* Data bergantung query string (runtime), jadi di-stream di dalam Suspense */}
       <Suspense fallback={<DestinationsSkeleton />}>
         <DestinationsContent searchParams={searchParams} />
       </Suspense>
@@ -58,7 +57,6 @@ export default function AdminDestinationsPage({ searchParams }: PageProps<"/admi
   );
 }
 
-/** Jumlah seluruh destinasi dalam cakupan (tanpa filter) untuk deskripsi header. */
 async function ScopeTotal() {
   const scopeTotal = await getDestinationTotal().catch(() => null);
   if (scopeTotal === null) return <>seluruh</>;
@@ -74,12 +72,10 @@ async function DestinationsContent({ searchParams }: { searchParams: Params }) {
     data = await Promise.all([
       getDestinations(state.query),
       getDestinationFilterOptions(),
-      // ?tinjau=<id> membuka panel detail, meski destinasinya di luar halaman/filter aktif
       state.detailId ? getDestinationById(state.detailId) : Promise.resolve(null),
       getDeletedDestinations(),
     ]);
   } catch (error) {
-    // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <DestinationsErrorState message={message} resetHref={ADMIN_ROUTES.destinations} />;
   }

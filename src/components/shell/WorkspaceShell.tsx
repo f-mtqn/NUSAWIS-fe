@@ -9,12 +9,6 @@ import type { WorkspaceNavItem } from "@/lib/workspace-navigation";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-/**
- * Kerangka responsif area kerja (Pengelola Wisata & Dashboard Usaha).
- * - Desktop (≥1024px): sidebar menempel (sticky) di kiri, footer selebar halaman.
- * - Mobile & Tablet: sidebar menjadi drawer dengan overlay.
- * Profil (menu akun & identitas area) dikirim sebagai slot dari server component.
- */
 export default function WorkspaceShell({
   homeHref,
   nav,
@@ -41,7 +35,6 @@ export default function WorkspaceShell({
   secondaryNavLabel: string;
   userMenu: ReactNode;
   sidebarHeader: ReactNode;
-  /** Pengelola: Server Action logout per peran. Dashboard Usaha: logout akun Wisatawan. */
   logoutAction?: () => Promise<void>;
   children: ReactNode;
 }) {
@@ -54,7 +47,6 @@ export default function WorkspaceShell({
     menuButtonRef.current?.focus();
   }, []);
 
-  // Pindah halaman menutup drawer tanpa effect tambahan.
   const [openOnPath, setOpenOnPath] = useState<string | null>(null);
   const drawerOpen = open && openOnPath === pathname;
 

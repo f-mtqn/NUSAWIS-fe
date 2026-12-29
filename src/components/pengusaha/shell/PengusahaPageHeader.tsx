@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import WorkspacePageHeader from "@/components/shell/WorkspacePageHeader";
 import { PENGUSAHA_HOME } from "@/lib/pengusaha-navigation";
 
-/** Breadcrumb + judul + deskripsi Dashboard Usaha. */
 export default function PengusahaPageHeader({
   title,
   description,

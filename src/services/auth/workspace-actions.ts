@@ -4,11 +4,6 @@ import { redirect } from "next/navigation";
 import { WORKSPACE_AUTH, safeWorkspaceNext, type WorkspaceRole } from "@/lib/workspace-auth";
 import { signInWorkspace, signOutWorkspace } from "./workspace-session";
 
-/*
- * Server Action masuk/keluar area kerja. Satu ekspor per peran agar klien tidak
- * pernah memilih perannya sendiri.
- */
-
 export type WorkspaceSignInState = { error: string | null };
 
 async function signIn(role: WorkspaceRole, formData: FormData): Promise<WorkspaceSignInState> {

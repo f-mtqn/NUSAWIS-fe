@@ -9,7 +9,6 @@ import { ErrorState } from "@/components/ui/States";
 import SearchBar from "@/components/public/SearchBar";
 import HomeTopBand from "./HomeTopBand";
 
-/** Data Beranda gagal dimuat: pencarian tetap bisa dipakai, ada tombol coba lagi. */
 export default function HomeErrorState({ message }: { message?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

@@ -6,7 +6,6 @@ import { ITINERARY_MAX_PARTICIPANTS, ITINERARY_MAX_TITLE_LENGTH } from "@/lib/pu
 import type { Itinerary } from "@/types/public";
 import { MoneyInput } from "./shared";
 
-/** Kartu "Informasi perjalanan" yang dapat diedit dan langsung dihitung ulang. */
 export default function ItineraryTripInfoCard({
   draft,
   errors,

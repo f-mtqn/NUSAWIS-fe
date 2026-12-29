@@ -7,7 +7,6 @@ import { Dialog } from "@/components/ui/Dialog";
 const TITLE_ID = "buang-perubahan-judul";
 const DESC_ID = "buang-perubahan-deskripsi";
 
-/** Konfirmasi sebelum meninggalkan form yang punya perubahan belum disimpan. */
 export default function DiscardChangesDialog({
   open,
   onStay,

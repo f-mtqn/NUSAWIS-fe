@@ -2,7 +2,6 @@ import type { AuditSnapshotField } from "@/types/admin";
 import { cn } from "@/utils/cn";
 import { AuditScalar } from "./shared";
 
-/** "Lihat rincian": data yang tercatat saat entitas diajukan/dibuat (hanya-baca). */
 export default function AuditSnapshotView({ fields }: { fields: AuditSnapshotField[] }) {
   return (
     <section aria-labelledby="audit-snapshot-judul">

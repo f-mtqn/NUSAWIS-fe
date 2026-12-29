@@ -2,12 +2,6 @@ import { buildExploreHref } from "@/lib/public-explore";
 import { CROWD_LEVEL_META, formatRupiah } from "@/lib/public-routes";
 import type { ExploreFilterOptions, ExploreFilters } from "@/types/public";
 
-/**
- * Teks ringkasan filter di atas hasil, mis.
- * "Semua kategori · Semua kecamatan · Semua harga" (bawaan) atau
- * "Kuliner · Kec. Aruna · Maks. Rp150.000 · Parkir · SEPI · Rating 4,5+".
- * Tiga bagian pertama selalu ada; sisanya hanya bila aktif.
- */
 export function summarizeFilters(filters: ExploreFilters, options: ExploreFilterOptions): string {
   const name = <T extends { id: string; name: string }>(list: T[], id: string) => list.find((x) => x.id === id)?.name ?? id;
   const district = filters.districtId ? name(options.districts, filters.districtId) : undefined;
@@ -28,11 +22,9 @@ export function summarizeFilters(filters: ExploreFilters, options: ExploreFilter
 export interface FilterChip {
   key: string;
   label: string;
-  /** URL tanpa filter ini (halaman → 1) */
   removeHref: string;
 }
 
-/** Chip yang bisa dihapus satu per satu. Kata kunci tidak dijadikan chip (diubah lewat kotak cari). */
 export function buildFilterChips(filters: ExploreFilters, options: ExploreFilterOptions, simulate?: string): FilterChip[] {
   const href = (next: Partial<ExploreFilters>) => buildExploreHref({ ...filters, ...next }, { simulate });
   const name = <T extends { id: string; name: string }>(list: T[], id: string) => list.find((x) => x.id === id)?.name ?? id;

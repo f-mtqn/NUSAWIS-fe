@@ -10,10 +10,6 @@ const SYMBOL_COLOR = {
   RAMAI: "text-danger",
 } as const;
 
-/**
- * Legenda tingkat keramaian: simbol + label + rentang persen. Tanpa `rule` yang tampil arti
- * tingkatnya saja: ambang diatur Admin dan backend tidak membukanya untuk Pengelola.
- */
 export default function CrowdLegend({ rule }: { rule?: CrowdRule }) {
   const levels = rule ? crowdLegend(rule) : (["SEPI", "SEDANG", "RAMAI"] as const).map((level) => ({ level, range: CROWD_LEVEL_META[level].hint }));
   return (

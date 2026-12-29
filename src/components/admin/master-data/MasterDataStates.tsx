@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 
-/** Kerangka saat data dasar dimuat: tab, kartu daftar, dan kotak referensi. */
 export function MasterDataSkeleton() {
   return (
     <div aria-busy="true" aria-label="Memuat data dasar" className="space-y-6">
@@ -29,7 +28,6 @@ export function MasterDataSkeleton() {
   );
 }
 
-/** Data dasar gagal dimuat; header halaman tetap tampil. */
 export function MasterDataErrorState({ message }: { message?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

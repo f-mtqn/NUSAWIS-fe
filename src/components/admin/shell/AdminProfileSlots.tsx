@@ -2,19 +2,11 @@ import { unstable_rethrow } from "next/navigation";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import AdminUserMenu from "./AdminUserMenu";
 
-/*
- * Server component pengambil identitas admin. Dipisah sebagai "slot" agar
- * AdminShell (client) tetap bebas dari pengambilan data. Identitas berasal dari sesi
- * yang divalidasi backend (GET /users/me, di-cache per request), jadi dua slot ini dan
- * halaman hanya memicu satu panggilan.
- */
-
-/** Null bila backend tidak terjangkau: shell tetap tampil, error ditampilkan halaman (error.tsx). */
 async function loadProfile() {
   try {
     return await requireWorkspaceSession("admin");
   } catch (error) {
-    unstable_rethrow(error); // redirect ke halaman masuk
+    unstable_rethrow(error);
     return null;
   }
 }

@@ -2,7 +2,6 @@ import type { PublicReview } from "@/types/public";
 import { formatDateLong } from "@/utils/format";
 import { StarRatingDisplay } from "./StarRating";
 
-/** Kartu satu ulasan: identitas, tanggal, bintang, dan komentar. */
 export default function ReviewCard({ review }: { review: PublicReview }) {
   return (
     <article className="h-full rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">

@@ -8,13 +8,11 @@ import { BusinessStatusBadge, MetaItem } from "./shared";
 
 interface ListProps {
   items: BusinessSubmissionListItem[];
-  /** Pengajuan yang detailnya sedang dimuat */
   loadingId?: string;
   disabled?: boolean;
   onView: (item: BusinessSubmissionListItem) => void;
 }
 
-/** Tombol "Lihat detail" (membuka panel tinjau lewat ?tinjau=<id>). */
 function ViewButton({ item, loadingId, disabled, onView, block }: ListProps & { item: BusinessSubmissionListItem; block?: boolean }) {
   const loading = loadingId === item.id;
   return (
@@ -37,10 +35,6 @@ function ViewButton({ item, loadingId, disabled, onView, block }: ListProps & { 
   );
 }
 
-/**
- * Daftar pengajuan: tabel pada ≥lg (1024px), grid kartu 2 kolom pada tablet,
- * dan 1 kolom pada mobile.
- */
 export default function SubmissionList(props: ListProps) {
   const { items } = props;
   return (

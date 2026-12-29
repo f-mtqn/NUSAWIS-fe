@@ -6,6 +6,7 @@ import { useTransition, type FormEvent, type ReactNode } from "react";
 import CrowdBadge from "@/components/public/CrowdBadge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
+import Spinner from "@/components/ui/Spinner";
 import {
   EXPLORE_GROUP_OPTIONS,
   EXPLORE_PARAMS,
@@ -20,14 +21,6 @@ import type { CrowdLevel, ExploreFilterOptions, ExploreFilters, MinRating } from
 import { cn } from "@/utils/cn";
 import PriceRangeField from "./PriceRangeField";
 
-/**
- * Panel "Filter pencarian". Formulir GET biasa ke /jelajahi sehingga tetap
- * berfungsi tanpa JavaScript; dengan JavaScript, URL dibangun ulang tanpa nilai
- * kosong lalu dinavigasi di sisi klien. Kata kunci (q) ikut terbawa, halaman → 1.
- *
- * Input tidak dikontrol (defaultValue): beri `key` dari induk berdasarkan URL
- * agar panel kembali sinkron setelah Reset / hapus chip / tombol kembali.
- */
 export default function FilterPanel({
   options,
   filters,
@@ -37,12 +30,9 @@ export default function FilterPanel({
   className,
 }: {
   options: ExploreFilterOptions;
-  /** Filter yang sedang diterapkan (dari URL) */
   filters: ExploreFilters;
   simulate?: string;
-  /** Tata letak drawer: isian bergulir, tombol aksi tetap di bawah (induk harus flex kolom) */
   inDrawer?: boolean;
-  /** Dipanggil setelah navigasi dimulai (mis. menutup drawer) */
   onApplied?: () => void;
   className?: string;
 }) {
@@ -82,7 +72,6 @@ export default function FilterPanel({
       aria-label="Filter pencarian"
       className={cn("flex flex-col", inDrawer && "min-h-0 flex-1", className)}
     >
-      {/* Terbawa saat dikirim tanpa JavaScript */}
       {filters.search && <input type="hidden" name={EXPLORE_PARAMS.search} value={filters.search} />}
       {sortSlug && <input type="hidden" name={EXPLORE_PARAMS.sort} value={sortSlug} />}
       {groupSlug && <input type="hidden" name={EXPLORE_PARAMS.group} value={groupSlug} />}
@@ -158,12 +147,14 @@ export default function FilterPanel({
         <button
           type="submit"
           disabled={pending}
+          aria-busy={pending || undefined}
           className={cn(
-            "inline-flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-white lg:h-10 lg:flex-none",
+            "inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white lg:h-10 lg:flex-none",
             "shadow-sm transition-colors hover:bg-primary-hover active:bg-primary-strong disabled:opacity-70",
             "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
           )}
         >
+          {pending && <Spinner />}
           {pending ? "Menerapkan…" : "Terapkan"}
         </button>
         <Link

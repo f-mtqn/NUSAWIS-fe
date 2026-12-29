@@ -6,11 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/utils/cn";
 
-/**
- * Target dialog + kunci remount. Kunci baru setiap kali dibuka (state form bersih),
- * tetapi TIDAK berubah saat ditutup sehingga <dialog> menutup secara native dan
- * fokus kembali ke tombol pemicunya. `initial` = langsung terbuka (mis. dari URL).
- */
 export function useDialogTarget<T>(initial?: T | null) {
   const [state, setState] = useState<{ target: T | null; open: boolean; count: number }>(() => ({
     target: initial ?? null,
@@ -26,11 +21,6 @@ export function useDialogTarget<T>(initial?: T | null) {
   };
 }
 
-/**
- * Kerangka dialog form (dipakai halaman admin): judul, isi bergulir, pesan gagal, dan footer.
- * Bila ada perubahan belum disimpan (`dirty`), menutup dialog meminta konfirmasi
- * di dalam dialog yang sama (tanpa dialog bertumpuk).
- */
 export default function FormDialog({
   open,
   onClose,
@@ -58,7 +48,6 @@ export default function FormDialog({
   pendingLabel?: string;
   submitTone?: "primary" | "danger";
   submitDisabled?: boolean;
-  /** modal = di tengah · drawer = panel sisi kanan (≥sm) */
   variant?: "modal" | "drawer";
   onSubmit: () => void;
   children?: ReactNode;

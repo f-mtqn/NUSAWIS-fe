@@ -14,7 +14,6 @@ import { formatDateLong, formatDateTimeWib } from "@/utils/format";
 
 type Decision = "APPROVED" | "REJECTED";
 
-/** Panel tinjau pengajuan usaha. Keputusan langsung tersimpan dan tidak dapat diubah lagi. */
 export default function ReviewDialog({
   detail,
   open,
@@ -240,7 +239,7 @@ export default function ReviewDialog({
 
       <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-6">
         {isPending && (
-          <Button type="button" onClick={submit} disabled={saving} className="max-sm:w-full">
+          <Button type="button" onClick={submit} loading={saving} className="max-sm:w-full">
             {saving ? "Menyimpan…" : "Simpan keputusan"}
           </Button>
         )}

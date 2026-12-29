@@ -4,7 +4,6 @@ import FormDialog from "@/components/ui/FormDialog";
 import type { MasterDataMutationResult, ReferenceOption } from "@/types/admin";
 import { useMasterDataMutation } from "./useMasterDataMutation";
 
-/** Konfirmasi hapus kategori / kecamatan / fasilitas. */
 export default function DeleteItemDialog({
   item,
   noun,
@@ -15,7 +14,6 @@ export default function DeleteItemDialog({
   remove,
 }: {
   item: ReferenceOption;
-  /** "kategori" | "kecamatan" | "fasilitas" */
   noun: string;
   description: string;
   open: boolean;

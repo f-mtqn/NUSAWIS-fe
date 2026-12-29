@@ -7,7 +7,6 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/States";
 
-/** Ditampilkan bila daftar destinasi gagal dimuat; header halaman tetap terlihat. */
 export default function DestinationsErrorState({ message, resetHref }: { message?: string; resetHref: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

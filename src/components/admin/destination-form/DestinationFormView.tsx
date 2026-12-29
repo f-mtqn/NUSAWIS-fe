@@ -58,11 +58,6 @@ const toPhotoItems = (detail: DestinationDetail | null): PhotoItem[] =>
 
 const photoSignature = (photos: PhotoItem[]) => photos.map((p) => `${p.key}:${p.isCover ? 1 : 0}`).join("|");
 
-/**
- * Orkestrator Form Destinasi (buat baru & ubah).
- * Data referensi, detail awal, dan aksi simpan diterima lewat props sehingga
- * komponen ini tidak tahu sumber datanya. Foto diunggah dari browser setelah data tersimpan.
- */
 export default function DestinationFormView({
   options,
   initial,
@@ -70,10 +65,8 @@ export default function DestinationFormView({
   listHref,
 }: {
   options: DestinationFormOptions;
-  /** Detail destinasi untuk mode ubah; null = tambah baru */
   initial: DestinationDetail | null;
   saveAction: (request: SaveDestinationRequest) => Promise<SaveDestinationResult>;
-  /** Halaman Kelola Destinasi */
   listHref: string;
 }) {
   const router = useRouter();
@@ -92,14 +85,11 @@ export default function DestinationFormView({
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const [categoryNotice, setCategoryNotice] = useState<CategoryNotice | null>(null);
   const [saved, setSaved] = useState(false);
-  /** Destinasi baru yang datanya sudah tersimpan tetapi fotonya belum: percobaan berikutnya menjadi "ubah" */
   const [createdId, setCreatedId] = useState<string>();
   const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([]);
   const [progress, setProgress] = useState<string>();
-  /** Pengguna memilih membuang perubahan dan sedang berpindah halaman */
   const [leaving, setLeaving] = useState(false);
 
-  /** Kelola Destinasi dengan panel detail terbuka (+ penanda "disimpan" setelah simpan berhasil) */
   const detailHref = useCallback(
     (id: string, saved?: "created" | "updated") =>
       `${listHref}${buildDestinationSearch({
@@ -196,8 +186,6 @@ export default function DestinationFormView({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
-  // Navigasi di dalam aplikasi (sidebar, breadcrumb, "Kembali", menu akun) tidak memicu beforeunload,
-  // jadi klik tautan internal dicegat pada fase capture selama ada perubahan belum disimpan.
   useEffect(() => {
     if (!dirty) return;
     const onClick = (e: globalThis.MouseEvent) => {
@@ -206,10 +194,9 @@ export default function DestinationFormView({
       if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin) return;
-      // Tautan #anker di halaman yang sama (ringkasan error, panel kelengkapan) tetap jalan
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
       e.preventDefault();
-      e.stopPropagation(); // jangan sampai ke handler <Link> milik Next
+      e.stopPropagation();
       setLeaveTarget(`${url.pathname}${url.search}${url.hash}`);
     };
     document.addEventListener("click", onClick, true);
@@ -222,11 +209,9 @@ export default function DestinationFormView({
 
   const focusFirstError = (keys: string[]) => {
     if (keys.length === 0) return;
-    // Tunggu ringkasan & pesan error dirender
     requestAnimationFrame(() => focusField(keys[0]));
   };
 
-  /** Samakan foto di backend dengan daftar di form. Yang sudah berhasil dicatat agar percobaan ulang tidak menggandakannya. */
   const syncPhotos = async (destinationId: string) => {
     for (const id of removedPhotoIds) {
       await deleteDestinationPhoto(destinationId, id);
@@ -365,7 +350,6 @@ export default function DestinationFormView({
           />
           <StatusSaveSection form={form} initialStatus={initial?.status} />
 
-          {/* Bilah simpan: menempel di bawah layar pada mobile/tablet, kartu biasa pada desktop */}
           <div className="sticky bottom-0 z-20 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:rounded-xl lg:border lg:p-5 lg:shadow-none">
             {saveError && (
               <p role="alert" className="mb-3 flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
@@ -401,7 +385,6 @@ export default function DestinationFormView({
 
         <aside className="hidden xl:sticky xl:top-24 xl:block">
           <FormOutline
-            // Tanpa kategori belum ada skema atribut → bagian Atribut belum bisa dianggap lengkap
             errors={values.categoryId ? errors : { ...errors, "attributes.": "Pilih kategori terlebih dahulu." }}
             submitted={submitted} className="rounded-xl border border-slate-200 bg-surface p-3" />
         </aside>
@@ -412,8 +395,6 @@ export default function DestinationFormView({
         pending={isSaving}
         onReview={() => {
           setDuplicates(null);
-          // <dialog> mengembalikan fokus ke tombol Simpan saat ditutup (di effect, setelah paint);
-          // tunggu dua frame agar fokus ke field Nama tidak tertimpa
           requestAnimationFrame(() => requestAnimationFrame(() => focusField("name")));
         }}
         onConfirm={() => save(true)}
@@ -425,7 +406,7 @@ export default function DestinationFormView({
         onStay={() => setLeaveTarget(null)}
         onDiscard={() => {
           const href = leaveTarget!;
-          setLeaving(true); // matikan peringatan beforeunload
+          setLeaving(true);
           setLeaveTarget(null);
           router.push(href);
         }}

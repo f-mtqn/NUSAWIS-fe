@@ -8,7 +8,6 @@ import { cn } from "@/utils/cn";
 import { formatThousands } from "@/utils/format";
 import type { UpdateInfoValues } from "./types";
 
-/** Form informasi kunjungan: deskripsi, jam buka, kontak, harga, fasilitas. */
 export default function VisitInfoCard({
   values,
   errors,

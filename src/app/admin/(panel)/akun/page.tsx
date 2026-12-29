@@ -24,11 +24,6 @@ export const metadata: Metadata = { title: "Kelola Akun & Peran" };
 
 type Params = PageProps<"/admin/akun">["searchParams"];
 
-/**
- * Kelola Akun & Peran: cari akun, ubah peran, aktif/nonaktif, dan tugaskan
- * destinasi ke PENGELOLA. Header statis langsung tampil; data bergantung query
- * string sehingga di-stream di dalam Suspense.
- */
 export default function AdminAccountsPage({ searchParams }: PageProps<"/admin/akun">) {
   return (
     <>
@@ -62,12 +57,10 @@ async function AccountsContent({ searchParams }: { searchParams: Params }) {
       getAccounts(state.query),
       getAssignmentOverview(),
       getAssignableDestinations(),
-      // ?lihat=<id> / ?tugaskan=<id> membuka panel, meski akunnya di luar halaman/filter aktif
       state.viewId ? getAccountDetail(state.viewId) : Promise.resolve(null),
       state.assignId ? getAccountDetail(state.assignId) : Promise.resolve(null),
     ]);
   } catch (error) {
-    // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <AccountsErrorState message={message} resetHref={ADMIN_ROUTES.accounts} />;
   }
@@ -81,7 +74,6 @@ async function AccountsContent({ searchParams }: { searchParams: Params }) {
       overview={overview}
       assignable={assignable}
       initialDetail={initialDetail}
-      // Hanya PENGELOLA yang dapat ditugaskan
       initialAssign={assignTarget?.role === "PENGELOLA" ? assignTarget : null}
       routes={{ destinations: ADMIN_ROUTES.destinations, businessVerification: ADMIN_ROUTES.businessVerification }}
       actions={{

@@ -9,7 +9,6 @@ import type { DuplicateCandidate } from "@/types/admin";
 const TITLE_ID = "duplikat-judul";
 const DESC_ID = "duplikat-deskripsi";
 
-/** Peringatan kemungkinan duplikat sebelum menyimpan. */
 export default function DuplicateWarningDialog({
   candidates,
   pending,
@@ -19,11 +18,8 @@ export default function DuplicateWarningDialog({
 }: {
   candidates: DuplicateCandidate[] | null;
   pending: boolean;
-  /** Tutup dialog dan kembali ke form untuk memeriksa nama/alamat */
   onReview: () => void;
-  /** Tetap simpan */
   onConfirm: () => void;
-  /** Tautan untuk membuka destinasi yang mirip (tab baru) */
   reviewHref: (id: string) => string;
 }) {
   return (
@@ -73,7 +69,7 @@ export default function DuplicateWarningDialog({
             <Button variant="outline" onClick={onReview} disabled={pending}>
               Periksa lagi
             </Button>
-            <Button onClick={onConfirm} disabled={pending} aria-busy={pending}>
+            <Button onClick={onConfirm} loading={pending}>
               {pending ? "Menyimpan…" : "Tetap simpan"}
             </Button>
           </div>

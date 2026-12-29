@@ -14,7 +14,6 @@ import { RowAction, UsageCount } from "./shared";
 import type { ListControls, MasterDataActions, MasterDataRoutes, Notify } from "./types";
 import { useFocusHeadingAfterDelete } from "./useFocusHeadingAfterDelete";
 
-/** Tab "Kecamatan": tambah, ubah nama, dan hapus kecamatan yang tidak dipakai. */
 export default function DistrictSection({
   districts,
   controls,
@@ -28,7 +27,6 @@ export default function DistrictSection({
   actions: Pick<MasterDataActions, "saveDistrict" | "deleteDistrict">;
   notify: Notify;
 }) {
-  /** null = tambah baru */
   const dialog = useDialogTarget<DistrictMaster | null>();
   const deleteDialog = useDialogTarget<DistrictMaster>();
   const latest = (d: DistrictMaster | null) => (d ? (districts.find((x) => x.id === d.id) ?? d) : null);

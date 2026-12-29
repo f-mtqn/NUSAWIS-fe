@@ -8,10 +8,6 @@ import FilterPanel from "./FilterPanel";
 
 const TITLE_ID = "filter-drawer-title";
 
-/**
- * Mobile & tablet (< lg): tombol "Filter pencarian" + jumlah filter aktif,
- * membuka panel filter di Dialog (bottom sheet di mobile, panel kanan di tablet).
- */
 export default function MobileFilterButton({
   options,
   filters,

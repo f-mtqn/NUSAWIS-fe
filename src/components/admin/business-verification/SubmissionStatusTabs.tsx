@@ -7,10 +7,6 @@ import type { BusinessStatusFilter, BusinessSubmissionListResult } from "@/types
 import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
 
-/**
- * Penghitung status bergaya tab bergaris bawah (desain): "Semua · 44", "PENDING · 12", …
- * Langsung diterapkan saat diklik. Pada layar sempit dapat digeser horizontal.
- */
 export default function SubmissionStatusTabs({
   counts,
   active,

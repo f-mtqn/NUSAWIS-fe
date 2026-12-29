@@ -1,7 +1,3 @@
-/**
- * Logika murni area Pengelola Wisata: parameter URL, keramaian, dan validasi
- * form. Tanpa React / sumber data — dipakai klien, server page, dan Server Action.
- */
 import { LIMITS } from "@/lib/admin-destination-form";
 import { isPhone } from "@/lib/phone";
 import type { BusinessStatusFilter, CrowdLevel } from "@/types/admin";
@@ -32,7 +28,6 @@ export function parsePageParam(value?: string | string[]): number {
   return Number.isFinite(page) && page > 0 ? page : 1;
 }
 
-/** Query string area pengelola; nilai bawaan tidak ditulis. */
 export function pengelolaSearch({ destinationId, page }: { destinationId?: string; page?: number }) {
   const params = new URLSearchParams();
   if (destinationId) params.set(DESTINATION_PARAM, destinationId);
@@ -44,7 +39,6 @@ export function pengelolaSearch({ destinationId, page }: { destinationId?: strin
 export const pengelolaHref = (path: string, options: { destinationId?: string; page?: number } = {}) =>
   `${path}${pengelolaSearch(options)}`;
 
-/** ?status=pending|approved|rejected → filter; nilai lain = ALL. */
 export function parseBusinessStatus(value?: string | string[]): BusinessStatusFilter {
   const raw = first(value)?.toLowerCase();
   if (raw === "pending") return "PENDING";
@@ -55,7 +49,6 @@ export function parseBusinessStatus(value?: string | string[]): BusinessStatusFi
 
 /* ---------- Keramaian ---------- */
 
-/** Teks legenda, mis. "40–75% (termasuk batas)". */
 export function crowdLegend(rule: CrowdRule): { level: CrowdLevel; range: string }[] {
   return [
     { level: "SEPI", range: `<${rule.quietBelow}%` },
@@ -66,7 +59,6 @@ export function crowdLegend(rule: CrowdRule): { level: CrowdLevel; range: string
 
 /* ---------- Input pengunjung ---------- */
 
-/** Pesan error (string) atau null bila valid. */
 export function validateVisitorCount({
   type,
   count,
@@ -103,7 +95,6 @@ export function coerceVisitorEntryInput(
 
 const isTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
-/** Batas sama dengan backend (DestinationUpdate); semua isian boleh dikosongkan. */
 export function validateDestinationInfoInput(input: DestinationInfoInput): DestinationInfoErrors {
   const errors: DestinationInfoErrors = {};
 

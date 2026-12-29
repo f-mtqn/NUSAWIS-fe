@@ -21,12 +21,6 @@ import {
 import type { ItineraryMutationResult } from "@/types/public";
 import { isUuid } from "@/utils/uuid";
 
-/*
- * Server Action itinerary. Semua input divalidasi ulang di server karena
- * Server Action bisa dipanggil langsung tanpa melewati UI.
- */
-
-/** Nama field backend -> nama field form frontend. */
 const FIELD_NAMES: Record<string, string> = {
   title: "title",
   start_date: "startDate",
@@ -49,7 +43,6 @@ function toFailure(error: unknown): ItineraryMutationResult {
         if (name) fieldErrors[name] = text;
         else other.push(text);
       }
-      // 422 tanpa field yang dikenali (mis. jadwal bentrok): tampilkan pesan spesifiknya.
       const message = other.length > 0 ? other[0] : error.message;
       return { ok: false, message, fieldErrors };
     }

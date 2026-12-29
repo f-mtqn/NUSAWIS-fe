@@ -15,7 +15,6 @@ import { formatDateTimeWib } from "@/utils/format";
 import BusinessFormCard from "./BusinessFormCard";
 import { focusFirstProfileError, toProfileFormValues, trimProfileInput } from "./types";
 
-/** Form Profil Usaha: validasi klien + simpan via Server Action. */
 export default function ProfilView({
   business,
   categories,
@@ -24,7 +23,6 @@ export default function ProfilView({
 }: {
   business: BusinessProfile;
   categories: ReferenceOption[];
-  /** Foto pertama di galeri */
   coverUrl?: string;
   save: (request: BusinessProfileInput) => Promise<SaveBusinessProfileResult>;
 }) {

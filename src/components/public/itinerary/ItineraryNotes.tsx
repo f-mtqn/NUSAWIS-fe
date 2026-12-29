@@ -4,13 +4,12 @@ import { useEffect, useState } from "react";
 import PublicIcon from "@/components/public/PublicIcon";
 import { takeItineraryNotes } from "@/lib/itinerary-notice";
 
-/** Catatan penyusunan otomatis (mis. budget kurang), tampil sekali setelah itinerary dibuat. */
 export default function ItineraryNotes({ itineraryId }: { itineraryId: string }) {
   const [notes, setNotes] = useState<string[]>([]);
 
   useEffect(() => {
     const stored = takeItineraryNotes(itineraryId);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sekali saat dibuka, dari sessionStorage
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (stored.length > 0) setNotes(stored);
   }, [itineraryId]);
 

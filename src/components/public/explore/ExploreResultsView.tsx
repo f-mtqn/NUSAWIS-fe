@@ -6,7 +6,6 @@ import ResultsGrid from "./ResultsGrid";
 import ResultsHeader from "./ResultsHeader";
 import SortControls from "./SortControls";
 
-/** Area hasil Jelajahi: jumlah, ringkasan filter, grid kartu / kosong, paginasi. */
 export default function ExploreResultsView({
   result,
   options,

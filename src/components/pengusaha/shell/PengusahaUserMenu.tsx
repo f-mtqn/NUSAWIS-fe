@@ -8,7 +8,6 @@ import { Dropdown, dropdownItemClass } from "@/components/ui/Dropdown";
 import { PENGUSAHA_ROUTES } from "@/lib/pengusaha-navigation";
 import type { UserOut } from "@/types/auth";
 
-/** Tombol akun topbar: "Rani ▾" + menu profil / situs utama / keluar. */
 export default function PengusahaUserMenu({ user }: { user: UserOut }) {
   const { logout } = useAuth();
   return (

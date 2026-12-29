@@ -17,7 +17,6 @@ import {
   formatTimeWib,
 } from "@/utils/format";
 
-/** Ringkasan operasional destinasi yang ditugaskan kepada pengelola. */
 export default function RingkasanView({ data }: { data: RingkasanData }) {
   const { destination, visits, today, pending } = data;
   const { crowd, rating } = destination;

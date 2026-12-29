@@ -27,12 +27,6 @@ import { ApiError } from "@/services/api";
 import { apiErrorMessage } from "@/services/backend";
 import type { AccountMutationResult } from "@/types/admin";
 
-/*
- * Server Action Kelola Akun & Peran. Input divalidasi ulang dan aturan sensitif
- * (akun sendiri, ADMIN aktif terakhir) dicek di server memakai aturan yang sama
- * dengan klien.
- */
-
 const INVALID: AccountMutationResult = { ok: false, reason: "not_found", message: "Akun tidak valid." };
 
 function toFailure(error: unknown): AccountMutationResult {

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-/** Lebar & padding konten yang sama untuk Navbar, Footer, dan halaman. */
 export default function Container({
   children,
   className = "",

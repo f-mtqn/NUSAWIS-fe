@@ -3,17 +3,15 @@ import { Skeleton } from "@/components/ui/States";
 import { requireBusinessUser } from "@/services/pengusaha";
 import PengusahaUserMenu from "./PengusahaUserMenu";
 
-/** Null bila backend tidak terjangkau: shell tetap tampil, error ditampilkan halaman. */
 async function loadUser() {
   try {
     return await requireBusinessUser();
   } catch (error) {
-    unstable_rethrow(error); // redirect ke halaman masuk
+    unstable_rethrow(error);
     return null;
   }
 }
 
-/** Slot server untuk menu akun di topbar Dashboard Usaha. */
 export async function PengusahaUserMenuSlot() {
   const user = await loadUser();
   return user ? <PengusahaUserMenu user={user} /> : <PengusahaUserMenuFallback />;
@@ -27,7 +25,6 @@ export function PengusahaUserMenuFallback() {
   );
 }
 
-/** Slot server untuk identitas pemilik di kepala sidebar. */
 export async function PengusahaSidebarProfileSlot() {
   const user = await loadUser();
   if (!user) return <PengusahaSidebarProfileFallback />;

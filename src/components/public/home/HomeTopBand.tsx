@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
 import Container from "@/components/layouts/Container";
 
-/**
- * Pita atas Beranda (latar abu lembut selebar layar): pencarian, hero, kategori.
- * Dipakai juga oleh skeleton & error state supaya kerangka halaman tetap sama.
- * Desktop memakai padding lebih kecil agar hero tampil lebih lebar dari konten.
- */
 export default function HomeTopBand({ children }: { children: ReactNode }) {
   return (
     <div className="border-b border-slate-200/70 bg-surface">

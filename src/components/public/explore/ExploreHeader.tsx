@@ -2,7 +2,6 @@ import Link from "next/link";
 import PublicIcon from "@/components/public/PublicIcon";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 
-/** Judul halaman Jelajahi dengan tombol kembali ke Beranda. */
 export default function ExploreHeader({
   title = "Jelajahi Kabupaten ABC",
   subtitle = "Temukan destinasi dan layanan untuk perjalanan Anda.",

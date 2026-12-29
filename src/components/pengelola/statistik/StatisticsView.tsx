@@ -6,10 +6,6 @@ import type { ManagedDestination, PengelolaStatistics } from "@/types/pengelola"
 import { formatDecimal1, formatNumber } from "@/utils/format";
 import PeriodCard from "./PeriodCard";
 
-/**
- * Statistik destinasi: periode, 3 KPI, dan kunjungan harian. Kata kunci pencarian dan tren
- * rating harian per destinasi belum disediakan backend (SearchTermsCard, RatingTrendCard).
- */
 export default function StatisticsView({
   data,
   destination,

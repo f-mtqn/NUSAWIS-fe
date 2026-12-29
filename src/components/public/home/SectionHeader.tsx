@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** Judul + subjudul section Beranda. `id` dipakai untuk aria-labelledby. */
 export default function SectionHeader({
   id,
   title,

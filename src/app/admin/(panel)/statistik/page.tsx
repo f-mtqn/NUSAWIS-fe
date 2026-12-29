@@ -13,11 +13,6 @@ export const metadata: Metadata = { title: "Statistik & KPI" };
 
 type Params = PageProps<"/admin/statistik">["searchParams"];
 
-/**
- * Statistik & KPI: kunjungan, pencarian, rating, dan peringkat destinasi
- * untuk seluruh Kabupaten ABC. Header statis langsung tampil; data bergantung
- * query string (?hari&halaman) sehingga di-stream di dalam Suspense.
- */
 export default function AdminStatisticsPage({ searchParams }: PageProps<"/admin/statistik">) {
   return (
     <>
@@ -46,13 +41,11 @@ async function StatisticsContent({ searchParams }: { searchParams: Params }) {
 
   let data: [StatisticsOverview, DestinationRankingResult];
   try {
-    // Satu periode untuk semua blok → KPI, grafik, dan peringkat selalu konsisten
     data = await Promise.all([
       getStatistics(state.days),
       getDestinationRanking(state.days, state.page),
     ]);
   } catch (error) {
-    // Pesan error server hanya ditampilkan saat development
     const message = process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <StatisticsErrorState message={message} resetHref={ADMIN_ROUTES.statistics} />;
   }

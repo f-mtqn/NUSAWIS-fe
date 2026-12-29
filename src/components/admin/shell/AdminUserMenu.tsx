@@ -8,7 +8,6 @@ import LogoutButton from "@/components/shell/LogoutButton";
 import { logoutAdminAction } from "@/services/auth/workspace-actions";
 import AdminIcon from "./AdminIcon";
 
-/** Tombol akun di topbar: "Sinta · ADMIN ▾" + menu Profil / Situs utama / Keluar. */
 export default function AdminUserMenu({ profile }: { profile: WorkspaceUser }) {
   const initial = profile.name.charAt(0).toUpperCase();
 

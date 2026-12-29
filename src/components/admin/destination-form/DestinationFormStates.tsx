@@ -8,7 +8,6 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 
-/** Kerangka saat data referensi / detail sedang dimuat. */
 export function DestinationFormSkeleton() {
   return (
     <div aria-busy="true" aria-label="Memuat form destinasi" className="xl:grid xl:grid-cols-[minmax(0,1fr)_15rem] xl:gap-6">
@@ -30,7 +29,6 @@ export function DestinationFormSkeleton() {
   );
 }
 
-/** ?ubah=<id> tidak ditemukan. */
 export function DestinationNotFound({ id, backHref, createHref }: { id: string; backHref: string; createHref: string }) {
   return (
     <Card className="flex flex-col items-center px-6 py-12 text-center sm:py-16">
@@ -56,7 +54,6 @@ export function DestinationNotFound({ id, backHref, createHref }: { id: string; 
   );
 }
 
-/** Data referensi form gagal dimuat. */
 export function DestinationFormError({ message, backHref }: { message?: string; backHref: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();

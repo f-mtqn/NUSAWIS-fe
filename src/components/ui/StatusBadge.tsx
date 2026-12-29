@@ -19,7 +19,6 @@ const DOTS: Record<BadgeTone, string> = {
   danger: "bg-danger",
 };
 
-/** Badge status generik. Pemetaan status → tone dilakukan oleh pemanggil. */
 export function StatusBadge({
   label,
   tone = "neutral",
@@ -28,7 +27,6 @@ export function StatusBadge({
 }: {
   label: string;
   tone?: BadgeTone;
-  /** Pengganti titik bawaan (mis. simbol keramaian). Harus dekoratif (aria-hidden). */
   icon?: ReactNode;
   className?: string;
 }) {

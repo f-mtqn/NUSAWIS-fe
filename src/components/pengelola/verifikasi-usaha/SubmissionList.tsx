@@ -8,7 +8,6 @@ import BusinessStatusBadge from "@/components/shared/BusinessStatusBadge";
 import type { BusinessSubmissionListItem } from "@/types/admin";
 import { formatDateLong } from "@/utils/format";
 
-/** Daftar pengajuan: tabel berbaris kartu di desktop, kartu bertumpuk di mobile. */
 export default function SubmissionList({
   items,
   onOpen,

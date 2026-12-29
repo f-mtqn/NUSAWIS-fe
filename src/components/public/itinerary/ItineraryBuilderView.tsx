@@ -74,7 +74,6 @@ const signatureOf = (itinerary: Itinerary) =>
     })),
   });
 
-/** Builder itinerary: form perjalanan, jadwal multi-hari, dan ringkasan budget. */
 export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderData }) {
   const router = useRouter();
   const initial = toDraft(data.itinerary);
@@ -118,7 +117,6 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
 
   function requestRange(startDate: string, endDate: string) {
     if (dateRangeLength(startDate, endDate) > ITINERARY_MAX_DAYS) {
-      // Tetap tampilkan nilai agar pesan validasi rentang muncul; hari lama dipertahankan.
       setDraft((current) => ({ ...current, startDate, endDate }));
       return;
     }
@@ -198,7 +196,6 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
     return updated;
   }
 
-  /** Simpan draft ke backend. Return itinerary tersimpan, atau null kalau gagal. */
   async function saveDraft(): Promise<Itinerary | null> {
     setFailure("");
     const parsed = parseItinerarySaveInput(draft);
@@ -216,7 +213,6 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
     return null;
   }
 
-  /** Simpan lalu kembali ke daftar. Dialog proses tetap tampil sampai daftar terbuka. */
   async function handleSave() {
     setPending(true);
     const saved = await saveDraft();
@@ -228,7 +224,6 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
     backToList();
   }
 
-  /** Acak ulang jadwal otomatis. Perubahan yang belum disimpan disimpan dulu supaya tidak hilang. */
   async function handleRegenerate(input: ItineraryRegenerateInput): Promise<boolean> {
     setSmartPending(true);
     try {
@@ -248,7 +243,6 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
     }
   }
 
-  /** Ganti satu destinasi dengan alternatif dari sistem. */
   async function handleReroll(dayIndex: number, stopIndex: number) {
     const stop = draft.days[dayIndex]?.stops[stopIndex];
     if (!stop) return;
@@ -283,7 +277,6 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
   }
 
   function backToList() {
-    // Navigasi penuh supaya daftar selalu membaca store terbaru.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/itinerary");
   }

@@ -14,7 +14,6 @@ export const metadata: Metadata = {
 export default function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Container>
-      {/* Background tetap viewport-sized, tidak terpengaruh tinggi konten */}
       <div className="fixed inset-0 -z-10">
         <Image
           src="/assets/bg-1.jpg"
@@ -37,7 +36,6 @@ export default function RegisterPage({ searchParams }: { searchParams: SearchPar
   );
 }
 
-/** ?redirect= hanya diteruskan bila tujuannya area publik/Wisatawan (lihat safeWisatawanRedirect). */
 async function RegisterCardWithRedirect({ searchParams }: { searchParams: SearchParams }) {
   const { redirect } = await searchParams;
   return <RegisterCard redirectTo={safeWisatawanRedirect(redirect)} />;

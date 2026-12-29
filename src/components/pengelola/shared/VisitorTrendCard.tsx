@@ -6,10 +6,6 @@ import type { DailyValue } from "@/types/admin";
 import { formatDayLabel, formatDayOfMonth, formatNumber } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
-/**
- * Kartu grafik "Pengunjung harian" untuk Ringkasan & Statistik.
- * Angka adalah kunjungan MASUK harian, bukan pengunjung di dalam destinasi.
- */
 export default function VisitorTrendCard({
   id,
   title,

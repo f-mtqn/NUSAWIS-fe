@@ -16,7 +16,6 @@ import ItineraryCard from "./ItineraryCard";
 import ItinerarySearch from "./ItinerarySearch";
 import RenameItineraryDialog from "./RenameItineraryDialog";
 
-/** Halaman daftar itinerary: pencarian, kartu, dan dialog tindakan. */
 export default function ItineraryListView({
   initialItems,
   categories = [],
@@ -35,10 +34,9 @@ export default function ItineraryListView({
   const [deleteTarget, setDeleteTarget] = useState<ItineraryListItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Pesan dari builder, mis. setelah menyimpan itinerary.
   useEffect(() => {
     const notice = takeItineraryNotice();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sekali saat dibuka, dari sessionStorage
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (notice) setToast(notice);
   }, []);
 
@@ -48,10 +46,7 @@ export default function ItineraryListView({
 
   function handleCreated(itinerary: ItineraryListItem, openBuilder: boolean, message: string, notes?: string[]) {
     if (openBuilder) {
-      // Catatan itinerary cerdas (mis. budget kurang) ditampilkan di halaman jadwal.
       if (notes && notes.length > 0) leaveItineraryNotes(itinerary.id, notes);
-      // Navigasi penuh agar daftar terbaru terbaca saat kembali. Dialog proses tetap tampil sampai pindah.
-      // Dibuat otomatis → tampilan baca (termasuk catatannya); dibuat kosong → form edit jadwal.
       window.location.assign(itineraryHref(itinerary.slug, { edit: !itinerary.preferences }));
       return;
     }

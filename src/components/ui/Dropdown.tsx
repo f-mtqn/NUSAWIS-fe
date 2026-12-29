@@ -11,13 +11,6 @@ import {
 } from "react";
 import { cn } from "@/utils/cn";
 
-/**
- * Menu dropdown yang aksesibel (pola WAI-ARIA "menu button"):
- * - klik / Enter / Spasi / ↓ membuka, Esc & klik di luar menutup
- * - ↑ ↓ Home End berpindah antar item, fokus kembali ke tombol saat ditutup
- * Item di dalam `children` cukup elemen dengan role="menuitem" / "menuitemradio";
- * menu tertutup otomatis setelah item diklik (event delegation).
- */
 export function Dropdown({
   label,
   trigger,
@@ -26,13 +19,11 @@ export function Dropdown({
   align = "end",
   children,
 }: {
-  /** Label aksesibel tombol */
   label: string;
   trigger: ReactNode;
   triggerClassName?: string;
   panelClassName?: string;
   align?: "start" | "end";
-  /** Item menu. Mengklik elemen ber-role menuitem* otomatis menutup menu. */
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -51,7 +42,6 @@ export function Dropdown({
     if (restoreFocus) buttonRef.current?.focus();
   }, []);
 
-  // Fokus ke item terpilih / pertama saat dibuka
   useEffect(() => {
     if (!open) return;
     const list = items();
@@ -59,7 +49,6 @@ export function Dropdown({
     (checked ?? list[0])?.focus();
   }, [open]);
 
-  // Klik di luar menutup menu
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -144,6 +133,5 @@ export function Dropdown({
   );
 }
 
-/** Kelas standar untuk item menu. */
 export const dropdownItemClass =
   "flex w-full min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none transition-colors hover:bg-slate-100 focus-visible:bg-primary-soft focus-visible:text-primary-strong focus-visible:outline-none";

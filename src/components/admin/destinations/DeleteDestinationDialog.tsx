@@ -3,7 +3,6 @@
 import FormDialog from "@/components/ui/FormDialog";
 import type { DestinationListItem } from "@/types/admin";
 
-/** Konfirmasi hapus satu destinasi (soft delete, bisa dipulihkan). */
 export default function DeleteDestinationDialog({
   destination,
   open,

@@ -15,14 +15,12 @@ function ReasonIcon({ kind }: { kind: RecommendationReasonKind }) {
   return <PublicIcon name={name} className="h-4 w-4" />;
 }
 
-/** Dialog penjelasan personalisasi; peringkat bukan skor kualitas. */
 export default function RecommendationReasonDialog({
   recommendation,
   favorite,
   onClose,
 }: {
   recommendation: PersonalRecommendation;
-  /** Status favorit saat ini (bisa berubah setelah dialog dibuka dari kartu). */
   favorite: boolean;
   onClose: () => void;
 }) {

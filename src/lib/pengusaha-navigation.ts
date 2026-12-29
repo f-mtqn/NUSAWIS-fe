@@ -1,6 +1,5 @@
 import type { WorkspaceNavItem } from "./workspace-navigation";
 
-/** Rute Dashboard Usaha (Pemilik Usaha). */
 export const PENGUSAHA_HOME = "/usaha-saya";
 
 export const PENGUSAHA_ROUTES = {

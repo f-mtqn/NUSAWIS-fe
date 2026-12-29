@@ -1,8 +1,6 @@
 import type { CrowdThresholdsInput, MasterDataMutationResult, MasterNameInput } from "@/types/admin";
 
-/** Server Action yang disuntikkan halaman; komponen tidak tahu implementasinya. */
 export interface MasterDataActions {
-  /** save*: tanpa id = tambah */
   saveCategory: (request: { id?: string; input: MasterNameInput }) => Promise<MasterDataMutationResult>;
   deleteCategory: (request: { id: string }) => Promise<MasterDataMutationResult>;
   saveDistrict: (request: { id?: string; input: MasterNameInput }) => Promise<MasterDataMutationResult>;
@@ -13,11 +11,9 @@ export interface MasterDataActions {
 }
 
 export interface MasterDataRoutes {
-  /** Kelola Destinasi; disaring lewat ?kategori= / ?kecamatan= */
   destinations: string;
 }
 
-/** Pencarian & halaman milik satu tab daftar */
 export interface ListControls {
   search: string;
   page: number;

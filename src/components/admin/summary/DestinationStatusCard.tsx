@@ -9,7 +9,6 @@ import { cn } from "@/utils/cn";
 import { formatDateLong, formatNumber, formatPercent } from "@/utils/format";
 import { DESTINATION_STATUS_META, DESTINATION_STATUS_ORDER } from "@/components/admin/status";
 
-/** Kartu "Status destinasi": total + komposisi DRAFT / VERIFIED / PUBLISHED. */
 export default function DestinationStatusCard({
   total,
   byStatus,

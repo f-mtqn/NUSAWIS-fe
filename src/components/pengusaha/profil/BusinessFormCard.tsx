@@ -14,7 +14,6 @@ import { BUSINESS_LIMITS } from "@/lib/pengusaha";
 import { PENGUSAHA_ROUTES } from "@/lib/pengusaha-navigation";
 import { cn } from "@/utils/cn";
 
-/** Kartu form "Data usaha" + destinasi terkait + foto utama. */
 export default function BusinessFormCard({
   business,
   coverUrl,

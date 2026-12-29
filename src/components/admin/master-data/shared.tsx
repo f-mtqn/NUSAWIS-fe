@@ -4,7 +4,6 @@ import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
 import type { CellLayout } from "./MasterDataTable";
 
-/** Jumlah pemakaian; tertaut ke Kelola Destinasi yang sudah tersaring bila ada `href`. */
 export function UsageCount({ count, href, label }: { count: number; href?: string; label: string }) {
   const text = `${formatNumber(count)} destinasi`;
   if (!href || count === 0) return <span className={cn(count === 0 && "text-muted")}>{text}</span>;
@@ -19,7 +18,6 @@ export function UsageCount({ count, href, label }: { count: number; href?: strin
   );
 }
 
-/** Tombol aksi baris: gaya tautan di tabel, tombol bergaris di kartu mobile. */
 export function RowAction({
   layout,
   onClick,
@@ -32,7 +30,6 @@ export function RowAction({
   layout: CellLayout;
   onClick: () => void;
   children: ReactNode;
-  /** Label lengkap untuk pembaca layar, mis. "Ubah deskripsi Kuliner" */
   label?: string;
   disabled?: boolean;
   tone?: "primary" | "danger";

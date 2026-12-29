@@ -2,10 +2,6 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import BusinessStatusBadge from "@/components/shared/BusinessStatusBadge";
 import type { BusinessSubmissionStatus } from "@/types/admin";
 
-/**
- * Banner kepemilikan yang tampil di semua view:
- * "✓ Hanya usaha milik Anda · Warung Rasa Desa · APPROVED".
- */
 export default function OwnershipBanner({
   businessName,
   status,

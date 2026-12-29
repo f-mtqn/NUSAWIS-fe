@@ -37,13 +37,6 @@ import CreateAccountDialog from "./CreateAccountDialog";
 import type { AccountActions, AccountFeedback, AccountRoutes } from "./types";
 import { useAccountMutation } from "./useAccountMutation";
 
-/**
- * Orkestrator halaman Kelola Akun & Peran (klien).
- * - Filter & halaman di URL → server mengambil data lewat service layer.
- * - ?lihat=<id> memuat detail akun dari server; ?tugaskan=<id> membuka panel penugasan.
- * - Perubahan peran & penonaktifan lewat dialog konfirmasi; mengaktifkan kembali
- *   langsung disimpan dengan opsi "Urungkan".
- */
 export default function AccountsView({
   result,
   state,
@@ -83,7 +76,6 @@ export default function AccountsView({
     startNavigation(() => router.push(`${pathname}${searchFor({ ...query, page: 1, ...patch })}`, { scroll: false }));
   };
 
-  // Perbarui URL tanpa memuat ulang data (panel dapat dibagikan / di-refresh)
   const replacePanelInUrl = (panel: { viewId?: string; assignId?: string }) =>
     window.history.replaceState(null, "", `${pathname}${searchFor(query, panel)}`);
 
@@ -255,8 +247,10 @@ export default function AccountsView({
                     type="button"
                     onClick={feedback.action.onClick}
                     disabled={statusMutation.pending}
-                    className="whitespace-nowrap underline underline-offset-2 hover:no-underline disabled:opacity-60"
+                    aria-busy={statusMutation.pending || undefined}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap underline underline-offset-2 hover:no-underline disabled:opacity-60"
                   >
+                    {statusMutation.pending && <AdminIcon name="refresh" className="h-3.5 w-3.5 animate-spin" />}
                     {feedback.action.label}
                   </button>
                 </>

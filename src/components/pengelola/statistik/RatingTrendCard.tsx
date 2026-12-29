@@ -6,10 +6,6 @@ import { SectionCard } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import { formatDayLabel, formatDayOfMonth, formatDecimal1 } from "@/utils/format";
 
-/**
- * Grafik tren rating kumulatif dengan sumbu 4,0–5,0.
- * BELUM DIPASANG: backend belum punya datanya per destinasi.
- */
 export default function RatingTrendCard({
   daily,
   destinationName,

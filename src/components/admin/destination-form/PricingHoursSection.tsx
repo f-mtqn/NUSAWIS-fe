@@ -23,7 +23,6 @@ export default function PricingHoursSection({
   form: FormBindings;
   weekdays: { id: Weekday; name: string; short: string }[];
   facilities: ReferenceOption[];
-  /** Jam tersimpan berbeda antarhari, mis. "Senin–Jumat 08.00–17.00 · Sabtu–Minggu 07.00–18.00" */
   variedHours?: string;
 }) {
   const { values, setValue, errorFor, touch, disabled } = form;
@@ -167,7 +166,6 @@ function PriceInput({
           invalid={Boolean(error)}
           value={formatThousands(values[field])}
           disabled={disabled}
-          // Simpan digit saja; tampilan diberi pemisah ribuan
           onChange={(e) => setValue(field, e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 10))}
           onBlur={() => {
             touch("price.min");

@@ -1,15 +1,12 @@
 import type { AdminIconName } from "@/components/admin/shell/AdminIcon";
 
-/** Item navigasi yang dipakai bersama oleh area Pengelola Wisata & Dashboard Usaha. */
 export interface WorkspaceNavItem {
   label: string;
   href: string;
   icon: AdminIconName;
-  /** "logout" = dirender sebagai tombol Server Action (bila shell menyediakannya). */
   kind?: "logout";
 }
 
-/** Item aktif = kecocokan terpanjang agar subhalaman tidak mengaktifkan induknya. */
 export function findActiveWorkspaceNavHref(
   pathname: string,
   items: WorkspaceNavItem[],

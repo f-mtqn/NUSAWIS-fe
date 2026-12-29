@@ -1,12 +1,8 @@
 "use client";
 
 import { useTransition, type ReactNode } from "react";
+import Spinner from "@/components/ui/Spinner";
 
-/**
- * Tombol "Keluar" yang memanggil Server Action logout per peran (menghapus cookie
- * sesi lalu mengalihkan ke halaman masuk area). Dipanggil lewat transition, bukan
- * <form>, agar tetap jalan walau menu dropdown langsung tertutup saat diklik.
- */
 export default function LogoutButton({
   action,
   className,
@@ -15,7 +11,6 @@ export default function LogoutButton({
 }: {
   action: () => Promise<void>;
   className?: string;
-  /** "menuitem" saat berada di dalam Dropdown. */
   role?: "menuitem";
   children: ReactNode;
 }) {
@@ -27,10 +22,14 @@ export default function LogoutButton({
       role={role}
       disabled={pending}
       aria-busy={pending || undefined}
-      onClick={() => startTransition(() => action())}
+      onClick={(event) => {
+        event.stopPropagation();
+        startTransition(() => action());
+      }}
       className={className}
     >
       {children}
+      {pending && <Spinner className="ml-auto" />}
     </button>
   );
 }

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/Button";
 import PhotoTile from "@/components/ui/PhotoTile";
 import type { BusinessGalleryPhoto } from "@/types/pengusaha";
 
-/** Satu foto galeri: urutan, penanda foto utama, keterangan, dan tombol hapus. */
 export default function GalleryPhotoCard({
   photo,
   index,

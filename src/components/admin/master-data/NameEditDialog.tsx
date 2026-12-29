@@ -13,10 +13,6 @@ export interface NameDialogProps {
   onSaved: (message: string) => void;
 }
 
-/**
- * Tambah (tanpa `item`) atau ubah nama kategori / kecamatan / fasilitas.
- * Ketiganya hanya punya satu isian di backend, jadi dialognya sama.
- */
 export default function NameEditDialog({
   item,
   others,
@@ -31,9 +27,7 @@ export default function NameEditDialog({
   children,
 }: NameDialogProps & {
   item: ReferenceOption | null;
-  /** Seluruh data sejenis, untuk memeriksa nama ganda */
   others: ReferenceOption[];
-  /** "kategori" | "kecamatan" | "fasilitas" */
   noun: string;
   limits: { min: number; max: number };
   description: string;

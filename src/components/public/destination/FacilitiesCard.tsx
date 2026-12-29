@@ -1,7 +1,6 @@
 import type { PublicFacility } from "@/types/public";
 import FacilityIcon from "./FacilityIcon";
 
-/** Daftar fasilitas sebagai pill ikon + label. */
 export default function FacilitiesCard({ facilities }: { facilities: PublicFacility[] }) {
   return (
     <section aria-labelledby="fasilitas-destinasi">

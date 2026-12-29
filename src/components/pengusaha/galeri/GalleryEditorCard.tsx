@@ -10,10 +10,6 @@ import type { BusinessGalleryPhoto } from "@/types/pengusaha";
 import { cn } from "@/utils/cn";
 import { formatDateTimeWib } from "@/utils/format";
 
-/**
- * Kartu "Susun galeri": counter, panduan, grid foto, dan aksi simpan/batal.
- * BELUM DIPASANG: backend belum punya endpoint untuk mengubah urutan foto usaha.
- */
 export default function GalleryEditorCard({
   items,
   dirty,
@@ -125,7 +121,6 @@ export default function GalleryEditorCard({
   );
 }
 
-/** Satu kartu foto galeri dengan pegangan seret dan kontrol urutan. */
 function SortablePhotoCard({
   photo,
   index,

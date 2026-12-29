@@ -1,9 +1,5 @@
 import { formatDateTimeWib } from "@/utils/format";
 
-/**
- * Kop laporan yang HANYA tampil saat cetak / simpan PDF: judul, periode, cakupan,
- * dan waktu pembaruan data (shell admin & kontrol disembunyikan lewat print:hidden).
- */
 export default function PrintReportHeader({
   periodText,
   scopeText,

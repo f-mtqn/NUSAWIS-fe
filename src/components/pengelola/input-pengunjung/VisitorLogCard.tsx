@@ -6,7 +6,6 @@ import TablePager from "@/components/ui/TablePager";
 import type { CrowdSnapshot, VisitorLogEntry } from "@/types/pengelola";
 import { formatDateLong, formatNumber, formatTimeWib } from "@/utils/format";
 
-/** Tabel riwayat pencatatan hari ini + total di dalam + paginasi. */
 export default function VisitorLogCard({
   entries,
   crowd,

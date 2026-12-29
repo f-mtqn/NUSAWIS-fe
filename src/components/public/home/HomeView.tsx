@@ -7,7 +7,6 @@ import HomeTopBand from "./HomeTopBand";
 import SearchBar from "@/components/public/SearchBar";
 import PopularSection from "./PopularSection";
 
-/** Beranda publik. Murni presentasional: seluruh data datang dari props. */
 export default function HomeView({ data }: { data: HomeData }) {
   return (
     <div className="overflow-x-hidden">

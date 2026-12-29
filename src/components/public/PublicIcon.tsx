@@ -1,6 +1,5 @@
 import type { SVGProps } from "react";
 
-/** Ikon garis untuk situs publik (24×24, stroke = currentColor). Dekoratif secara bawaan. */
 const PATHS = {
   search: "M21 21l-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
@@ -58,7 +57,6 @@ export default function PublicIcon({
   );
 }
 
-/** Bintang terisi (rating). */
 export function StarIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} fill="currentColor">

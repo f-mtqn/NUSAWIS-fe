@@ -1,14 +1,3 @@
-/**
- * Pemetaan state halaman Jelajahi <-> query string URL, plus pencocokan filter.
- * Fungsi murni (tanpa React) sehingga dipakai bersama oleh halaman (server),
- * komponen klien, dan service. URL adalah sumber kebenaran filter & paginasi.
- *
- *   /jelajahi?q=danau&kategori=kuliner&kecamatan=3
- *            &harga=150000&fasilitas=parkir&keramaian=sepi&rating=4.5
- *            &urut=harga-terendah&kelompok=kategori&halaman=2
- *
- * Nilai bawaan tidak ditulis ke URL; nilai tidak valid diabaikan.
- */
 import type {
   CrowdLevel,
   ExploreFilters,
@@ -39,13 +28,10 @@ export const EXPLORE_PARAMS = {
   simulate: "simulate",
 } as const;
 
-/** Skala slider "Harga maksimum". Digeser penuh = "Semua harga"; angka di atasnya bisa diketik. */
 export const EXPLORE_PRICE_SCALE: PriceScale = { min: 0, max: 500_000, step: 5_000 };
 
-/** Batas digit harga yang diketik; masih di bawah batas integer backend. */
 export const PRICE_MAX_DIGITS = 9;
 
-/** "150000" atau "150.000" → 150000; kosong / tidak valid → undefined (semua harga). */
 export function parsePrice(text: string | undefined) {
   const value = text?.trim() ?? "";
   if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(value)) return undefined;
@@ -58,7 +44,6 @@ export const MIN_RATING_OPTIONS: { value: MinRating; label: string }[] = [
   { value: 4.5, label: "4,5+" },
 ];
 
-/** `id` = nilai backend, `slug` = nilai di URL. */
 export const EXPLORE_SORT_OPTIONS: { id: ExploreSort; slug: string; label: string }[] = [
   { id: "relevance", slug: "relevansi", label: "Paling relevan" },
   { id: "name", slug: "nama", label: "Nama A–Z" },
@@ -73,7 +58,6 @@ export const EXPLORE_GROUP_OPTIONS: { id: ExploreGroup; slug: string; label: str
   { id: "district", slug: "kecamatan", label: "Kecamatan" },
 ];
 
-/** Urutan yang dipakai backend bila `sort` tidak dikirim. */
 export const defaultExploreSort = (search?: string): ExploreSort => (search ? "relevance" : "name");
 
 const CROWD_LEVELS: CrowdLevel[] = ["SEPI", "SEDANG", "RAMAI"];
@@ -87,7 +71,6 @@ type RawParams = Record<string, string | string[] | undefined>;
 
 const all = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value : value === undefined ? [] : [value])
-    // Dukung juga bentuk dipisah koma: ?kategori=kuliner,akomodasi
     .flatMap((v) => v.split(","))
     .map((v) => v.trim())
     .filter(Boolean);
@@ -96,7 +79,6 @@ const unique = <T,>(list: T[]) => [...new Set(list)];
 
 export interface ExplorePageState {
   query: ExploreQuery;
-  /** Simulasi mode mock (empty | error | slow), diteruskan saat navigasi */
   simulate?: string;
 }
 
@@ -133,7 +115,6 @@ export function parseExploreParams(params: RawParams): ExplorePageState {
 
 /* ---------- Membangun URL ---------- */
 
-/** Query string ("?..." atau "") dari filter; halaman 1 & nilai bawaan tidak ditulis. */
 export function buildExploreSearch(
   filters: Partial<ExploreFilters>,
   options: { page?: number; simulate?: string } = {}
@@ -160,7 +141,6 @@ export function buildExploreSearch(
 export const buildExploreHref = (filters: Partial<ExploreFilters>, options?: { page?: number; simulate?: string }) =>
   `${EXPLORE_PATH}${buildExploreSearch(filters, options)}`;
 
-/** Jumlah filter aktif (tanpa kata kunci), untuk badge tombol filter mobile. */
 export function countActiveFilters(filters: ExploreFilters) {
   return (
     (filters.categoryId ? 1 : 0) +
@@ -172,12 +152,10 @@ export function countActiveFilters(filters: ExploreFilters) {
   );
 }
 
-/** Kosongkan semua filter; kata kunci, urutan, dan pengelompokan dipertahankan. */
 export const withoutFilters = ({ search, sort, groupBy }: ExploreFilters): Partial<ExploreFilters> => ({ search, sort, groupBy });
 
 /* ---------- Pencocokan ---------- */
 
-/** Huruf kecil, tanpa diakritik & tanda baca, spasi dirapikan. */
 export const normalizeText = (text: string) =>
   text
     .toLowerCase()

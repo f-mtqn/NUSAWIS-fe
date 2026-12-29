@@ -4,10 +4,6 @@ import { useId, type ReactNode } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/utils/cn";
 
-/**
- * Kerangka dialog itinerary: header dengan tombol tutup 44px, isi yang dapat
- * digulir, dan footer aksi. Backdrop selalu transparan + blur.
- */
 export default function ItineraryDialogShell({
   onClose,
   title,
@@ -20,7 +16,6 @@ export default function ItineraryDialogShell({
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
-  /** Menonaktifkan backdrop/Esc/tutup saat aksi berjalan. */
   pending?: boolean;
   size?: "md" | "lg";
   footer?: ReactNode;

@@ -25,7 +25,6 @@ import type { BusinessProfileErrors, BusinessProfileInput } from "@/types/pengus
 const EMPTY_BUSINESS: BusinessProfileInput = { name: "", categoryId: "", address: "", contact: "", description: "" };
 
 
-/** Belum masuk → /login. Isi halaman baru dipasang setelah data akun ada. */
 export default function ProfilePage() {
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -69,7 +68,6 @@ function ProfileContent({ user }: { user: UserOut }) {
   const [bizErr, setBizErr] = useState<string | null>(null);
   const [savingBiz, setSavingBiz] = useState(false);
 
-  // Hanya Wisatawan yang bisa mengajukan usaha (SDD 9.1)
   useEffect(() => {
     if (!isWisatawan) return;
     void getMyBusiness()
@@ -179,7 +177,7 @@ function ProfileContent({ user }: { user: UserOut }) {
             />
             {profileErr && <p className="text-sm text-red-600">{profileErr}</p>}
             {profileMsg && <p className="text-sm text-emerald-700">{profileMsg}</p>}
-            <Button type="submit" disabled={savingProfile}>
+            <Button type="submit" loading={savingProfile}>
               {savingProfile ? "Menyimpan..." : "Simpan Nama"}
             </Button>
           </form>
@@ -210,13 +208,12 @@ function ProfileContent({ user }: { user: UserOut }) {
             />
             <p className="text-xs text-muted">{PASSWORD_HINT}</p>
             {pwErr && <p className="text-sm text-red-600">{pwErr}</p>}
-            <Button type="submit" variant="outline" disabled={savingPw}>
+            <Button type="submit" variant="outline" loading={savingPw}>
               {savingPw ? "Memproses..." : "Ganti Kata Sandi"}
             </Button>
           </form>
         </section>
 
-        {/* Pengajuan Usaha (Khusus Role USER sesuai SDD 9.1) */}
         {isWisatawan && businessState !== "loading" && (
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 className="text-lg font-semibold text-ink">Usaha Saya</h2>
@@ -334,7 +331,7 @@ function ProfileContent({ user }: { user: UserOut }) {
                   <FieldError message={bizFieldErrors.description} />
                 </div>
                 {bizErr && <p className="text-sm text-red-600">{bizErr}</p>}
-                <Button type="submit" disabled={savingBiz}>
+                <Button type="submit" loading={savingBiz}>
                   {savingBiz ? "Mengirim..." : "Ajukan Usaha"}
                 </Button>
               </form>

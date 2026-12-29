@@ -29,14 +29,6 @@ import SubmissionList from "./SubmissionList";
 import SubmissionReviewDrawer from "./SubmissionReviewDrawer";
 import type { BusinessVerificationRoutes, DecideSubmission, VerificationFeedback } from "./types";
 
-/**
- * Orkestrator halaman Verifikasi Usaha (klien).
- * - Filter, status, dan halaman di URL → server mengambil data lewat service layer.
- * - ?tinjau=<id> memuat detail pengajuan dari server dan membuka panel tinjau,
- *   meski pengajuannya di luar halaman/filter aktif.
- * - Keputusan lewat Server Action (`decide`) yang lalu menyegarkan data
- *   (penghitung status, Ringkasan, dan jumlah usaha di Kelola Akun & Peran).
- */
 export default function VerificationView({
   result,
   destinations,
@@ -89,7 +81,6 @@ export default function VerificationView({
     if (heading && heading.getBoundingClientRect().top < 0) heading.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Perbarui URL tanpa memuat ulang data (panel dapat dibagikan / di-refresh)
   const replaceReviewInUrl = (reviewId?: string) =>
     window.history.replaceState(null, "", `${pathname}${searchFor(query, reviewId)}`);
 
@@ -164,7 +155,6 @@ export default function VerificationView({
           )
         }
       >
-        {/* Diumumkan ke pembaca layar saat filter/halaman berubah; teks terlihat ada di footer */}
         <p aria-live="polite" className="sr-only">
           {summary}
         </p>

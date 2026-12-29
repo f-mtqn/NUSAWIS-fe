@@ -1,7 +1,3 @@
-/**
- * Logika murni modul Rekomendasi: filter pilihan umum, ringkasan kategori,
- * dan penjelasan personalisasi. Tanpa React / sumber data.
- */
 import type {
   DestinationCardItem,
   GeneralRecommendationFilter,
@@ -60,7 +56,6 @@ export function filterGeneralRecommendations(
   return filter === "all" ? items : items.filter((destination) => matchesGeneralFilter(destination, filter));
 }
 
-/** 3 Objek Wisata · 2 Kuliner · 2 Akomodasi · ... */
 export function formatCategoryBreakdown(categories: RecommendationCategorySummary[]) {
   return categories.map((item) => `${item.count} ${item.category.name}`).join(" · ");
 }

@@ -4,7 +4,6 @@ import { cn } from "@/utils/cn";
 import DetailButton, { type AuditListProps } from "./DetailButton";
 import { ActionBadge, EntityBadge, RoleTag, WibTime } from "./shared";
 
-/** Tabel catatan aktivitas (≥lg). Kolom terakhir "Rincian" agar header tidak kembar dengan "Aksi". */
 export default function AuditLogTable({ items, loadingId, activeId, disabled, onView }: AuditListProps) {
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200">

@@ -7,7 +7,6 @@ import DestinationCard from "@/components/public/destination/DestinationCard";
 import SectionHeader from "./SectionHeader";
 import { outlinePillClasses } from "@/components/public/styles";
 
-/** Rekomendasi Populer: grid 1 / 2 / 3 kolom (mobile / tablet / desktop). */
 export default function PopularSection({ destinations }: { destinations: DestinationCardItem[] }) {
   return (
     <section aria-labelledby="popular-title">

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { cn } from "@/utils/cn";
 
-/** Catatan informasi di bawah kartu (definisi metrik, cakupan data, dsb.). */
 export default function InfoBanner({
   children,
   className,
@@ -10,7 +9,6 @@ export default function InfoBanner({
 }: {
   children: ReactNode;
   className?: string;
-  /** "muted" = abu-abu lembut, "primary" = sorotan definisi */
   tone?: "muted" | "primary";
 }) {
   return (

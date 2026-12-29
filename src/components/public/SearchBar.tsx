@@ -2,18 +2,12 @@
 
 import Form from "next/form";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { useFormStatus } from "react-dom";
 import PublicIcon from "@/components/public/PublicIcon";
+import Spinner from "@/components/ui/Spinner";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 import { cn } from "@/utils/cn";
 
-/**
- * Pencarian pill bergaya "mengambang" (Beranda & Jelajahi). Memakai
- * <Form action="/jelajahi"> (GET), jadi tetap berfungsi tanpa JavaScript.
- * - Beranda: kueri kosong tidak dikirim (fokus kembali ke input).
- * - Jelajahi: `allowEmpty` agar kueri bisa dihapus; `hiddenFields` membawa
- *   filter aktif sehingga pencarian baru tidak menghapus filter (halaman → 1).
- * Isi awal dari `defaultValue`; beri `key` dari induk agar ikut berubah saat URL berubah.
- */
 export default function SearchBar({
   placeholder = "Cari wisata, kuliner, penginapan...",
   defaultValue = "",
@@ -24,7 +18,6 @@ export default function SearchBar({
   placeholder?: string;
   defaultValue?: string;
   allowEmpty?: boolean;
-  /** Pasangan [nama, nilai] yang ikut dikirim (mis. ["kategori", "kuliner"]) */
   hiddenFields?: [string, string][];
   className?: string;
 }) {
@@ -39,11 +32,9 @@ export default function SearchBar({
       inputRef.current?.focus();
       return;
     }
-    // Kirim versi yang sudah dirapikan; kueri kosong tidak ditulis ke URL
     if (inputRef.current) {
       inputRef.current.value = trimmed;
       inputRef.current.disabled = !trimmed;
-      // Aktifkan lagi setelah data form dibaca (navigasi klien tidak me-reload halaman)
       queueMicrotask(() => inputRef.current && (inputRef.current.disabled = false));
     }
   }
@@ -81,16 +72,26 @@ export default function SearchBar({
         onChange={(e) => setValue(e.target.value)}
         className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-slate-400 focus:outline-none sm:text-base"
       />
-      <button
-        type="submit"
-        className={cn(
-          "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white sm:px-6",
-          "shadow-sm transition-colors hover:bg-primary-hover active:bg-primary-strong",
-          "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
-        )}
-      >
-        Cari
-      </button>
+      <SubmitButton />
     </Form>
+  );
+}
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending || undefined}
+      className={cn(
+        "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white sm:px-6",
+        "shadow-sm transition-colors hover:bg-primary-hover active:bg-primary-strong disabled:opacity-70",
+        "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+      )}
+    >
+      {pending && <Spinner />}
+      Cari
+    </button>
   );
 }

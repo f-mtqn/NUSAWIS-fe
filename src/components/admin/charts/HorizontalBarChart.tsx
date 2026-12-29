@@ -6,17 +6,9 @@ export interface BarDatum {
   id: string;
   label: ReactNode;
   value: number;
-  /** Teks nilai yang tampil; bawaan angka terformat, mis. "600 ulasan" */
   valueText?: string;
 }
 
-/**
- * Diagram batang horizontal tanpa library (Kategori terpopuler, Distribusi rating, …).
- * - Nilai & label selalu tampil sebagai teks (tidak bergantung warna/hover), sehingga
- *   pembaca layar membaca daftar bernomor biasa; batangnya dekoratif.
- * - Batang dengan nilai terbesar disorot warna utama.
- * - Skala sumbu 0 / ½ / maks dibulatkan (5.400 → 6.000; 600 → 600).
- */
 export default function HorizontalBarChart({
   items,
   ariaLabel,
@@ -26,9 +18,7 @@ export default function HorizontalBarChart({
 }: {
   items: BarDatum[];
   ariaLabel: string;
-  /** Tampilkan persentase terhadap total di samping nilai */
   showShare?: boolean;
-  /** Daftar bernomor (peringkat) atau tidak (mis. bintang 5→1) */
   ordered?: boolean;
   className?: string;
 }) {

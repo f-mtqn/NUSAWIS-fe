@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import type { BusinessProduct } from "@/types/pengusaha";
 
-/** Konfirmasi hapus produk dengan backdrop blur (Dialog bersama). */
 export default function DeleteProductDialog({
   open,
   product,

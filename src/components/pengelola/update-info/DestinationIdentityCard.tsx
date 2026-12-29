@@ -1,7 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import type { ManagedDestination } from "@/types/pengelola";
 
-/** Identitas destinasi yang tidak dapat diubah dari panel pengelola. */
 export default function DestinationIdentityCard({ destination }: { destination: ManagedDestination }) {
   return (
     <Card className="rounded-2xl p-4 sm:p-6">

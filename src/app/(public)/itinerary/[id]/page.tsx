@@ -20,11 +20,6 @@ export const metadata: Metadata = {
   description: "Jadwal dan estimasi budget perjalanan Anda.",
 };
 
-/*
- * Itinerary milik user -> tidak diprerender (tanpa generateStaticParams; dengan Cache
- * Components, array kosong membuat build gagal). Halaman ini boleh "blocking" karena id-nya
- * hanya diketahui saat diminta, dan Navbar membaca usePathname() di luar Suspense.
- */
 export const instant = false;
 
 type Params = Promise<{ id: string }>;
@@ -59,7 +54,7 @@ async function ItineraryBuilderContent({ params, searchParams }: { params: Param
   try {
     data = await getPublicItinerary(id, mockSimulation);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       redirect(authHref(PUBLIC_ROUTES.login, itineraryHref(id, { edit: editing })));
     }
     const message =

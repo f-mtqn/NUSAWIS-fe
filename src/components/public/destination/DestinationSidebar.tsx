@@ -2,7 +2,6 @@ import type { PublicDestinationDetail } from "@/types/public";
 import CrowdCard from "./CrowdCard";
 import LocationCard from "./LocationCard";
 
-/** Kolom kanan yang menempel saat scroll di desktop. */
 export default function DestinationSidebar({
   destination,
   generatedAt,

@@ -1,11 +1,5 @@
 @import "tailwindcss";
 
-/*
- * Design tokens (Tailwind v4).
- * Warna utama HANYA didefinisikan di --color-primary. Semua varian (hover,
- * soft, alias brand) diturunkan darinya, jadi cukup ubah satu baris ini untuk
- * mengganti warna utama di seluruh UI.
- */
 @theme {
   --color-primary: #0284c7;
   --color-primary-hover: color-mix(in oklab, var(--color-primary) 85%, black);
@@ -13,7 +7,7 @@
   --color-primary-soft: color-mix(in oklab, var(--color-primary) 8%, white);
   --color-primary-muted: color-mix(in oklab, var(--color-primary) 20%, white);
 
-  /* Alias lama (dipakai halaman auth) — tetap mengikuti --color-primary */
+  /* Alias lama */
   --color-brand: var(--color-primary);
   --color-brand-hover: var(--color-primary-hover);
   --color-brand-soft: var(--color-primary-soft);
@@ -24,7 +18,7 @@
   --color-line: #cbd5e1;
   --color-surface: #f8fafc;
 
-  /* Status semantik (bukan warna utama) */
+  /* Status semantik */
   --color-success: #15803d;
   --color-success-soft: #ecfdf3;
   --color-warning: #b45309;
@@ -33,13 +27,24 @@
   --color-danger-soft: #fef2f2;
 
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Animasi */
+  --animate-nav-progress: nav-progress 1.1s ease-in-out infinite;
+
+  @keyframes nav-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
 }
 
 body {
   @apply bg-white font-sans text-ink antialiased;
 }
 
-/* Hanya berlaku untuk tombol dan link, bukan input/textarea agar tidak bentrok dengan outline-none */
 :focus-visible:not(input):not(textarea):not(select) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

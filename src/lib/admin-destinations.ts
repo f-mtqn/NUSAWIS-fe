@@ -1,10 +1,3 @@
-/**
- * Pemetaan state halaman Kelola Destinasi <-> query string URL.
- * Fungsi murni (tanpa React) sehingga dipakai bersama oleh halaman (server)
- * dan komponen klien. URL adalah sumber kebenaran filter & paginasi.
- *
- *   ?q=danau&kategori=kuliner&kecamatan=aruna&status=draft&halaman=2&tinjau=dst-018
- */
 import type { DestinationListQuery, DestinationStatus, DestinationStatusFilter } from "@/types/admin";
 
 export const DESTINATION_PAGE_SIZE = 10;
@@ -17,14 +10,12 @@ export const DESTINATION_PARAMS = {
   status: "status",
   page: "halaman",
   detail: "tinjau",
-  /** Diisi Form Destinasi setelah simpan berhasil (dibuat | diubah); dihapus dari URL setelah ditampilkan */
   saved: "disimpan",
 } as const;
 
 export type DestinationSavedFlag = "dibuat" | "diubah";
 const SAVED_FLAGS: DestinationSavedFlag[] = ["dibuat", "diubah"];
 
-/** Slug status di URL (huruf kecil, ramah dibagikan). */
 const STATUS_SLUGS: Record<Exclude<DestinationStatusFilter, "ALL">, string> = {
   DRAFT: "draft",
   VERIFIED: "verified",
@@ -35,9 +26,7 @@ const STATUS_SLUGS: Record<Exclude<DestinationStatusFilter, "ALL">, string> = {
 export interface DestinationPageState {
   query: Required<Pick<DestinationListQuery, "status" | "page" | "pageSize">> &
     Pick<DestinationListQuery, "search" | "categoryId" | "districtId">;
-  /** id destinasi yang dibuka di panel detail */
   detailId?: string;
-  /** Destinasi baru saja disimpan dari Form Destinasi */
   saved?: DestinationSavedFlag;
 }
 
@@ -66,7 +55,6 @@ export function parseDestinationParams(params: RawParams): DestinationPageState 
   };
 }
 
-/** Bangun query string ("?..." atau "") dari state; nilai bawaan tidak ditulis. */
 export function buildDestinationSearch(state: {
   query: DestinationListQuery;
   detailId?: string;
@@ -85,10 +73,8 @@ export function buildDestinationSearch(state: {
   return qs ? `?${qs}` : "";
 }
 
-/** Apakah filter selain status/halaman sedang aktif. */
 export const hasFieldFilters = (q: DestinationListQuery) => Boolean(q.search || q.categoryId || q.districtId);
 
-/** Kunci identitas filter; berubah → pilihan baris direset. */
 export const destinationFilterKey = (q: DestinationListQuery) =>
   [q.search ?? "", q.categoryId ?? "", q.districtId ?? "", q.status ?? "ALL"].join("|");
 

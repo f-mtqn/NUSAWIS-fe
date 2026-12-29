@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import {
@@ -14,7 +14,6 @@ import {
 import type { StatisticsPeriod } from "@/types/admin";
 import DateField from "./DateField";
 
-/** Kartu periode laporan: dua tanggal, terapkan periode, atau 7 hari terakhir. */
 export default function PeriodCard({
   destinationId,
   period,
@@ -31,9 +30,12 @@ export default function PeriodCard({
   const [from, setFrom] = useState(period.from);
   const [to, setTo] = useState(period.to);
   const [errors, setErrors] = useState<PeriodErrors>({});
+  const [pending, startTransition] = useTransition();
+  const [action, setAction] = useState<"apply" | "week">("apply");
 
-  const push = (params: URLSearchParams) => {
-    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  const push = (params: URLSearchParams, source: typeof action) => {
+    setAction(source);
+    startTransition(() => router.push(`${pathname}?${params.toString()}`, { scroll: false }));
   };
 
   const apply = () => {
@@ -44,7 +46,7 @@ export default function PeriodCard({
     params.set("destinasi", destinationId);
     params.set("dari", from);
     params.set("sampai", to);
-    push(params);
+    push(params, "apply");
   };
 
   const lastSeven = () => {
@@ -54,7 +56,7 @@ export default function PeriodCard({
     setErrors({});
     const params = new URLSearchParams();
     params.set("destinasi", destinationId);
-    push(params);
+    push(params, "week");
   };
 
   return (
@@ -95,8 +97,10 @@ export default function PeriodCard({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button onClick={apply}>Terapkan periode</Button>
-        <Button variant="outline" onClick={lastSeven}>
+        <Button onClick={apply} loading={pending && action === "apply"} disabled={pending}>
+          Terapkan periode
+        </Button>
+        <Button variant="outline" onClick={lastSeven} loading={pending && action === "week"} disabled={pending}>
           7 hari terakhir
         </Button>
       </div>

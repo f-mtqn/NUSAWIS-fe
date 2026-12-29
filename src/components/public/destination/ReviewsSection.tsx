@@ -18,7 +18,6 @@ import { StarRatingDisplay } from "./StarRating";
 
 const INITIAL_REVIEWS = 5;
 
-/** Ringkasan rating + kartu ulasan + dialog semua ulasan + modal beri rating. */
 export default function ReviewsSection({
   destinationName,
   destinationSlug,

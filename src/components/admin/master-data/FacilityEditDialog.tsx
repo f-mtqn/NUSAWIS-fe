@@ -5,7 +5,6 @@ import type { FacilityMaster } from "@/types/admin";
 import NameEditDialog, { type NameDialogProps } from "./NameEditDialog";
 import type { MasterDataActions } from "./types";
 
-/** Tambah (tanpa `facility`) atau ubah nama fasilitas. */
 export default function FacilityEditDialog({
   facility,
   facilities,
