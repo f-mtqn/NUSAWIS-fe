@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import PublicIcon from "@/components/public/PublicIcon";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { ItineraryStatus, ItinerarySummary } from "@/types/public";
@@ -28,6 +28,13 @@ export function MoneyInput({
   "aria-required"?: true;
 }) {
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Titik ribuan hilang saat fokus, dan itu membatalkan pilihan teks bawaan tombol Tab. Pilih lagi
+  // supaya angka yang diketik mengganti nilai lama, bukan menempel di belakangnya.
+  useLayoutEffect(() => {
+    if (focused) inputRef.current?.select();
+  }, [focused]);
 
   return (
     <div
@@ -42,6 +49,7 @@ export function MoneyInput({
     >
       <span className="shrink-0 pl-3 text-sm font-medium text-muted">Rp</span>
       <input
+        ref={inputRef}
         id={id}
         type="text"
         inputMode="numeric"

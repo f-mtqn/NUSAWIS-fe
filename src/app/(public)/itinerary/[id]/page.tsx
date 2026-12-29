@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Container from "@/components/layouts/Container";
 import ItineraryBuilderView from "@/components/public/itinerary/ItineraryBuilderView";
+import ItineraryReadView from "@/components/public/itinerary/ItineraryReadView";
 import {
   ItineraryBuilderError,
   ItineraryBuilderSkeleton,
 } from "@/components/public/itinerary/ItineraryBuilderStates";
+import { itineraryHref } from "@/lib/public-itinerary";
 import { parsePublicSimulation, toPublicMockSimulation } from "@/lib/public-simulation";
+import { PUBLIC_ROUTES, authHref } from "@/lib/public-routes";
+import { ApiError } from "@/services/api";
 import { getPublicItinerary } from "@/services/public";
 
 export const metadata: Metadata = {
-  title: "Susun itinerary | Nusawis",
-  description: "Susun jadwal dan estimasi budget perjalanan Anda.",
+  title: "Itinerary | Nusawis",
+  description: "Jadwal dan estimasi budget perjalanan Anda.",
 };
 
 /*
@@ -47,6 +51,7 @@ export default function ItineraryBuilderPage({
 async function ItineraryBuilderContent({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   await connection();
   const [{ id }, query] = await Promise.all([params, searchParams]);
+  const editing = query.ubah === "1";
   const simulation = parsePublicSimulation(query.simulate);
   const mockSimulation = toPublicMockSimulation(simulation);
 
@@ -54,6 +59,9 @@ async function ItineraryBuilderContent({ params, searchParams }: { params: Param
   try {
     data = await getPublicItinerary(id, mockSimulation);
   } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      redirect(authHref(PUBLIC_ROUTES.login, itineraryHref(id, { edit: editing })));
+    }
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <ItineraryBuilderError message={message} />;
@@ -61,5 +69,5 @@ async function ItineraryBuilderContent({ params, searchParams }: { params: Param
 
   if (!data) notFound();
 
-  return <ItineraryBuilderView data={data} />;
+  return editing ? <ItineraryBuilderView data={data} /> : <ItineraryReadView data={data} />;
 }

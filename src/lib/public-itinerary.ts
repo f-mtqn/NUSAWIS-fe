@@ -106,6 +106,18 @@ export function formatItineraryDayMonth(date: string) {
   return `${day} ${MONTHS[month - 1]}`;
 }
 
+const weekdayFmt = new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" });
+
+/** Sabtu, 7 November */
+export function formatItineraryWeekday(date: string) {
+  if (!isValidDateString(date)) return "";
+  return `${weekdayFmt.format(new Date(`${date}T00:00:00Z`))}, ${formatItineraryDayMonth(date)}`;
+}
+
+/** Halaman satu itinerary: tampilan baca, atau form ubah jadwal dengan `edit`. */
+export const itineraryHref = (slug: string, { edit = false }: { edit?: boolean } = {}) =>
+  `/itinerary/${slug}${edit ? "?ubah=1" : ""}`;
+
 /** "09:00" → "09.00" */
 export function formatTimeLabel(time: string) {
   return time.replace(":", ".");

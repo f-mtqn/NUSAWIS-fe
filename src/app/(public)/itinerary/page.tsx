@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Container from "@/components/layouts/Container";
 import ItineraryListView from "@/components/public/itinerary/ItineraryListView";
 import { ItineraryListError, ItineraryListSkeleton } from "@/components/public/itinerary/ItineraryListStates";
 import { parsePublicSimulation, toPublicMockSimulation } from "@/lib/public-simulation";
+import { PUBLIC_ROUTES, authHref } from "@/lib/public-routes";
+import { ApiError } from "@/services/api";
 import { getItineraryCategoryOptions, getPublicItineraries } from "@/services/public";
 
 export const metadata: Metadata = {
@@ -39,6 +42,7 @@ async function ItineraryContent({ searchParams }: { searchParams: SearchParams }
   try {
     data = await getPublicItineraries(mockSimulation);
   } catch (error) {
+    if (error instanceof ApiError && error.status === 401) redirect(authHref(PUBLIC_ROUTES.login, "/itinerary"));
     const message =
       process.env.NODE_ENV === "development" && error instanceof Error ? error.message : undefined;
     return <ItineraryListError message={message} />;

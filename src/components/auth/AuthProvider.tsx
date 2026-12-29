@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -87,10 +88,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+const noSubscription = () => () => {};
+
+/**
+ * Halaman di-stream, jadi sebagian baru aktif (hydrate) setelah status login terbaca. Selama
+ * hydrate, status "belum diketahui" dikembalikan agar sama dengan HTML dari server.
+ */
+export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
   if (!ctx) {
     throw new Error("useAuth harus dipakai di dalam AuthProvider.");
   }
-  return ctx;
+  return hydrated ? ctx : { ...ctx, user: null, loading: true };
 }

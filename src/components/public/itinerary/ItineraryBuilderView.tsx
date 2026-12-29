@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   regenerateItineraryAction,
   rerollStopAction,
@@ -11,6 +11,7 @@ import {
 import NoticeToast from "@/components/public/NoticeToast";
 import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
+import { leaveItineraryNotice } from "@/lib/itinerary-notice";
 import {
   backendItemId,
   buildItineraryDays,
@@ -37,6 +38,7 @@ import ItineraryBudgetSummary from "./ItineraryBudgetSummary";
 import ItineraryDaySection from "./ItineraryDaySection";
 import ItineraryDayTabs from "./ItineraryDayTabs";
 import ItineraryDialogShell from "./ItineraryDialogShell";
+import ItineraryProgress from "./ItineraryProgress";
 import ItineraryTripInfoCard from "./ItineraryTripInfoCard";
 import ItineraryValidationBanner from "./ItineraryValidationBanner";
 import SmartItineraryBar from "./SmartItineraryBar";
@@ -90,24 +92,6 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
   const [smartPending, setSmartPending] = useState(false);
   const [rerollingStopId, setRerollingStopId] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
-
-  // Catatan dari "Susunkan itinerary" di halaman daftar (dibawa lewat sessionStorage).
-  useEffect(() => {
-    const key = `itinerary-notes:${data.itinerary.id}`;
-    try {
-      const stored = sessionStorage.getItem(key);
-      if (stored) {
-        sessionStorage.removeItem(key);
-        const parsed: unknown = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          // eslint-disable-next-line react-hooks/set-state-in-effect -- sekali saat dibuka, dari sessionStorage
-          setNotes(parsed.filter((note): note is string => typeof note === "string"));
-        }
-      }
-    } catch {
-      /* sessionStorage tidak tersedia: lewati */
-    }
-  }, [data.itinerary.id]);
 
   const summary = summarizeItinerary(draft);
   const headerParsed = parseItineraryCreateInput({
@@ -222,20 +206,26 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
       setFailure(parsed.message);
       return null;
     }
-    const result = await saveItineraryAction(draft.id, parsed.value);
+    const result = await saveItineraryAction(draft.id, parsed.value).catch(() => null);
+    if (!result) {
+      setFailure("Itinerary belum tersimpan karena server tidak merespons. Coba simpan lagi.");
+      return null;
+    }
     if (result.ok && result.itinerary) return applySaved(result.itinerary);
     setFailure(result.message);
     return null;
   }
 
+  /** Simpan lalu kembali ke daftar. Dialog proses tetap tampil sampai daftar terbuka. */
   async function handleSave() {
     setPending(true);
     const saved = await saveDraft();
-    setPending(false);
-    if (saved) {
-      setToast("Itinerary tersimpan.");
-      router.refresh();
+    if (!saved) {
+      setPending(false);
+      return;
     }
+    leaveItineraryNotice(`Itinerary "${saved.title}" tersimpan.`);
+    backToList();
   }
 
   /** Acak ulang jadwal otomatis. Perubahan yang belum disimpan disimpan dulu supaya tidak hilang. */
@@ -312,11 +302,11 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
         <span aria-hidden="true" className="mx-1.5">
           /
         </span>
-        <span className="text-ink">Builder Itinerary</span>
+        <span className="text-ink">Edit jadwal</span>
       </nav>
 
       <div className="mt-4">
-        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Susun itinerary</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Edit jadwal</h1>
         <p className="mt-2 text-[15px] text-muted sm:text-base">
           {draft.title || "Itinerary"} · Seluruh biaya diisi sebagai estimasi per orang.
         </p>
@@ -505,6 +495,14 @@ export default function ItineraryBuilderView({ data }: { data: ItineraryBuilderD
             Anda memiliki perubahan pada informasi perjalanan atau jadwal yang belum disimpan.
           </p>
         </ItineraryDialogShell>
+      )}
+
+      {pending && (
+        <ItineraryProgress
+          title="Simpan itinerary"
+          message="Menyimpan itinerary…"
+          description="Setelah tersimpan, Anda kembali ke daftar itinerary."
+        />
       )}
 
       <NoticeToast message={toast} onDismiss={() => setToast(null)} />

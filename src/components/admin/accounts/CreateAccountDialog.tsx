@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FormField, inputClasses } from "@/components/ui/FormField";
 import FormDialog from "@/components/ui/FormDialog";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { NAME_MAX_LENGTH, PASSWORD_HINT, PASSWORD_MAX_LENGTH } from "@/lib/account";
 import { ACCOUNT_ROLES, ROLE_META, coerceAccountCreate, validateAccountCreate } from "@/lib/admin-accounts";
 import type { AccountCreateInput } from "@/types/admin";
@@ -98,14 +99,14 @@ export default function CreateAccountDialog({
         hint={errors.password ? undefined : PASSWORD_HINT}
       >
         {(field) => (
-          <input
+          <PasswordInput
             {...field}
-            type="password"
+            label="Kata sandi awal"
             value={form.password}
             maxLength={PASSWORD_MAX_LENGTH}
             autoComplete="new-password"
             onChange={(e) => set({ password: e.target.value })}
-            className={inputClasses({ invalid: Boolean(errors.password), className: "h-11" })}
+            invalid={Boolean(errors.password)}
           />
         )}
       </FormField>

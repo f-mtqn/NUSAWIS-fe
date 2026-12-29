@@ -8,7 +8,7 @@ import PasswordField from "./PasswordField";
 import { ApiError } from "@/services/api";
 import { login, logout } from "@/services/auth";
 import { useAuth } from "./AuthProvider";
-import { PUBLIC_ROUTES, authHref, safeWisatawanRedirect } from "@/lib/public-routes";
+import { PUBLIC_ROUTES, authHref, loginReason, safeWisatawanRedirect } from "@/lib/public-routes";
 
 /** Halaman /login hanya untuk akun Wisatawan (termasuk Pelaku Usaha). */
 const WISATAWAN_ROLE = "USER";
@@ -23,6 +23,7 @@ export default function LoginCard({
 }) {
   const router = useRouter();
   const { setUser } = useAuth();
+  const reason = loginReason(redirectTo);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,6 +76,10 @@ export default function LoginCard({
       <p className="mt-3 text-base text-ink/90">
         Selamat datang kembali. Masuk dengan akun Wisatawan Anda.
       </p>
+
+      {reason && !justRegistered && (
+        <p className="mt-4 rounded-lg bg-brand-soft px-4 py-3 text-sm font-medium text-ink">{reason}</p>
+      )}
 
       {justRegistered && (
         <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">

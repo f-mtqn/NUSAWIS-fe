@@ -1,11 +1,20 @@
+"use client";
+
 import Link from "next/link";
+import { useAuth } from "@/components/auth/AuthProvider";
 import PublicIcon from "@/components/public/PublicIcon";
 import { outlinePillClasses } from "@/components/public/styles";
 import { buttonClasses } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/States";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
 
-/** Ajakan masuk untuk membuka rekomendasi personal. */
+/** Tamu: ajakan masuk. Wisatawan yang sudah masuk: tautan ke rekomendasi personalnya. */
 export default function RecommendationSignInCard() {
+  const { user, loading } = useAuth();
+  if (loading) return <Skeleton className="mt-6 h-44 rounded-2xl" />;
+  // Rekomendasi personal hanya untuk Wisatawan (SDD 9.1)
+  if (user && user.role !== "USER") return null;
+
   const loginHref = `${PUBLIC_ROUTES.login}?redirect=${encodeURIComponent(
     PUBLIC_ROUTES.personalRecommendations
   )}`;
@@ -22,25 +31,29 @@ export default function RecommendationSignInCard() {
 
         <div className="min-w-0">
           <h2 id="rekomendasi-masuk-title" className="text-xl font-semibold tracking-tight text-ink">
-            Masuk untuk rekomendasi personal
+            {user ? "Rekomendasi personal Anda" : "Masuk untuk rekomendasi personal"}
           </h2>
           <p className="mt-2 text-[15px] leading-relaxed text-ink/80">
-            Gunakan akun Wisatawan untuk melihat pilihan yang lebih sesuai dengan minat Anda.
+            {user
+              ? "Lihat pilihan yang disusun dari favorit dan rating Anda."
+              : "Gunakan akun Wisatawan untuk melihat pilihan yang lebih sesuai dengan minat Anda."}
           </p>
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <Link
-              href={loginHref}
+              href={user ? PUBLIC_ROUTES.personalRecommendations : loginHref}
               className={buttonClasses({ className: "h-11 w-full rounded-xl px-5 sm:w-auto" })}
             >
-              Masuk
+              {user ? "Lihat rekomendasi personal" : "Masuk"}
             </Link>
-            <Link
-              href={PUBLIC_ROUTES.register}
-              className={outlinePillClasses("w-full sm:w-auto")}
-            >
-              Daftar sebagai Wisatawan
-            </Link>
+            {!user && (
+              <Link
+                href={PUBLIC_ROUTES.register}
+                className={outlinePillClasses("w-full sm:w-auto")}
+              >
+                Daftar sebagai Wisatawan
+              </Link>
+            )}
           </div>
         </div>
       </div>

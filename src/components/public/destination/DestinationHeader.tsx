@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import LoginRequiredDialog from "@/components/auth/LoginRequiredDialog";
 import PublicIcon from "@/components/public/PublicIcon";
-import { formatRating, PUBLIC_ROUTES } from "@/lib/public-routes";
+import { destinationHref, formatRating, PUBLIC_ROUTES } from "@/lib/public-routes";
 import { getFavoriteSlugs, setDestinationFavorite } from "@/services/public";
 import type { PublicDestinationDetail } from "@/types/public";
 import { cn } from "@/utils/cn";
@@ -14,7 +14,6 @@ import { StarRatingDisplay } from "./StarRating";
 
 /** Judul + metadata destinasi, tombol kembali, dan toggle Favorit. */
 export default function DestinationHeader({ destination }: { destination: PublicDestinationDetail }) {
-  const router = useRouter();
   const { user } = useAuth();
   const { summary } = useDestinationReviews();
   const { id, slug, name, category, district, location } = destination;
@@ -24,6 +23,7 @@ export default function DestinationHeader({ destination }: { destination: Public
   const [checkedFor, setCheckedFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [askLogin, setAskLogin] = useState(false);
   const noticeTimer = useRef<number | null>(null);
 
   const wisatawanId = user?.role === "USER" ? user.id : null;
@@ -61,7 +61,7 @@ export default function DestinationHeader({ destination }: { destination: Public
 
   async function toggleFavorite() {
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(`/destinasi/${slug}`)}`);
+      setAskLogin(true);
       return;
     }
     if (busy) return;
@@ -144,6 +144,13 @@ export default function DestinationHeader({ destination }: { destination: Public
             <p role="status" aria-live="polite" className="mt-1 min-h-4 text-xs text-muted">
               {notice}
             </p>
+            <LoginRequiredDialog
+              open={askLogin}
+              onClose={() => setAskLogin(false)}
+              title="Masuk dulu untuk menyimpan favorit"
+              description={`Favorit tersimpan di akun Anda. Setelah masuk, Anda kembali ke halaman ${name}.`}
+              redirectTo={destinationHref(slug)}
+            />
           </div>
         )}
       </div>

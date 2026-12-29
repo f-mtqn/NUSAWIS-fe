@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { NAV_LINKS } from "@/lib/navigation";
 import Container from "./Container";
+import FooterLinks from "./FooterLinks";
 import { connection } from "next/server";
 
 export default async function Footer() {
@@ -19,15 +18,7 @@ export default async function Footer() {
         </p>
 
         <nav aria-label="Tautan footer" className="mt-6">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {NAV_LINKS.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="text-[15px] text-brand hover:underline">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <FooterLinks />
         </nav>
 
         <div className="mt-6 text-xs leading-5 text-muted">

@@ -15,6 +15,7 @@ import {
 import type { ItineraryCategoryOption, ItineraryListItem, ItineraryPace } from "@/types/public";
 import { cn } from "@/utils/cn";
 import ItineraryDialogShell from "./ItineraryDialogShell";
+import ItineraryProgress from "./ItineraryProgress";
 import { MoneyInput } from "./shared";
 import SmartPreferencesFields from "./SmartPreferencesFields";
 
@@ -45,7 +46,7 @@ export default function CreateItineraryDialog({
   const [participants, setParticipants] = useState(2);
   const [budget, setBudget] = useState(500_000);
   const [openBuilder, setOpenBuilder] = useState(true);
-  const [pending, setPending] = useState(false);
+  const [progress, setProgress] = useState<"creating" | "opening" | null>(null);
   const [failure, setFailure] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -62,23 +63,54 @@ export default function CreateItineraryDialog({
       return;
     }
 
-    setPending(true);
-    const result =
-      mode === "auto" ? await generateItineraryAction(parsed.value) : await createItineraryAction(parsed.value);
-    setPending(false);
-    if (result.ok && result.itinerary) {
-      // Itinerary otomatis selalu dibuka di builder supaya bisa langsung ditinjau / diacak ulang.
-      onCreated(result.itinerary, mode === "auto" || openBuilder, result.message, result.notes);
+    setProgress("creating");
+    const result = await (mode === "auto"
+      ? generateItineraryAction(parsed.value)
+      : createItineraryAction(parsed.value)
+    ).catch(() => null);
+    if (!result) {
+      setProgress(null);
+      setFailure("Itinerary belum terbuat karena server tidak merespons. Coba lagi.");
       return;
     }
+    if (result.ok && result.itinerary) {
+      // Itinerary otomatis selalu dibuka di builder supaya bisa langsung ditinjau / diacak ulang.
+      const opensBuilder = mode === "auto" || openBuilder;
+      if (opensBuilder) setProgress("opening");
+      onCreated(result.itinerary, opensBuilder, result.message, result.notes);
+      return;
+    }
+    setProgress(null);
     setFailure(result.message);
     if (!result.ok) setFieldErrors(result.fieldErrors ?? {});
+  }
+
+  if (progress === "opening") {
+    return (
+      <ItineraryProgress
+        title="Buat itinerary"
+        message="Itinerary jadi! Membuka jadwalnya…"
+        description="Sebentar lagi Anda bisa meninjau dan mengubah jadwalnya."
+      />
+    );
+  }
+  if (progress === "creating") {
+    return (
+      <ItineraryProgress
+        title="Buat itinerary"
+        message={mode === "auto" ? "Menyusun jadwal perjalanan Anda…" : "Membuat itinerary…"}
+        description={
+          mode === "auto"
+            ? "Sistem sedang memilih tempat yang cocok dengan budget dan minat Anda. Jangan tutup halaman ini."
+            : "Jangan tutup halaman ini."
+        }
+      />
+    );
   }
 
   return (
     <ItineraryDialogShell
       onClose={onClose}
-      pending={pending}
       size={mode === "auto" ? "lg" : "md"}
       title="Buat itinerary"
       description={
@@ -88,12 +120,12 @@ export default function CreateItineraryDialog({
       }
       footer={
         <>
-          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+          <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" form="create-itinerary-form" disabled={pending}>
-            {mode === "auto" && !pending && <PublicIcon name="sparkle" className="h-4 w-4" />}
-            {pending ? (mode === "auto" ? "Menyusun jadwal…" : "Membuat…") : mode === "auto" ? "Susunkan itinerary" : "Buat itinerary"}
+          <Button type="submit" form="create-itinerary-form">
+            {mode === "auto" && <PublicIcon name="sparkle" className="h-4 w-4" />}
+            {mode === "auto" ? "Susunkan itinerary" : "Buat itinerary"}
           </Button>
         </>
       }
@@ -116,7 +148,6 @@ export default function CreateItineraryDialog({
                 setFieldErrors({});
                 setFailure("");
               }}
-              disabled={pending}
               className={cn(
                 "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors",
                 mode === tab.value ? "bg-white text-primary-strong shadow-sm" : "text-muted hover:text-ink"
@@ -221,7 +252,6 @@ export default function CreateItineraryDialog({
             pace={pace}
             categoryIds={categoryIds}
             categories={categories}
-            disabled={pending}
             error={fieldErrors.categoryIds ?? fieldErrors.pace}
             onPaceChange={setPace}
             onCategoryIdsChange={setCategoryIds}
@@ -229,7 +259,7 @@ export default function CreateItineraryDialog({
         ) : (
           <div className="pt-1">
             <Checkbox
-              label="Buka builder setelah dibuat"
+              label="Langsung isi jadwalnya setelah dibuat"
               checked={openBuilder}
               onChange={(event) => setOpenBuilder(event.target.checked)}
             />

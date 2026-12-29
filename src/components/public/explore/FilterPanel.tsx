@@ -12,6 +12,7 @@ import {
   EXPLORE_PATH,
   EXPLORE_SORT_OPTIONS,
   buildExploreHref,
+  parsePrice,
   withoutFilters,
 } from "@/lib/public-explore";
 import { CROWD_LEVEL_ORDER } from "@/lib/public-routes";
@@ -52,7 +53,6 @@ export default function FilterPanel({
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const text = (key: string) => (data.get(key) as string | null)?.trim() || undefined;
-    const price = text(EXPLORE_PARAMS.price);
     const rating = text(EXPLORE_PARAMS.rating);
 
     const next: ExploreFilters = {
@@ -61,7 +61,7 @@ export default function FilterPanel({
       groupBy: filters.groupBy,
       categoryId: text(EXPLORE_PARAMS.category),
       districtId: text(EXPLORE_PARAMS.district),
-      maxPrice: price ? Number(price) : undefined,
+      maxPrice: parsePrice(text(EXPLORE_PARAMS.price)),
       facilityIds: data.getAll(EXPLORE_PARAMS.facility) as string[],
       crowdLevels: (data.getAll(EXPLORE_PARAMS.crowd) as string[]).map((v) => v.toUpperCase() as CrowdLevel),
       minRating: rating ? (Number(rating) as MinRating) : undefined,

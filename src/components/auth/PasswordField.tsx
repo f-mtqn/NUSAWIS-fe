@@ -1,36 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type InputHTMLAttributes } from "react";
+import { PasswordToggle } from "@/components/ui/PasswordInput";
 import TextField from "@/components/ui/TextField";
 
-type Props = {
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange"> & {
+  label?: string;
   value: string;
   onChange: (value: string) => void;
 };
 
-export default function PasswordField({ value, onChange }: Props) {
+export default function PasswordField({ label = "Kata sandi", onChange, ...props }: Props) {
   const [visible, setVisible] = useState(false);
 
   return (
     <TextField
-      label="Kata sandi"
       name="password"
-      type={visible ? "text" : "password"}
       autoComplete="current-password"
       placeholder="Masukkan kata sandi"
       required
-      value={value}
+      {...props}
+      label={label}
+      type={visible ? "text" : "password"}
       onChange={(e) => onChange(e.target.value)}
-      trailing={
-        <button
-          type="button"
-          onClick={() => setVisible((v) => !v)}
-          aria-pressed={visible}
-          className="ml-2 shrink-0 text-sm font-medium text-primary hover:text-brand-hover"
-        >
-          {visible ? "Sembunyikan" : "Tampilkan"}
-        </button>
-      }
+      trailing={<PasswordToggle visible={visible} onToggle={() => setVisible((v) => !v)} label={label} />}
     />
   );
 }

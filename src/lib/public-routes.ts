@@ -61,6 +61,18 @@ export function authHref(base: typeof PUBLIC_ROUTES.login | typeof PUBLIC_ROUTES
   return target === PUBLIC_ROUTES.home ? base : `${base}?redirect=${encodeURIComponent(target)}`;
 }
 
+/** Penjelasan di /login untuk tamu yang diarahkan dari halaman yang butuh akun. */
+const LOGIN_REASONS: [prefix: string, reason: string][] = [
+  [PUBLIC_ROUTES.favorites, "Masuk dulu untuk melihat destinasi favorit Anda."],
+  [PUBLIC_ROUTES.personalRecommendations, "Masuk dulu untuk melihat rekomendasi personal Anda."],
+  ["/itinerary", "Masuk dulu untuk membuat dan melihat itinerary Anda."],
+  ["/profil", "Masuk dulu untuk membuka profil Anda."],
+  ["/usaha-saya", "Masuk dulu untuk membuka Usaha Saya."],
+];
+
+export const loginReason = (redirectTo: string) =>
+  LOGIN_REASONS.find(([prefix]) => redirectTo === prefix || redirectTo.startsWith(`${prefix}/`))?.[1];
+
 /** /jelajahi?q=...&kategori=... (deep link dari Beranda; parameter kosong diabaikan) */
 export function exploreHref(params: { q?: string; kategori?: PublicCategoryId } = {}) {
   return buildExploreHref({ search: params.q, categoryId: params.kategori });

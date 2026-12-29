@@ -39,8 +39,19 @@ export const EXPLORE_PARAMS = {
   simulate: "simulate",
 } as const;
 
-/** Skala slider "Harga maksimum". Nilai = max berarti "Semua harga". */
+/** Skala slider "Harga maksimum". Digeser penuh = "Semua harga"; angka di atasnya bisa diketik. */
 export const EXPLORE_PRICE_SCALE: PriceScale = { min: 0, max: 500_000, step: 5_000 };
+
+/** Batas digit harga yang diketik; masih di bawah batas integer backend. */
+export const PRICE_MAX_DIGITS = 9;
+
+/** "150000" atau "150.000" → 150000; kosong / tidak valid → undefined (semua harga). */
+export function parsePrice(text: string | undefined) {
+  const value = text?.trim() ?? "";
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(value)) return undefined;
+  const digits = value.replaceAll(".", "").replace(/^0+(?=\d)/, "");
+  return digits.length <= PRICE_MAX_DIGITS ? Number(digits) : undefined;
+}
 
 export const MIN_RATING_OPTIONS: { value: MinRating; label: string }[] = [
   { value: 4, label: "4,0+" },
@@ -95,12 +106,6 @@ export function parseExploreParams(params: RawParams): ExplorePageState {
     : (params[EXPLORE_PARAMS.search] as string | undefined);
   const search = rawSearch?.trim().replace(/\s+/g, " ").slice(0, MAX_SEARCH_LENGTH) || undefined;
 
-  const priceNumber = Number.parseInt(first(params[EXPLORE_PARAMS.price]) ?? "", 10);
-  const maxPrice =
-    Number.isFinite(priceNumber) && priceNumber >= EXPLORE_PRICE_SCALE.min && priceNumber < EXPLORE_PRICE_SCALE.max
-      ? priceNumber
-      : undefined;
-
   const ratingNumber = Number.parseFloat(first(params[EXPLORE_PARAMS.rating]) ?? "");
   const minRating = MIN_RATING_OPTIONS.find((o) => o.value === ratingNumber)?.value;
 
@@ -111,7 +116,7 @@ export function parseExploreParams(params: RawParams): ExplorePageState {
       search,
       categoryId: [first(params[EXPLORE_PARAMS.category])].find((id): id is PublicCategoryId => !!id && SLUG.test(id)),
       districtId: [first(params[EXPLORE_PARAMS.district])].find((id) => id && SLUG.test(id)),
-      maxPrice,
+      maxPrice: parsePrice(first(params[EXPLORE_PARAMS.price])),
       facilityIds: unique(all(params[EXPLORE_PARAMS.facility])).filter((id) => SLUG.test(id)),
       crowdLevels: unique(all(params[EXPLORE_PARAMS.crowd]).map((v) => v.toUpperCase())).filter((v): v is CrowdLevel =>
         CROWD_LEVELS.includes(v as CrowdLevel)
@@ -138,9 +143,7 @@ export function buildExploreSearch(
   if (q) search.set(EXPLORE_PARAMS.search, q);
   if (filters.categoryId) search.set(EXPLORE_PARAMS.category, filters.categoryId);
   if (filters.districtId) search.set(EXPLORE_PARAMS.district, filters.districtId);
-  if (filters.maxPrice !== undefined && filters.maxPrice < EXPLORE_PRICE_SCALE.max) {
-    search.set(EXPLORE_PARAMS.price, String(filters.maxPrice));
-  }
+  if (filters.maxPrice !== undefined) search.set(EXPLORE_PARAMS.price, String(filters.maxPrice));
   filters.facilityIds?.forEach((id) => search.append(EXPLORE_PARAMS.facility, id));
   filters.crowdLevels?.forEach((level) => search.append(EXPLORE_PARAMS.crowd, level.toLowerCase()));
   if (filters.minRating) search.set(EXPLORE_PARAMS.rating, String(filters.minRating));

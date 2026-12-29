@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
+import PasswordField from "@/components/auth/PasswordField";
 import Container from "@/components/layouts/Container";
 import { Button } from "@/components/ui/Button";
 import TextField from "@/components/ui/TextField";
@@ -191,24 +192,21 @@ function ProfileContent({ user }: { user: UserOut }) {
             Setelah kata sandi diganti, semua sesi di perangkat lain akan berakhir dan Anda diminta masuk ulang.
           </p>
           <form onSubmit={(e) => void handlePasswordSubmit(e)} className="mt-4 space-y-4">
-            <TextField
+            <PasswordField
               label="Kata Sandi Saat Ini"
               name="current_password"
-              type="password"
-              required
-              autoComplete="current-password"
+              placeholder={undefined}
               value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
+              onChange={setCurrentPassword}
             />
-            <TextField
+            <PasswordField
               label="Kata Sandi Baru"
               name="new_password"
-              type="password"
-              required
               autoComplete="new-password"
+              placeholder={undefined}
               maxLength={PASSWORD_MAX_LENGTH}
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
+              onChange={setNewPassword}
             />
             <p className="text-xs text-muted">{PASSWORD_HINT}</p>
             {pwErr && <p className="text-sm text-red-600">{pwErr}</p>}

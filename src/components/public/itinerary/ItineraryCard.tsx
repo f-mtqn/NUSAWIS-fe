@@ -1,6 +1,6 @@
 import Link from "next/link";
 import PublicIcon from "@/components/public/PublicIcon";
-import { formatItineraryDateRange, formatItineraryMeta } from "@/lib/public-itinerary";
+import { formatItineraryDateRange, formatItineraryMeta, itineraryHref } from "@/lib/public-itinerary";
 import type { ItineraryListItem } from "@/types/public";
 import ItineraryBudgetStatus from "./ItineraryBudgetStatus";
 
@@ -22,7 +22,7 @@ export default function ItineraryCard({
         </p>
         <h3 className="mt-1 text-lg font-semibold leading-snug text-ink lg:mt-0">
           <Link
-            href={`/itinerary/${itinerary.slug}`}
+            href={itineraryHref(itinerary.slug)}
             className="rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             {itinerary.title}
@@ -55,10 +55,10 @@ export default function ItineraryCard({
 
       <div className="mt-5 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3 lg:col-span-3">
         <Link
-          href={`/itinerary/${itinerary.slug}`}
+          href={itineraryHref(itinerary.slug)}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-soft hover:text-primary-strong lg:min-h-9"
         >
-          Buka itinerary
+          Lihat jadwal
           <PublicIcon name="arrowRight" className="h-4 w-4" strokeWidth={2} />
         </Link>
         <button

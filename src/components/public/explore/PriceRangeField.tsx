@@ -1,14 +1,16 @@
 "use client";
 
 import { useId, useState } from "react";
+import { AffixInput } from "@/components/ui/FormField";
+import { PRICE_MAX_DIGITS } from "@/lib/public-explore";
 import { formatRupiah } from "@/lib/public-routes";
 import type { PriceScale } from "@/types/public";
+import { formatThousands } from "@/utils/format";
 
 /**
- * Slider "Harga maksimum". Warna track & thumb mengikuti token primary lewat
- * `accent-color` (didukung semua browser modern), area sentuh setinggi 44px.
- * Nilai = batas atas skala berarti "Semua harga": input tidak diberi `name`
- * sehingga tidak ikut terkirim ke URL.
+ * "Harga maksimum": kolom ketik dan slider yang saling mengikuti. Kosong / slider digeser penuh =
+ * semua harga. Yang dikirim adalah kolom ketik, jadi angka di atas skala slider tetap bisa dipakai.
+ * Warna track & thumb mengikuti token primary lewat `accent-color`, area sentuh setinggi 44px.
  */
 export default function PriceRangeField({
   name,
@@ -21,21 +23,35 @@ export default function PriceRangeField({
   defaultValue?: number;
 }) {
   const id = useId();
-  const [value, setValue] = useState(defaultValue ?? scale.max);
-  const isAll = value >= scale.max;
-  const percent = ((value - scale.min) / (scale.max - scale.min)) * 100;
+  /** null = Semua harga */
+  const [value, setValue] = useState<number | null>(defaultValue ?? null);
+  const sliderValue = value === null ? scale.max : Math.min(value, scale.max);
+  const percent = ((sliderValue - scale.min) / (scale.max - scale.min)) * 100;
+
+  function handleType(text: string) {
+    const digits = text.replace(/\D/g, "").slice(0, PRICE_MAX_DIGITS);
+    setValue(digits ? Number(digits) : null);
+  }
+
+  function handleSlide(next: number) {
+    setValue(next >= scale.max ? null : next);
+  }
 
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-sm font-semibold text-ink">
-          Harga maksimum
-        </label>
-        {isAll && <span className="text-xs text-muted">Semua harga</span>}
-      </div>
-      <output htmlFor={id} className="mt-2 block text-[15px] font-medium text-ink" aria-live="polite">
-        {formatRupiah(value)}
-      </output>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
+        Harga maksimum
+      </label>
+      <AffixInput
+        id={id}
+        name={name}
+        prefix="Rp"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="Semua harga"
+        value={value === null ? "" : formatThousands(String(value))}
+        onChange={(e) => handleType(e.target.value)}
+      />
       {/* Track tipis digambar terpisah; input transparen setinggi 44px di atasnya = area sentuh */}
       <div className="relative mt-1 h-11">
         <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-slate-200">
@@ -43,15 +59,14 @@ export default function PriceRangeField({
           <div className="h-full rounded-full bg-primary" style={{ width: `calc(${percent / 100} * (100% - 1.25rem) + 0.625rem)` }} />
         </div>
         <input
-          id={id}
           type="range"
-          name={isAll ? undefined : name}
+          aria-label="Geser harga maksimum"
           min={scale.min}
           max={scale.max}
           step={scale.step}
-          value={value}
-          onChange={(e) => setValue(Number(e.target.value))}
-          aria-valuetext={isAll ? "Semua harga" : `Maksimum ${formatRupiah(value)}`}
+          value={sliderValue}
+          onChange={(e) => handleSlide(Number(e.target.value))}
+          aria-valuetext={value === null ? "Semua harga" : `Maksimum ${formatRupiah(value)}`}
           className={[
             "absolute inset-0 h-11 w-full cursor-pointer appearance-none bg-transparent accent-primary",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-lg",
@@ -66,7 +81,7 @@ export default function PriceRangeField({
       </div>
       <div className="flex justify-between text-xs text-muted">
         <span>{formatRupiah(scale.min)}</span>
-        <span>{formatRupiah(scale.max)}</span>
+        <span>{formatRupiah(scale.max)}+</span>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { EXPLORE_PRICE_SCALE, buildExploreHref } from "@/lib/public-explore";
+import { buildExploreHref } from "@/lib/public-explore";
 import { CROWD_LEVEL_META, formatRupiah } from "@/lib/public-routes";
 import type { ExploreFilterOptions, ExploreFilters } from "@/types/public";
 
@@ -52,7 +52,7 @@ export function buildFilterChips(filters: ExploreFilters, options: ExploreFilter
       removeHref: href({ districtId: undefined }),
     });
   }
-  if (filters.maxPrice !== undefined && filters.maxPrice < EXPLORE_PRICE_SCALE.max) {
+  if (filters.maxPrice !== undefined) {
     chips.push({ key: "harga", label: `Maks. ${formatRupiah(filters.maxPrice)}`, removeHref: href({ maxPrice: undefined }) });
   }
   for (const id of filters.facilityIds) {

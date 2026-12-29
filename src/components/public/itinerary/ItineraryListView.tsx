@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import NoticeToast from "@/components/public/NoticeToast";
 import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
-import { searchItineraries, sortItineraries } from "@/lib/public-itinerary";
+import { leaveItineraryNotes, takeItineraryNotice } from "@/lib/itinerary-notice";
+import { itineraryHref, searchItineraries, sortItineraries } from "@/lib/public-itinerary";
 import type { ItineraryCategoryOption, ItineraryListItem } from "@/types/public";
 import CreateItineraryDialog from "./CreateItineraryDialog";
 import DeleteItineraryDialog from "./DeleteItineraryDialog";
@@ -34,27 +35,28 @@ export default function ItineraryListView({
   const [deleteTarget, setDeleteTarget] = useState<ItineraryListItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Pesan dari builder, mis. setelah menyimpan itinerary.
+  useEffect(() => {
+    const notice = takeItineraryNotice();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sekali saat dibuka, dari sessionStorage
+    if (notice) setToast(notice);
+  }, []);
+
   const count = filtered.length;
   const counter =
     count > 0 ? `${count} itinerary · Menampilkan 1–${count} dari ${count}` : "0 itinerary · Tidak ada yang ditampilkan";
 
   function handleCreated(itinerary: ItineraryListItem, openBuilder: boolean, message: string, notes?: string[]) {
-    setCreateOpen(false);
-    setToast(message);
     if (openBuilder) {
-      // Catatan itinerary cerdas (mis. budget kurang) ditampilkan builder setelah navigasi.
-      if (notes && notes.length > 0) {
-        try {
-          sessionStorage.setItem(`itinerary-notes:${itinerary.id}`, JSON.stringify(notes));
-        } catch {
-          /* sessionStorage tidak tersedia: lewati */
-        }
-      }
-      // Navigasi penuh agar perubahan store langsung terlihat saat kembali ke daftar.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign(`/itinerary/${itinerary.slug}`);
+      // Catatan itinerary cerdas (mis. budget kurang) ditampilkan di halaman jadwal.
+      if (notes && notes.length > 0) leaveItineraryNotes(itinerary.id, notes);
+      // Navigasi penuh agar daftar terbaru terbaca saat kembali. Dialog proses tetap tampil sampai pindah.
+      // Dibuat otomatis → tampilan baca (termasuk catatannya); dibuat kosong → form edit jadwal.
+      window.location.assign(itineraryHref(itinerary.slug, { edit: !itinerary.preferences }));
       return;
     }
+    setCreateOpen(false);
+    setToast(message);
     setItems((current) => sortItineraries([...current, itinerary]));
     router.refresh();
   }

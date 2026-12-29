@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FormField, inputClasses } from "@/components/ui/FormField";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import {
   NAME_MAX_LENGTH,
   PASSWORD_HINT,
@@ -90,9 +91,9 @@ export default function AccountSettings({
   const passwordField = (key: keyof typeof EMPTY_PASSWORDS, label: string, autoComplete: string, hint?: string) => (
     <FormField id={`akun-sandi-${key}`} label={label} required hint={hint} error={passwordErrors[key]}>
       {(a11y) => (
-        <input
+        <PasswordInput
           {...a11y}
-          type="password"
+          label={label}
           autoComplete={autoComplete}
           maxLength={PASSWORD_MAX_LENGTH}
           value={passwords[key]}
@@ -101,7 +102,7 @@ export default function AccountSettings({
             setPasswords((current) => ({ ...current, [key]: value }));
             setPasswordErrors((current) => ({ ...current, [key]: undefined, form: undefined }));
           }}
-          className={inputClasses({ invalid: Boolean(passwordErrors[key]), className: "h-11" })}
+          invalid={Boolean(passwordErrors[key])}
         />
       )}
     </FormField>
