@@ -1,4 +1,4 @@
-export type NavLink = { label: string; href: string; soon?: boolean };
+export type NavLink = { label: string; href: string };
 
 export const NAV_LINKS: NavLink[] = [
   { label: "Beranda", href: "/" },
@@ -8,14 +8,12 @@ export const NAV_LINKS: NavLink[] = [
   { label: "Daftar", href: "/register" },
 ];
 
-/** Navigasi sesi masuk (mock). Favorit & Usaha Saya belum punya halaman. */
+/** Navigasi setelah masuk. */
 export const AUTH_NAV_LINKS: NavLink[] = [
   { label: "Beranda", href: "/" },
   { label: "Jelajahi", href: "/jelajahi" },
   { label: "Rekomendasi", href: "/rekomendasi/personal" },
-  { label: "Favorit", href: "/favorit", soon: true },
+  { label: "Favorit", href: "/favorit" },
   { label: "Itinerary", href: "/itinerary" },
   { label: "Usaha Saya", href: "/usaha-saya" },
 ];
-
-export const AUTH_DEMO_NAME = "Rani";

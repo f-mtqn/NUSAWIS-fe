@@ -3,6 +3,7 @@ import { ACCOUNT_PAGE_SIZE } from "@/lib/admin-accounts";
 import { getWorkspaceSession } from "@/services/auth/workspace-session";
 import { apiGet, apiSend, getAllPages, getPage, mapPool, countRows, slicePage, toOption } from "@/services/backend";
 import type {
+  AccountCreateInput,
   AccountDetail,
   AccountListItem,
   AccountListQuery,
@@ -121,6 +122,10 @@ export async function getAssignableDestinations(): Promise<AssignableDestination
     status: destination.status,
     managers: managers.map(({ id, name }) => ({ id, name })),
   }));
+}
+
+export async function createAccount({ name, email, password, role }: AccountCreateInput): Promise<void> {
+  await apiSend<BackendUser>(USERS, "POST", { name, email, password, role });
 }
 
 /** Keluar dari peran PENGELOLA menghapus penugasannya di backend; yang dilepas dikembalikan untuk pemberitahuan. */

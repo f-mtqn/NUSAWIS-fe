@@ -8,6 +8,8 @@ import { getMasterData } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { MasterData } from "@/types/admin";
 import {
+  deleteCategoryAction,
+  deleteDistrictAction,
   deleteFacilityAction,
   saveCategoryAction,
   saveDistrictAction,
@@ -59,7 +61,9 @@ async function MasterDataContent() {
       routes={{ destinations: ADMIN_ROUTES.destinations }}
       actions={{
         saveCategory: saveCategoryAction,
+        deleteCategory: deleteCategoryAction,
         saveDistrict: saveDistrictAction,
+        deleteDistrict: deleteDistrictAction,
         saveFacility: saveFacilityAction,
         deleteFacility: deleteFacilityAction,
         saveThresholds: saveThresholdsAction,

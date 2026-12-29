@@ -1,31 +1,41 @@
 "use client";
 
 import { buildDestinationSearch } from "@/lib/admin-destinations";
+import AdminIcon from "@/components/admin/shell/AdminIcon";
+import { Button } from "@/components/ui/Button";
 import type { CategoryMaster } from "@/types/admin";
+import { formatNumber } from "@/utils/format";
 import CategoryEditDialog from "./CategoryEditDialog";
+import DeleteItemDialog from "./DeleteItemDialog";
 import MasterDataListCard from "./MasterDataListCard";
 import { useDialogTarget } from "@/components/ui/FormDialog";
 import type { MasterDataColumn } from "./MasterDataTable";
-import { RowAction, RuleTag, UsageCount, numberWord } from "./shared";
-import type { ListControls, MasterDataActions, MasterDataRoutes } from "./types";
+import { RowAction, UsageCount } from "./shared";
+import type { ListControls, MasterDataActions, MasterDataRoutes, Notify } from "./types";
+import { useFocusHeadingAfterDelete } from "./useFocusHeadingAfterDelete";
 
-/** Tab "Kategori": kategori tetap, hanya namanya yang dapat diubah. */
+/** Tab "Kategori": tambah, ubah nama, dan hapus kategori yang tidak dipakai. */
 export default function CategorySection({
   categories,
   controls,
   routes,
-  save,
-  onSaved,
+  actions,
+  notify,
 }: {
   categories: CategoryMaster[];
   controls: ListControls;
   routes: MasterDataRoutes;
-  save: MasterDataActions["saveCategory"];
-  onSaved: (message: string) => void;
+  actions: Pick<MasterDataActions, "saveCategory" | "deleteCategory">;
+  notify: Notify;
 }) {
-  const dialog = useDialogTarget<CategoryMaster>();
+  /** null = tambah baru */
+  const dialog = useDialogTarget<CategoryMaster | null>();
+  const deleteDialog = useDialogTarget<CategoryMaster>();
   // Selalu pakai data terbaru (setelah simpan, props diperbarui oleh refresh)
-  const editing = dialog.target ? (categories.find((c) => c.id === dialog.target!.id) ?? dialog.target) : null;
+  const latest = (c: CategoryMaster | null) => (c ? (categories.find((x) => x.id === c.id) ?? c) : null);
+  const editing = latest(dialog.target);
+  const deleting = latest(deleteDialog.target);
+  const focusAfterDelete = useFocusHeadingAfterDelete("kategori-judul", categories);
 
   const columns: MasterDataColumn<CategoryMaster>[] = [
     {
@@ -53,19 +63,19 @@ export default function CategorySection({
       ),
     },
     {
-      key: "rule",
-      header: "Ketentuan",
-      cell: () => <RuleTag tone="locked">Kategori tetap · tidak ditambah/dihapus</RuleTag>,
-    },
-    {
       key: "actions",
       header: "Aksi",
       actions: true,
       className: "whitespace-nowrap text-primary",
       cell: (c, layout) => (
-        <RowAction layout={layout} onClick={() => dialog.show(c)} label={`Ubah nama kategori ${c.name}`}>
-          Ubah nama
-        </RowAction>
+        <div className={layout === "table" ? "flex flex-wrap gap-x-4" : "contents"}>
+          <RowAction layout={layout} onClick={() => dialog.show(c)} label={`Ubah nama kategori ${c.name}`}>
+            Ubah nama
+          </RowAction>
+          <RowAction layout={layout} tone="danger" onClick={() => deleteDialog.show(c)} label={`Hapus kategori ${c.name}`}>
+            Hapus
+          </RowAction>
+        </div>
       ),
     },
   ];
@@ -75,7 +85,13 @@ export default function CategorySection({
       <MasterDataListCard
         id="kategori"
         title="Kategori destinasi"
-        description={`${numberWord(categories.length).replace(/^./, (ch) => ch.toUpperCase())} kategori tetap. Namanya dapat diubah; atributnya dapat ditinjau.`}
+        description={`${formatNumber(categories.length)} kategori. Yang masih dipakai destinasi atau usaha tidak bisa dihapus.`}
+        headerAction={
+          <Button type="button" onClick={() => dialog.show(null)}>
+            <AdminIcon name="plus" className="h-4 w-4" />
+            Tambah kategori
+          </Button>
+        }
         noun="kategori"
         searchPlaceholder="Cari nama kategori"
         items={categories}
@@ -83,20 +99,36 @@ export default function CategorySection({
         controls={controls}
         emptyState={{
           title: "Belum ada kategori",
-          description: "Data kategori belum tersedia dari server. Muat ulang halaman beberapa saat lagi.",
+          description: "Tambahkan kategori agar dapat dipilih saat mengisi data destinasi.",
         }}
         callout="Mengganti nama kategori langsung berlaku di situs publik. Alamat halamannya (slug) tetap agar tautan lama tidak putus."
       />
 
-      {editing && (
+      {dialog.key > 0 && (
         <CategoryEditDialog
           key={dialog.key}
           category={editing}
           categories={categories}
           open={dialog.open}
           onClose={dialog.hide}
-          onSaved={onSaved}
-          save={save}
+          onSaved={(text) => notify({ tone: "success", text })}
+          save={actions.saveCategory}
+        />
+      )}
+
+      {deleting && (
+        <DeleteItemDialog
+          key={`hapus-${deleteDialog.key}`}
+          item={deleting}
+          noun="kategori"
+          description="Kategori yang masih dipakai destinasi atau usaha tidak bisa dihapus. Pindahkan dulu pemakainya ke kategori lain."
+          open={deleteDialog.open}
+          onClose={deleteDialog.hide}
+          onDeleted={(text) => {
+            focusAfterDelete();
+            notify({ tone: "success", text });
+          }}
+          remove={actions.deleteCategory}
         />
       )}
     </>

@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { Button } from "@/components/ui/Button";
 import type { FacilityMaster } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
-import DeleteFacilityDialog from "./DeleteFacilityDialog";
+import DeleteItemDialog from "./DeleteItemDialog";
 import FacilityEditDialog from "./FacilityEditDialog";
 import { useDialogTarget } from "@/components/ui/FormDialog";
 import MasterDataListCard from "./MasterDataListCard";
 import type { MasterDataColumn } from "./MasterDataTable";
 import { RowAction } from "./shared";
 import type { ListControls, MasterDataActions, Notify } from "./types";
+import { useFocusHeadingAfterDelete } from "./useFocusHeadingAfterDelete";
 
 /**
  * Tab "Fasilitas": tambah, ubah, dan hapus pilihan fasilitas.
@@ -33,13 +33,7 @@ export default function FacilitySection({
   const deleteDialog = useDialogTarget<FacilityMaster>();
   const latest = (f: FacilityMaster | null) => (f ? (facilities.find((x) => x.id === f.id) ?? f) : null);
 
-  /* ---------- Fokus setelah hapus: tombol pemicunya sudah tidak ada ---------- */
-  const focusHeadingOnUpdate = useRef(false);
-  useEffect(() => {
-    if (!focusHeadingOnUpdate.current) return;
-    focusHeadingOnUpdate.current = false;
-    document.getElementById("fasilitas-judul")?.focus();
-  }, [facilities]);
+  const focusAfterDelete = useFocusHeadingAfterDelete("fasilitas-judul", facilities);
 
   const columns: MasterDataColumn<FacilityMaster>[] = [
     {
@@ -114,13 +108,15 @@ export default function FacilitySection({
       )}
 
       {deleting && (
-        <DeleteFacilityDialog
+        <DeleteItemDialog
           key={`hapus-${deleteDialog.key}`}
-          facility={deleting}
+          item={deleting}
+          noun="fasilitas"
+          description="Fasilitas hilang dari pilihan Form Destinasi dan filter pencarian. Destinasi yang sudah memakainya tetap menampilkannya."
           open={deleteDialog.open}
           onClose={deleteDialog.hide}
           onDeleted={(text) => {
-            focusHeadingOnUpdate.current = true;
+            focusAfterDelete();
             notify({ tone: "success", text });
           }}
           remove={actions.deleteFacility}

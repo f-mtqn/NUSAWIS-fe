@@ -33,6 +33,7 @@ import AccountFilters, { type AccountFilterValues } from "./AccountFilters";
 import AccountList from "./AccountList";
 import AssignDestinationsDialog from "./AssignDestinationsDialog";
 import AssignmentRelations from "./AssignmentRelations";
+import CreateAccountDialog from "./CreateAccountDialog";
 import type { AccountActions, AccountFeedback, AccountRoutes } from "./types";
 import { useAccountMutation } from "./useAccountMutation";
 
@@ -107,6 +108,7 @@ export default function AccountsView({
   };
 
   /* ---------- Dialog ---------- */
+  const createDialog = useDialogTarget<true>();
   const roleDialog = useDialogTarget<{ account: AccountListItem; role: UserRole }>();
   const deactivateDialog = useDialogTarget<AccountListItem>();
   const assignDialog = useDialogTarget<AccountListItem>(initialAssign);
@@ -207,6 +209,12 @@ export default function AccountsView({
         id="daftar-akun"
         title="Daftar akun"
         description="Peran dapat diubah melalui dropdown. Sakelar aktif/nonaktif berlaku pada akses akun."
+        actions={
+          <Button type="button" onClick={() => createDialog.show(true)}>
+            <AdminIcon name="plus" className="h-4 w-4" />
+            Tambah akun
+          </Button>
+        }
         footer={
           result.totalItems > 0 && (
             <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -290,6 +298,16 @@ export default function AccountsView({
       </SectionCard>
 
       <AssignmentRelations overview={overview} />
+
+      {createDialog.target && (
+        <CreateAccountDialog
+          key={`tambah-${createDialog.key}`}
+          open={createDialog.open}
+          onClose={createDialog.hide}
+          onDone={success}
+          create={actions.create}
+        />
+      )}
 
       {roleDialog.target && (
         <RoleChangeDialog

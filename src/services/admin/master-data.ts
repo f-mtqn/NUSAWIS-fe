@@ -46,14 +46,23 @@ export const updateCategory = rename("categories");
 export const updateDistrict = rename("districts");
 export const updateFacility = rename("facilities");
 
-export async function createFacility(input: MasterNameInput): Promise<{ id: string }> {
-  const created = await apiSend<BackendNamed>("/facilities", "POST", { name: input.name });
-  return { id: String(created.id) };
-}
+/** Slug kategori dibuat backend dari namanya. */
+const create = (resource: NamedResource) => async (input: MasterNameInput) => {
+  await apiSend(`/${resource}`, "POST", { name: input.name });
+};
 
-export async function deleteFacility(id: string): Promise<void> {
-  await apiSend(`/facilities/${encodeURIComponent(id)}`, "DELETE");
-}
+export const createCategory = create("categories");
+export const createDistrict = create("districts");
+export const createFacility = create("facilities");
+
+/** Kategori & kecamatan yang masih dipakai ditolak backend (409). */
+const remove = (resource: NamedResource) => async (id: string) => {
+  await apiSend(`/${resource}/${encodeURIComponent(id)}`, "DELETE");
+};
+
+export const deleteCategory = remove("categories");
+export const deleteDistrict = remove("districts");
+export const deleteFacility = remove("facilities");
 
 export async function updateCrowdThresholds({ quietBelow, busyAbove }: CrowdThresholdsInput): Promise<void> {
   await apiSend(CROWD_THRESHOLDS_PATH, "PUT", { sedang: quietBelow / 100, ramai: busyAbove / 100 });

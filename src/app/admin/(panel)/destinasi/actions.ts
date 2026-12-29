@@ -3,9 +3,10 @@
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import { refresh, revalidatePath } from "next/cache";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
-import { updateDestinationStatuses } from "@/services/admin";
+import { deleteDestination, restoreDestination, updateDestinationStatuses } from "@/services/admin";
 import { apiErrorMessage } from "@/services/backend";
-import type { DestinationStatus, DestinationStatusActionResult } from "@/types/admin";
+import type { DestinationActionResult, DestinationStatus, DestinationStatusActionResult } from "@/types/admin";
+import { isUuid } from "@/utils/uuid";
 
 const STATUSES: DestinationStatus[] = ["DRAFT", "VERIFIED", "PUBLISHED"];
 const MAX_IDS = 100;
@@ -42,4 +43,29 @@ export async function updateDestinationStatusesAction(input: {
   } catch (error) {
     return { ok: false, message: apiErrorMessage(error, "Status gagal diperbarui. Coba lagi.") };
   }
+}
+
+async function runOnDestination(
+  id: unknown,
+  run: (id: string) => Promise<void>,
+  fallback: string
+): Promise<DestinationActionResult> {
+  await requireWorkspaceSession("admin");
+  if (!isUuid(id)) return { ok: false, message: "Destinasi tidak valid." };
+  try {
+    await run(id);
+    revalidatePath(ADMIN_ROUTES.history);
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: apiErrorMessage(error, fallback) };
+  }
+}
+
+export async function deleteDestinationAction(input: { id: unknown }): Promise<DestinationActionResult> {
+  return runOnDestination(input.id, deleteDestination, "Destinasi gagal dihapus. Coba lagi.");
+}
+
+export async function restoreDestinationAction(input: { id: unknown }): Promise<DestinationActionResult> {
+  return runOnDestination(input.id, restoreDestination, "Destinasi gagal dipulihkan. Coba lagi.");
 }

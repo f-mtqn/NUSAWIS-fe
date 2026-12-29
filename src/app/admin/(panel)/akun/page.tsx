@@ -13,7 +13,12 @@ import {
 } from "@/services/admin";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { AccountDetail, AccountListResult, AssignableDestination, AssignmentOverview } from "@/types/admin";
-import { changeAccountRoleAction, changeAccountStatusAction, saveAssignmentsAction } from "./actions";
+import {
+  changeAccountRoleAction,
+  changeAccountStatusAction,
+  createAccountAction,
+  saveAssignmentsAction,
+} from "./actions";
 
 export const metadata: Metadata = { title: "Kelola Akun & Peran" };
 
@@ -80,6 +85,7 @@ async function AccountsContent({ searchParams }: { searchParams: Params }) {
       initialAssign={assignTarget?.role === "PENGELOLA" ? assignTarget : null}
       routes={{ destinations: ADMIN_ROUTES.destinations, businessVerification: ADMIN_ROUTES.businessVerification }}
       actions={{
+        create: createAccountAction,
         changeRole: changeAccountRoleAction,
         changeStatus: changeAccountStatusAction,
         saveAssignments: saveAssignmentsAction,

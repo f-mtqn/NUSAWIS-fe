@@ -99,6 +99,10 @@ export interface PublicDestination extends DestinationCardItem {
 export type MinRating = 4 | 4.5;
 
 /** Filter Jelajahi. Array kosong / undefined = tanpa batasan. */
+/** Urutan & pengelompokan hasil = parameter `sort` / `group_by` backend (SDD 7.2). */
+export type ExploreSort = "relevance" | "name" | "price_asc" | "price_desc" | "rating" | "updated";
+export type ExploreGroup = "category" | "district";
+
 export interface ExploreFilters {
   search?: string;
   /** Satu saja: backend hanya menerima satu kategori */
@@ -109,6 +113,9 @@ export interface ExploreFilters {
   facilityIds: string[];
   crowdLevels: CrowdLevel[];
   minRating?: MinRating;
+  /** undefined = bawaan backend: relevansi bila ada kata kunci, selain itu nama */
+  sort?: ExploreSort;
+  groupBy?: ExploreGroup;
 }
 
 export interface ExploreQuery extends ExploreFilters {
@@ -257,9 +264,12 @@ export interface ItineraryStop {
   destinationName: string;
   category: PublicCategory;
   district: PublicDistrict;
-  /** Jam buka destinasi (format "HH:MM"), untuk informasi saja. */
-  openingHours: { open: string; close: string };
-  /** Jam kunjungan itinerary (format "HH:MM"). */
+  /**
+   * Jam buka destinasi pada tanggal kunjungan, untuk informasi saja. "closed" = tutup;
+   * null = belum diketahui (backend baru mengirimnya setelah jadwal disimpan).
+   */
+  openingHours: StopOpeningHours;
+  /** Jam kunjungan itinerary (format "HH:MM"); "" = belum diisi. */
   startTime: string;
   endTime: string;
   /** Estimasi biaya per orang (Rupiah). */
@@ -272,6 +282,8 @@ export interface ItineraryStop {
   /** Alasan sistem memilih destinasi ini (hanya AUTO). */
   reason?: string;
 }
+
+export type StopOpeningHours = { open: string; close: string } | "closed" | null;
 
 export type ItineraryStopSource = "AUTO" | "MANUAL";
 
@@ -357,7 +369,6 @@ export interface ItineraryDestinationOption {
   name: string;
   category: PublicCategory;
   district: PublicDistrict;
-  openingHours: { open: string; close: string };
   estimatedCostPerPerson: number;
   priceUnit: string;
   crowdLevel: CrowdLevel | null;
@@ -433,6 +444,13 @@ export interface PersonalizationProfile {
   favoriteSlugs: string[];
   /** Rating yang pernah diberikan user. */
   ratings: { destinationSlug: string; rating: ReviewRating }[];
+}
+
+/** Halaman Favorit. */
+export interface FavoritesData {
+  items: DestinationCardItem[];
+  /** Nama favorit yang sedang tidak terbit, jadi tidak punya halaman publik. */
+  unavailable: string[];
 }
 
 /** Data minimal destinasi favorit / yang dirating, untuk menyusun alasan rekomendasi. */

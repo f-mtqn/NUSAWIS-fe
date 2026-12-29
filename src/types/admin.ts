@@ -132,6 +132,8 @@ export interface DestinationListItem {
   status: DestinationStatus;
   /** Keadaan hari ini dari catatan masuk/keluar pengelola */
   crowd: DestinationCrowd;
+  /** Sudah dihapus Admin (soft delete); bisa dipulihkan */
+  isDeleted: boolean;
 }
 
 export interface DestinationCrowd {
@@ -191,6 +193,9 @@ export interface BulkStatusUpdateResult {
 export type DestinationStatusActionResult =
   | ({ ok: true } & BulkStatusUpdateResult)
   | { ok: false; message: string };
+
+/** Hasil hapus / pulihkan satu destinasi */
+export type DestinationActionResult = { ok: true } | { ok: false; message: string };
 
 /* ---------- Form Destinasi ---------- */
 
@@ -452,6 +457,13 @@ export interface AssignableDestination extends ReferenceOption {
   status: DestinationStatus;
   /** Nama pengelola lain yang sudah ditugaskan */
   managers: { id: string; name: string }[];
+}
+
+export interface AccountCreateInput {
+  name: string;
+  email: string;
+  password: string;
+  role: UserRole;
 }
 
 export type AccountMutationResult =

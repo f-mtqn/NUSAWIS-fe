@@ -1,4 +1,3 @@
-import { facilityNames } from "@/constants/facilities";
 import { DESTINATION_PAGE_SIZE, matchesStatusFilter } from "@/lib/admin-destinations";
 import { DESTINATION_PHOTO_RULES, REGION_BOUNDS, WEEKDAY_OPTIONS, WEEKDAYS } from "@/lib/admin-destination-form";
 import { CATEGORY_ATTRIBUTES, toAttributeInputs, toAttributeValues } from "@/lib/category-attributes";
@@ -53,6 +52,7 @@ export const toDestinationItem = (d: BackendManagedItem): DestinationListItem =>
   district: toOption(d.district),
   status: d.status,
   crowd: { currentVisitors: d.crowd.current_visitors, capacity: d.crowd.capacity, level: d.crowd.level },
+  isDeleted: d.deleted_at !== null,
 });
 
 /* ---------- Daftar ---------- */
@@ -129,6 +129,22 @@ export async function updateDestinationStatuses({ ids, status }: BulkStatusUpdat
   return { updatedIds, failedIds: ids.filter((_, i) => !succeeded[i]) };
 }
 
+/** Soft delete: hilang dari situs publik & daftar, rating dan riwayatnya tetap ada. */
+export async function deleteDestination(id: string): Promise<void> {
+  await apiSend(destination(id), "DELETE");
+}
+
+/** Statusnya DRAFT setelah dipulihkan. */
+export async function restoreDestination(id: string): Promise<void> {
+  await apiSend(`${destination(id)}/restore`, "POST");
+}
+
+/** Yang sudah dihapus selalu berstatus DRAFT, jadi cukup status itu yang diambil. */
+export async function getDeletedDestinations(): Promise<DestinationListItem[]> {
+  const rows = await getAllPages<BackendManagedItem>(MANAGED_DESTINATIONS, { status: "DRAFT", include_deleted: true });
+  return rows.filter((d) => d.deleted_at !== null).map(toDestinationItem);
+}
+
 /* ---------- Form Destinasi ---------- */
 
 /** Pilihan form. Fasilitas yang sudah dipakai destinasi `editId` selalu ikut agar tidak hilang saat disimpan. */
@@ -139,7 +155,7 @@ export async function getDestinationFormOptions(editId?: string): Promise<Destin
     apiGet<BackendNamed[]>("/facilities"),
     editId ? orNull(apiGet<BackendManagedDetail>(managedDestination(editId))) : null,
   ]);
-  const names = new Set([...facilityNames(facilities), ...(current?.facilities ?? [])]);
+  const names = new Set([...facilities.map((f) => f.name), ...(current?.facilities ?? [])]);
   return {
     categories: categories.map(toOption),
     districts: districts.map(toOption),
@@ -164,6 +180,7 @@ export async function getDestinationDetail(id: string): Promise<DestinationDetai
     category: toOption(d.category),
     district: toOption(d.district),
     status: d.status,
+    isDeleted: d.deleted_at !== null,
     address: d.address,
     updatedAt: d.updated_at,
     description: d.description ?? "",

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  SESSION_COOKIE_NAME,
   isWorkspaceLoginPath,
-  workspaceCookieName,
   workspaceLoginHref,
   workspaceRoleForPath,
 } from "@/lib/workspace-auth";
@@ -21,7 +21,7 @@ export function proxy(request: NextRequest) {
   // sendiri dengan validasi penuh, agar cookie basi tidak memicu loop pengalihan.
   if (isWorkspaceLoginPath(role, pathname)) return NextResponse.next();
 
-  if (request.cookies.get(workspaceCookieName(role))?.value) return NextResponse.next();
+  if (request.cookies.get(SESSION_COOKIE_NAME)?.value) return NextResponse.next();
   return NextResponse.redirect(new URL(workspaceLoginHref(role, `${pathname}${search}`), request.url));
 }
 

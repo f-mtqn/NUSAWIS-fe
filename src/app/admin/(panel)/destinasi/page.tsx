@@ -10,6 +10,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { parseDestinationParams } from "@/lib/admin-destinations";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
+  getDeletedDestinations,
   getDestinationById,
   getDestinationFilterOptions,
   getDestinationTotal,
@@ -18,7 +19,7 @@ import {
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 import type { DestinationFilterOptions, DestinationListItem, DestinationListResult } from "@/types/admin";
 import { formatNumber } from "@/utils/format";
-import { updateDestinationStatusesAction } from "./actions";
+import { deleteDestinationAction, restoreDestinationAction, updateDestinationStatusesAction } from "./actions";
 
 export const metadata: Metadata = { title: "Kelola Destinasi" };
 
@@ -68,13 +69,14 @@ async function DestinationsContent({ searchParams }: { searchParams: Params }) {
   await requireWorkspaceSession("admin");
   const state = parseDestinationParams(await searchParams);
 
-  let data: [DestinationListResult, DestinationFilterOptions, DestinationListItem | null];
+  let data: [DestinationListResult, DestinationFilterOptions, DestinationListItem | null, DestinationListItem[]];
   try {
     data = await Promise.all([
       getDestinations(state.query),
       getDestinationFilterOptions(),
       // ?tinjau=<id> membuka panel detail, meski destinasinya di luar halaman/filter aktif
       state.detailId ? getDestinationById(state.detailId) : Promise.resolve(null),
+      getDeletedDestinations(),
     ]);
   } catch (error) {
     // Pesan error server hanya ditampilkan saat development
@@ -82,11 +84,12 @@ async function DestinationsContent({ searchParams }: { searchParams: Params }) {
     return <DestinationsErrorState message={message} resetHref={ADMIN_ROUTES.destinations} />;
   }
 
-  const [result, filterOptions, initialDetail] = data;
+  const [result, filterOptions, initialDetail, deleted] = data;
 
   return (
     <DestinationsView
       result={result}
+      deleted={deleted}
       filterOptions={filterOptions}
       state={state}
       initialDetail={initialDetail}
@@ -96,6 +99,8 @@ async function DestinationsContent({ searchParams }: { searchParams: Params }) {
         history: ADMIN_ROUTES.history,
       }}
       updateStatus={updateDestinationStatusesAction}
+      deleteDestination={deleteDestinationAction}
+      restoreDestination={restoreDestinationAction}
     />
   );
 }

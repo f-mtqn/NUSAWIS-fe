@@ -3,7 +3,7 @@
 import { useId } from "react";
 import PublicIcon from "@/components/public/PublicIcon";
 import { FormField, inputClasses } from "@/components/ui/FormField";
-import { formatOpeningHours, parseTimeToMinutes } from "@/lib/public-itinerary";
+import { backendItemId, formatOpeningHours, parseTimeToMinutes } from "@/lib/public-itinerary";
 import type { ItineraryStop } from "@/types/public";
 import { MoneyInput } from "./shared";
 
@@ -49,7 +49,7 @@ export default function ItineraryStopCard({
         <div className="min-w-0 flex-1">
           <p className="text-base font-semibold leading-snug text-ink">{stop.destinationName}</p>
           <p className="mt-0.5 text-xs text-muted">
-            Jam buka: {formatOpeningHours(stop.openingHours)} · {stop.category.name} · Kec.{" "}
+            {formatOpeningHours(stop.openingHours, backendItemId(stop) !== null)} · {stop.category.name} · Kec.{" "}
             {stop.district.name}
           </p>
           {stop.source === "AUTO" ? (

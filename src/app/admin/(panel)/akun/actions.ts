@@ -6,14 +6,17 @@ import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
   MAX_ASSIGNMENTS,
   ROLE_META,
+  coerceAccountCreate,
   coerceDestinationIds,
   deactivateGuard,
   isAccountId,
   isRole,
   listNames,
   roleChangeGuard,
+  validateAccountCreate,
 } from "@/lib/admin-accounts";
 import {
+  createAccount,
   getAccountDetail,
   getActiveAdminCount,
   updateAccountAssignments,
@@ -40,6 +43,22 @@ function toFailure(error: unknown): AccountMutationResult {
 async function loadAccount(id: string) {
   const [account, activeAdminCount] = await Promise.all([getAccountDetail(id), getActiveAdminCount()]);
   return { account, activeAdminCount };
+}
+
+export async function createAccountAction(request: { input: unknown }): Promise<AccountMutationResult> {
+  await requireWorkspaceSession("admin");
+  const input = coerceAccountCreate(request.input);
+  const invalid = Object.values(validateAccountCreate(input))[0];
+  if (invalid) return { ok: false, reason: "validation", message: invalid };
+
+  try {
+    await createAccount(input);
+    revalidatePath(ADMIN_ROUTES.history);
+    refresh();
+    return { ok: true, message: `Akun ${input.name} dibuat sebagai ${ROLE_META[input.role].label}.` };
+  } catch (error) {
+    return toFailure(error);
+  }
 }
 
 export async function changeAccountRoleAction(request: { id: unknown; role: unknown }): Promise<AccountMutationResult> {

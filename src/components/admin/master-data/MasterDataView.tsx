@@ -48,7 +48,6 @@ export default function MasterDataView({
 
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const notify: Notify = useCallback((next) => setFeedback(next), []);
-  const onSaved = useCallback((text: string) => setFeedback({ tone: "success", text }), []);
 
   /* ---------- URL ---------- */
   const hrefFor = (t: MasterDataTab, list?: ListState) =>
@@ -142,8 +141,8 @@ export default function MasterDataView({
           categories={data.categories}
           controls={controlsFor("kategori")}
           routes={routes}
-          save={actions.saveCategory}
-          onSaved={onSaved}
+          actions={actions}
+          notify={notify}
         />
       )}
       {panel(
@@ -152,8 +151,8 @@ export default function MasterDataView({
           districts={data.districts}
           controls={controlsFor("kecamatan")}
           routes={routes}
-          save={actions.saveDistrict}
-          onSaved={onSaved}
+          actions={actions}
+          notify={notify}
         />
       )}
       {panel(

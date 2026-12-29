@@ -60,7 +60,6 @@ nusawis-fe/
 │   │
 │   ├── lib/                    # Helper domain, validasi rute & navigasi tiap role
 │   ├── types/                  # Definisi interface & tipe data TypeScript
-│   ├── mocks/auth/             # Akun demo fallback untuk mode mock sesi workspace
 │   ├── constants/              # Konfigurasi & konstanta statis
 │   ├── hooks/                  # Custom React hooks
 │   ├── utils/                  # Utilitas umum (cn, format, pagination)
@@ -77,7 +76,7 @@ nusawis-fe/
 
 | Area | Rute Masuk | Rute Utama | Keterangan |
 | :--- | :--- | :--- | :--- |
-| **Publik & Wisatawan (`USER`)** | `/login`, `/register` | `/`, `/jelajahi`, `/destinasi/[slug]`, `/rekomendasi`, `/rekomendasi/personal`, `/itinerary`, `/itinerary/[id]`, `/profil` | Termasuk Pelaku Usaha (status pengajuan dicek lewat `/profil`) |
+| **Publik & Wisatawan (`USER`)** | `/login`, `/register` | `/`, `/jelajahi`, `/destinasi/[slug]`, `/rekomendasi`, `/rekomendasi/personal`, `/favorit`, `/itinerary`, `/itinerary/[id]`, `/profil` | Termasuk Pelaku Usaha (status pengajuan dicek lewat `/profil`) |
 | **Usaha Saya (`USER` disetujui)** | `/login` | `/usaha-saya`, `/usaha-saya/produk`, `/usaha-saya/galeri`, `/usaha-saya/profil`, `/usaha-saya/akun` | Muncul setelah pengajuan usaha berstatus `APPROVED` |
 | **Pengelola Wisata (`PENGELOLA`)** | `/pengelola/masuk` | `/pengelola`, `/pengelola/input-pengunjung`, `/pengelola/update-info`, `/pengelola/statistik`, `/pengelola/verifikasi-usaha`, `/pengelola/profil` | Sesi & peran divalidasi ke `GET /users/me` |
 | **Admin Pemerintah (`ADMIN`)** | `/admin/masuk` | `/admin`, `/admin/destinasi`, `/admin/destinasi/baru`, `/admin/kategori`, `/admin/akun`, `/admin/verifikasi`, `/admin/riwayat`, `/admin/statistik` | Sesi & peran divalidasi ke `GET /users/me` |
@@ -91,10 +90,6 @@ Buat file `.env` (atau `.env.local`) di root proyek:
 ```env
 # URL origin backend API tanpa trailing slash
 NEXT_PUBLIC_API_URL=http://localhost:8000
-
-# Opsional, bawaan mati. "true" = /admin/masuk & /pengelola/masuk memakai akun demo lokal
-# (src/mocks/auth) tanpa validasi backend. Diabaikan di build production.
-NEXT_PUBLIC_USE_MOCK=false
 ```
 
 > **Catatan Koneksi Cookie:**
@@ -110,8 +105,8 @@ NEXT_PUBLIC_USE_MOCK=false
 Semua service layer berada di `src/services/` dan langsung mengarah ke `/api/v1`:
 
 - **Auth & Profil** (`auth/`): register, login, logout, `GET`/`PATCH /users/me`, ganti password, ajukan usaha.
-- **Publik** (`public/`): pencarian & filter destinasi, detail, daftar ulasan & beri rating, favorit, rekomendasi, *itinerary cerdas*. Kategori, kecamatan, dan fasilitas diambil dari `/categories`, `/districts`, `/facilities`.
-- **Admin** (`admin/`): destinasi & foto, akun & penugasan, data dasar & ambang keramaian, verifikasi usaha, riwayat, statistik (maks. 90 hari).
+- **Publik** (`public/`): pencarian, filter, urutan & pengelompokan destinasi, detail, daftar ulasan & beri rating, favorit, rekomendasi, *itinerary cerdas*. Daftar favorit dibaca dari `profile.favorites` di `GET /recommendations` (SDD tidak punya endpoint daftar favorit). Kategori, kecamatan, dan fasilitas diambil dari `/categories`, `/districts`, `/facilities`.
+- **Admin** (`admin/`): destinasi (tambah, ubah, hapus, pulihkan) & foto, akun (tambah, peran, status) & penugasan, data dasar (tambah, ubah, hapus) & ambang keramaian, verifikasi usaha, riwayat, statistik (maks. 90 hari).
 - **Pengelola** (`pengelola/`): ringkasan, input pengunjung, info & foto wisata, verifikasi usaha, statistik.
 - **Usaha Saya** (`pengusaha/`): ringkasan, profil, produk, galeri foto.
 

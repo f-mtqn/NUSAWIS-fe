@@ -7,6 +7,7 @@ import AdminIcon from "@/components/admin/shell/AdminIcon";
 import { DESTINATION_STATUS_META } from "@/components/admin/status";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/Card";
+import { useDialogTarget } from "@/components/ui/FormDialog";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/States";
 import { auditHistoryHref } from "@/lib/admin-audit-log";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/admin-destinations";
 import type {
   BulkStatusUpdateInput,
+  DestinationActionResult,
   DestinationFilterOptions,
   DestinationListItem,
   DestinationListQuery,
@@ -28,6 +30,8 @@ import type {
 import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
 import BulkStatusBar from "./BulkStatusBar";
+import DeleteDestinationDialog from "./DeleteDestinationDialog";
+import DeletedDestinations from "./DeletedDestinations";
 import DestinationCardList from "./DestinationCardList";
 import DestinationDetailDrawer from "./DestinationDetailDrawer";
 import DestinationFilters, { type DestinationFieldFilters } from "./DestinationFilters";
@@ -54,19 +58,25 @@ type Feedback = { tone: "success" | "error"; text: string; action?: { label: str
  */
 export default function DestinationsView({
   result,
+  deleted,
   filterOptions,
   state,
   initialDetail,
   routes,
   updateStatus,
+  deleteDestination,
+  restoreDestination,
 }: {
   result: DestinationListResult;
+  deleted: DestinationListItem[];
   filterOptions: DestinationFilterOptions;
   state: DestinationPageState;
   /** Destinasi yang dibuka lewat ?tinjau=<id> (boleh di luar halaman aktif) */
   initialDetail: DestinationListItem | null;
   routes: DestinationRoutes;
   updateStatus: (input: BulkStatusUpdateInput) => Promise<DestinationStatusActionResult>;
+  deleteDestination: (input: { id: string }) => Promise<DestinationActionResult>;
+  restoreDestination: (input: { id: string }) => Promise<DestinationActionResult>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -210,6 +220,43 @@ export default function DestinationsView({
       }
     });
   };
+
+  /* ---------- Hapus & pulihkan ---------- */
+  const deleteDialog = useDialogTarget<DestinationListItem>();
+  const [deleteError, setDeleteError] = useState<string>();
+
+  const askDelete = (item: DestinationListItem) => {
+    setDeleteError(undefined);
+    deleteDialog.show(item);
+  };
+
+  const confirmDelete = () => {
+    const item = deleteDialog.target;
+    if (!item) return;
+    startSaving(async () => {
+      const res = await deleteDestination({ id: item.id });
+      if (!res.ok) {
+        setDeleteError(res.message);
+        return;
+      }
+      deleteDialog.hide();
+      closeDetail();
+      toggle(item, false);
+      setFeedback({ tone: "success", text: `${item.name} dihapus. Pulihkan lewat bagian Destinasi terhapus bila perlu.` });
+    });
+  };
+
+  const restore = (item: DestinationListItem) =>
+    startSaving(async () => {
+      const res = await restoreDestination({ id: item.id });
+      if (res.ok) closeDetail();
+      setFeedback(
+        res.ok
+          ? { tone: "success", text: `${item.name} dipulihkan dengan status ${DESTINATION_STATUS_META.DRAFT.label}.` }
+          : { tone: "error", text: res.message }
+      );
+      listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
   /* ---------- Render ---------- */
   const isEmptyScope = result.scopeTotal === 0;
@@ -367,6 +414,8 @@ export default function DestinationsView({
         </SectionCard>
       </div>
 
+      {deleted.length > 0 && <DeletedDestinations items={deleted} pending={busy} onRestore={restore} />}
+
       <StatusLegend historyHref={routes.history} />
 
       <DestinationDetailDrawer
@@ -376,7 +425,21 @@ export default function DestinationsView({
         pending={isSaving}
         onClose={closeDetail}
         onRequestStatusChange={(item, target) => requestChange({ items: [item], target, origin: "detail" })}
+        onDelete={askDelete}
+        onRestore={restore}
       />
+
+      {deleteDialog.target && (
+        <DeleteDestinationDialog
+          key={`hapus-${deleteDialog.key}`}
+          destination={deleteDialog.target}
+          open={deleteDialog.open}
+          pending={isSaving}
+          failure={deleteError}
+          onClose={deleteDialog.hide}
+          onConfirm={confirmDelete}
+        />
+      )}
 
       <StatusChangeConfirmDialog
         request={request}

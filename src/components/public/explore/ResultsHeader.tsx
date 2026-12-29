@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { buildExploreHref } from "@/lib/public-explore";
+import { buildExploreHref, withoutFilters } from "@/lib/public-explore";
 import { formatNumber } from "@/utils/format";
 import type { ExploreFilterOptions, ExploreFilters } from "@/types/public";
 import { buildFilterChips, summarizeFilters } from "./filter-summary";
@@ -66,7 +66,7 @@ export default function ResultsHeader({
           {chips.length > 1 && (
             <li className="shrink-0">
               <Link
-                href={buildExploreHref({ search: filters.search }, { simulate })}
+                href={buildExploreHref(withoutFilters(filters), { simulate })}
                 className="inline-flex h-11 items-center rounded-full px-3 text-sm font-semibold text-primary underline-offset-4 hover:underline lg:h-8"
               >
                 Hapus semua

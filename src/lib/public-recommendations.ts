@@ -29,7 +29,7 @@ export const GENERAL_RECOMMENDATION_FILTERS: GeneralRecommendationFilterMeta[] =
     id: "all",
     label: "Semua pilihan",
     categoryIds: null,
-    description: "Mencakup enam kategori wisata dan layanan.",
+    description: "Mencakup semua kategori wisata dan layanan.",
   },
   {
     id: "alam",
@@ -60,16 +60,6 @@ export function filterGeneralRecommendations(
   return filter === "all" ? items : items.filter((destination) => matchesGeneralFilter(destination, filter));
 }
 
-const CATEGORY_ORDER: PublicCategoryId[] = [
-  "objek-wisata",
-  "kuliner",
-  "akomodasi",
-  "transportasi",
-  "jasa-pemandu",
-  "kegiatan-wisata",
-  "kegiatan-layanan",
-];
-
 /** 3 Objek Wisata · 2 Kuliner · 2 Akomodasi · ... */
 export function formatCategoryBreakdown(categories: RecommendationCategorySummary[]) {
   return categories.map((item) => `${item.count} ${item.category.name}`).join(" · ");
@@ -86,12 +76,9 @@ export function summarizeRecommendationCategories(
     else counts.set(destination.category.id, { category: destination.category, count: 1 });
   }
 
-  // Kategori baru buatan Admin yang belum ada di CATEGORY_ORDER tetap ditampilkan, paling akhir.
-  const order = [...CATEGORY_ORDER, ...[...counts.keys()].filter((id) => !CATEGORY_ORDER.includes(id))];
-  return order.flatMap((id) => {
-    const entry = counts.get(id);
-    return entry ? [{ category: entry.category, count: entry.count, quota }] : [];
-  });
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.category.name.localeCompare(b.category.name, "id"))
+    .map(({ category, count }) => ({ category, count, quota }));
 }
 
 /* ---------- Penjelasan personal ---------- */

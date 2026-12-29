@@ -6,7 +6,14 @@ import { useTransition, type FormEvent, type ReactNode } from "react";
 import CrowdBadge from "@/components/public/CrowdBadge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
-import { EXPLORE_PARAMS, EXPLORE_PATH, buildExploreHref } from "@/lib/public-explore";
+import {
+  EXPLORE_GROUP_OPTIONS,
+  EXPLORE_PARAMS,
+  EXPLORE_PATH,
+  EXPLORE_SORT_OPTIONS,
+  buildExploreHref,
+  withoutFilters,
+} from "@/lib/public-explore";
 import { CROWD_LEVEL_ORDER } from "@/lib/public-routes";
 import type { CrowdLevel, ExploreFilterOptions, ExploreFilters, MinRating } from "@/types/public";
 import { cn } from "@/utils/cn";
@@ -50,6 +57,8 @@ export default function FilterPanel({
 
     const next: ExploreFilters = {
       search: filters.search,
+      sort: filters.sort,
+      groupBy: filters.groupBy,
       categoryId: text(EXPLORE_PARAMS.category),
       districtId: text(EXPLORE_PARAMS.district),
       maxPrice: price ? Number(price) : undefined,
@@ -61,7 +70,9 @@ export default function FilterPanel({
     onApplied?.();
   }
 
-  const resetHref = buildExploreHref({ search: filters.search }, { simulate });
+  const sortSlug = EXPLORE_SORT_OPTIONS.find((o) => o.id === filters.sort)?.slug;
+  const groupSlug = EXPLORE_GROUP_OPTIONS.find((o) => o.id === filters.groupBy)?.slug;
+  const resetHref = buildExploreHref(withoutFilters(filters), { simulate });
 
   return (
     <form
@@ -73,6 +84,8 @@ export default function FilterPanel({
     >
       {/* Terbawa saat dikirim tanpa JavaScript */}
       {filters.search && <input type="hidden" name={EXPLORE_PARAMS.search} value={filters.search} />}
+      {sortSlug && <input type="hidden" name={EXPLORE_PARAMS.sort} value={sortSlug} />}
+      {groupSlug && <input type="hidden" name={EXPLORE_PARAMS.group} value={groupSlug} />}
       {simulate && <input type="hidden" name={EXPLORE_PARAMS.simulate} value={simulate} />}
 
       <div className={cn("flex flex-col gap-6", inDrawer && "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5 sm:px-6")}>

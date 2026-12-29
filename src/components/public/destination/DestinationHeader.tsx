@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import PublicIcon from "@/components/public/PublicIcon";
 import { formatRating, PUBLIC_ROUTES } from "@/lib/public-routes";
-import { setDestinationFavorite } from "@/services/public";
+import { getFavoriteSlugs, setDestinationFavorite } from "@/services/public";
 import type { PublicDestinationDetail } from "@/types/public";
 import { cn } from "@/utils/cn";
 import { useDestinationReviews } from "./ReviewsProvider";
@@ -19,10 +19,29 @@ export default function DestinationHeader({ destination }: { destination: Public
   const { summary } = useDestinationReviews();
   const { id, slug, name, category, district, location } = destination;
 
-  const [favorite, setFavorite] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [savedFavorite, setFavorite] = useState(false);
+  /** Akun yang status favoritnya sudah dibaca dari backend */
+  const [checkedFor, setCheckedFor] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const noticeTimer = useRef<number | null>(null);
+
+  const wisatawanId = user?.role === "USER" ? user.id : null;
+  const favorite = wisatawanId !== null && savedFavorite;
+  // Dikunci sampai status sebenarnya diketahui agar klik tidak membalik status yang salah
+  const busy = saving || (wisatawanId !== null && checkedFor !== wisatawanId);
+
+  useEffect(() => {
+    if (!wisatawanId) return;
+    let active = true;
+    void getFavoriteSlugs()
+      .then((slugs) => active && setFavorite(slugs.includes(slug)))
+      .catch(() => active && setNotice("Status favorit gagal dimuat."))
+      .finally(() => active && setCheckedFor(wisatawanId));
+    return () => {
+      active = false;
+    };
+  }, [wisatawanId, slug]);
 
   // Sesuai SDD 9.1 (bagian 4 Fe-Be.pdf): sembunyikan tombol favorit untuk PENGELOLA / ADMIN
   const hideFavorite = user?.role === "PENGELOLA" || user?.role === "ADMIN";
@@ -48,7 +67,7 @@ export default function DestinationHeader({ destination }: { destination: Public
     if (busy) return;
     const next = !favorite;
     setFavorite(next);
-    setBusy(true);
+    setSaving(true);
     try {
       const res = await setDestinationFavorite(id, next);
       setFavorite(res.is_favorite);
@@ -57,7 +76,7 @@ export default function DestinationHeader({ destination }: { destination: Public
       setFavorite(!next);
       showNotice(err instanceof Error ? err.message : "Gagal memperbarui favorit.");
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
 

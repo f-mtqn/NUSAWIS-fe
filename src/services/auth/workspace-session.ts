@@ -1,20 +1,15 @@
 /**
  * Sesi area kerja Admin & Pengelola (server saja: memakai `next/headers`).
  *
- * Mode backend: satu-satunya bukti login adalah cookie `access_token` milik backend.
- * Keabsahan sesi & peran selalu ditanyakan ke `GET /users/me`; isi cookie tidak pernah
- * dipercaya di sini. Mode mock (akun demo) hanya untuk pengembangan, lihat
- * WORKSPACE_MOCK_ENABLED.
+ * Satu-satunya bukti login adalah cookie `access_token` milik backend. Keabsahan sesi &
+ * peran selalu ditanyakan ke `GET /users/me`; isi cookie tidak pernah dipercaya di sini.
  */
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { DEMO_WORKSPACE_ACCOUNTS } from "@/mocks/auth/demo-accounts";
 import {
   SESSION_COOKIE_NAME,
   WORKSPACE_AUTH,
-  WORKSPACE_MOCK_ENABLED,
-  WORKSPACE_MOCK_SESSION_MAX_AGE,
   workspaceLoginHref,
   type WorkspaceRole,
 } from "@/lib/workspace-auth";
@@ -90,7 +85,6 @@ export async function signInWorkspace(
   credentials: { email: string; password: string }
 ): Promise<WorkspaceSignInResult> {
   const email = credentials.email.trim().toLowerCase();
-  if (WORKSPACE_MOCK_ENABLED) return signInDemo(role, email, credentials.password);
 
   let session: SessionCookie | null = null;
   let user: UserOut;
@@ -129,13 +123,8 @@ function signInErrorMessage(error: unknown): string {
   return error.status === 403 || error.status === 429 || error.status === 503 ? error.message : SERVER_UNREACHABLE;
 }
 
-export async function signOutWorkspace(role: WorkspaceRole) {
+export async function signOutWorkspace() {
   const store = await cookies();
-  if (WORKSPACE_MOCK_ENABLED) {
-    const { mockCookieName, basePath } = WORKSPACE_AUTH[role];
-    store.delete({ name: mockCookieName, path: basePath });
-    return;
-  }
   if (store.get(SESSION_COOKIE_NAME)?.value) await revokeBackendSession();
   store.delete({ name: SESSION_COOKIE_NAME, path: "/" });
 }
@@ -158,7 +147,6 @@ const readBackendUser = cache(async (): Promise<UserOut | null> => {
  * Melempar error bila backend tidak dapat memastikan (mis. mati): akses tidak pernah diberikan.
  */
 export async function getWorkspaceSession(role: WorkspaceRole): Promise<WorkspaceUser | null> {
-  if (WORKSPACE_MOCK_ENABLED) return readDemoUser(role);
   const user = await readBackendUser();
   if (!user || !user.is_active || user.role !== WORKSPACE_AUTH[role].accountRole) return null;
   return { id: user.id, name: user.name, email: user.email, role: user.role };
@@ -173,26 +161,4 @@ export async function requireWorkspaceSession(role: WorkspaceRole): Promise<Work
   const user = await getWorkspaceSession(role);
   if (!user) redirect(workspaceLoginHref(role));
   return user;
-}
-
-/* ---------- Mode mock (pengembangan) ---------- */
-
-async function signInDemo(role: WorkspaceRole, email: string, password: string): Promise<WorkspaceSignInResult> {
-  const account = DEMO_WORKSPACE_ACCOUNTS[role];
-  if (email !== account.email || password !== account.password) return { ok: false, message: INVALID_CREDENTIALS };
-  const { mockCookieName, basePath } = WORKSPACE_AUTH[role];
-  (await cookies()).set(mockCookieName, account.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: basePath,
-    maxAge: WORKSPACE_MOCK_SESSION_MAX_AGE,
-  });
-  return { ok: true };
-}
-
-async function readDemoUser(role: WorkspaceRole): Promise<WorkspaceUser | null> {
-  const { mockCookieName, accountRole } = WORKSPACE_AUTH[role];
-  const account = DEMO_WORKSPACE_ACCOUNTS[role];
-  if ((await cookies()).get(mockCookieName)?.value !== account.id) return null;
-  return { id: account.id, name: account.name, email: account.email, role: accountRole };
 }

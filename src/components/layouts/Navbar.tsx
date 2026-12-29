@@ -88,9 +88,6 @@ export default function Navbar() {
       isActive(href) ? "font-semibold text-primary" : "text-ink"
     }`;
 
-  const soonItemClass =
-    "flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-slate-400 md:min-h-9 md:px-2";
-
   return (
     <header className="sticky top-0 z-30 border-b border-line/60 bg-white">
       <Container className="flex h-16 items-center justify-between gap-4 md:h-20">
@@ -101,19 +98,13 @@ export default function Navbar() {
             <ul className="flex items-center gap-1 lg:gap-2">
               {links.map((item) => (
                 <li key={item.href}>
-                  {item.soon ? (
-                    <span title="Segera hadir" aria-disabled="true" className={soonItemClass}>
-                      {item.label}
-                    </span>
-                  ) : (
-                    <Link
-                      href={item.href}
-                      className={linkClass(item.href)}
-                      aria-current={isActive(item.href) ? "page" : undefined}
-                    >
-                      {item.label}
-                    </Link>
-                  )}
+                  <Link
+                    href={item.href}
+                    className={linkClass(item.href)}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                  >
+                    {item.label}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -149,19 +140,13 @@ export default function Navbar() {
         >
           {links.map((item) => (
             <li key={item.href}>
-              {item.soon ? (
-                <span title="Segera hadir" aria-disabled="true" className={soonItemClass}>
-                  {item.label}
-                </span>
-              ) : (
-                <Link
-                  href={item.href}
-                  className={linkClass(item.href)}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                >
-                  {item.label}
-                </Link>
-              )}
+              <Link
+                href={item.href}
+                className={linkClass(item.href)}
+                aria-current={isActive(item.href) ? "page" : undefined}
+              >
+                {item.label}
+              </Link>
             </li>
           ))}
 

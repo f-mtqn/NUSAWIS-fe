@@ -50,5 +50,6 @@ async function PersonalRecommendationsContent({ searchParams }: { searchParams: 
   // Tamu, Pengelola, dan Admin tidak punya profil personal (SDD 9.1).
   if (!data) redirect(PUBLIC_ROUTES.recommendations);
 
-  return <RecommendationPersonalView data={data} />;
+  // key: status favorit di layar dimulai ulang bila favorit berubah dari halaman lain
+  return <RecommendationPersonalView key={data.profile.favoriteSlugs.join()} data={data} />;
 }

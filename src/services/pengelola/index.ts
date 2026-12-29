@@ -3,7 +3,6 @@
  * Mengubah respons backend (src/types/backend.ts) menjadi bentuk yang dipakai komponen.
  * Backend hanya melayani destinasi yang ditugaskan; selain itu dijawab 404.
  */
-import { facilityNames } from "@/constants/facilities";
 import { BUSINESS_PAGE_SIZE } from "@/lib/admin-business-verification";
 import { describeWeek, toOpenHoursPayload, toSchedule } from "@/lib/opening-hours";
 import { addDays, lastDays, statisticsRange } from "@/lib/pengelola-statistics";
@@ -169,7 +168,7 @@ export async function getDestinationInfo(id: string): Promise<DestinationInfo | 
   ]);
   const schedule = toSchedule(d.open_hours);
   // Fasilitas yang sudah dipakai selalu ikut agar tidak hilang saat disimpan
-  const names = new Set([...facilityNames(facilities), ...(d.facilities ?? [])]);
+  const names = new Set([...facilities.map((f) => f.name), ...(d.facilities ?? [])]);
   return {
     ...toManaged(d),
     description: d.description ?? "",

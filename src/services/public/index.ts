@@ -8,7 +8,6 @@
  *   /regenerate, /items/{id}/reroll. Respons backend dipetakan ke bentuk frontend di sini.
  */
 import { cache } from "react";
-import { facilityNames } from "@/constants/facilities";
 import { ApiError } from "@/services/api";
 import type { BackendCategoryCount, BackendDistrictCount, BackendNamed } from "@/types/backend";
 import type {
@@ -21,6 +20,7 @@ import type {
   ExploreFilters,
   ExploreQuery,
   ExploreResult,
+  FavoritesData,
   GeneralRecommendationsData,
   HomeData,
   ItineraryBuilderData,
@@ -326,10 +326,10 @@ async function getPublicDistricts(): Promise<PublicDistrict[]> {
 /** Backend menyaring fasilitas berdasarkan nama; `id` hanya bentuk ringkasnya untuk URL. */
 async function getPublicFacilities(): Promise<PublicFacility[]> {
   const rows = await apiFetch<BackendNamed[]>(PUBLIC_ENDPOINTS.facilities);
-  return facilityNames(rows).map((name) => ({ id: toFacilityId(name), name }));
+  return rows.map(({ name }) => ({ id: toFacilityId(name), name }));
 }
 
-/** Seluruh destinasi terbit (hanya untuk pemilih destinasi di builder itinerary). */
+/** Seluruh destinasi terbit (untuk pemilih destinasi di builder itinerary & halaman Favorit). */
 async function getAllDestinations(): Promise<BackendDestinationItem[]> {
   const items: BackendDestinationItem[] = [];
   const perPage = 50;
@@ -405,6 +405,9 @@ function sanitizeFilters(query: ExploreQuery, options: ExploreFilterOptions): Ex
     facilityIds: query.facilityIds.filter((id) => known(options.facilities, id)),
     crowdLevels: query.crowdLevels,
     minRating: query.minRating,
+    // Tanpa kata kunci, "relevansi" tidak berarti apa-apa: pakai bawaan
+    sort: query.sort === "relevance" && !query.search ? undefined : query.sort,
+    groupBy: query.groupBy,
   };
 }
 
@@ -421,6 +424,8 @@ export async function searchDestinations(query: ExploreQuery, _simulate?: MockSi
     // Wajib punya semua fasilitas yang dipilih; dikirim berulang dengan nama aslinya
     facilities: options.facilities.filter((f) => filters.facilityIds.includes(f.id)).map((f) => f.name),
     crowd_level: filters.crowdLevels,
+    sort: filters.sort,
+    group_by: filters.groupBy,
     page: query.page,
     per_page: Math.min(query.pageSize, 50),
   });
@@ -584,7 +589,8 @@ interface BackendItineraryDetail extends BackendItinerarySummary {
   notes?: string[];
 }
 
-const hhmm = (time: string | null | undefined, fallback: string) => (time ? time.slice(0, 5) : fallback);
+/** "09:00:00" -> "09:00"; "" = jam belum diisi. */
+const hhmm = (time: string | null | undefined) => time?.slice(0, 5) ?? "";
 
 function mapBackendItineraryItem(item: BackendItineraryItem): ItineraryStop {
   const d = item.destination;
@@ -596,8 +602,8 @@ function mapBackendItineraryItem(item: BackendItineraryItem): ItineraryStop {
     category: { id: mapCategoryId(d.category), name: d.category.name },
     district: { id: String(d.district.id), name: d.district.name },
     openingHours: openingHoursForDate(d.open_hours, item.date),
-    startTime: hhmm(item.start_time, "08:00"),
-    endTime: hhmm(item.end_time, "10:00"),
+    startTime: hhmm(item.start_time),
+    endTime: hhmm(item.end_time),
     costPerPerson: item.est_cost,
     crowdLevel: d.crowd?.level ?? null,
     crowdUpdatedAt: d.crowd?.updated_at ?? undefined,
@@ -644,8 +650,8 @@ function toBackendSave(input: ItinerarySaveInput) {
       return day.stops.map((stop) => ({
         destination_id: stop.destinationId,
         day_no: dayNo,
-        start_time: stop.startTime,
-        end_time: stop.endTime,
+        start_time: stop.startTime || null,
+        end_time: stop.endTime || null,
         est_cost: stop.costPerPerson,
         source: stop.source ?? "MANUAL",
         reason: stop.source === "AUTO" ? stop.reason ?? null : null,
@@ -673,8 +679,6 @@ async function getItineraryDestinationOptions(): Promise<ItineraryDestinationOpt
       name: card.name,
       category: card.category,
       district: card.district,
-      // Jam buka hanya ada di detail; daftar tidak memuatnya.
-      openingHours: { open: "00:00", close: "23:59" },
       // SDD 7.7: biaya default = (price_min + price_max) / 2
       estimatedCostPerPerson: Math.round((card.price.min + card.price.max) / 2),
       priceUnit: "per orang",
@@ -859,6 +863,33 @@ export async function getPersonalRecommendations(
     items,
     categories: summarizeRecommendationCategories(items.map((item) => item.destination)),
     generatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Favorit milik Wisatawan yang login. SDD tidak punya endpoint daftar favorit; daftarnya ikut
+ * di `profile` respons rekomendasi personal (cache-nya dibuang backend saat favorit berubah).
+ * null = tidak ada profil (tamu, Pengelola, Admin).
+ */
+async function getFavoriteProfile(): Promise<BackendProfileDestination[] | null> {
+  const res = await apiFetch<BackendPersonalRecommendations>(PUBLIC_ENDPOINTS.recommendations, { limit: 10 });
+  return res.profile?.favorites ?? null;
+}
+
+export async function getFavoriteSlugs(): Promise<string[]> {
+  return ((await getFavoriteProfile()) ?? []).map((d) => d.slug);
+}
+
+export async function getMyFavorites(): Promise<FavoritesData | null> {
+  const favorites = await getFavoriteProfile();
+  if (!favorites) return null;
+  if (favorites.length === 0) return { items: [], unavailable: [] };
+
+  // Profil hanya memuat nama & kategori; isi kartu (foto, harga, rating) dari daftar destinasi
+  const published = new Map((await getAllDestinations()).map((d) => [d.slug, d]));
+  return {
+    items: favorites.flatMap((f) => published.get(f.slug) ?? []).map(mapBackendItemToCard),
+    unavailable: favorites.filter((f) => !published.has(f.slug)).map((f) => f.name),
   };
 }
 

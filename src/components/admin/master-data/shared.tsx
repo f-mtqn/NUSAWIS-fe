@@ -4,11 +4,6 @@ import { cn } from "@/utils/cn";
 import { formatNumber } from "@/utils/format";
 import type { CellLayout } from "./MasterDataTable";
 
-const WORDS = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh"];
-
-/** 6 → "enam" (angka biasa di atas sepuluh) */
-export const numberWord = (n: number) => WORDS[n] ?? formatNumber(n);
-
 /** Jumlah pemakaian; tertaut ke Kelola Destinasi yang sudah tersaring bila ada `href`. */
 export function UsageCount({ count, href, label }: { count: number; href?: string; label: string }) {
   const text = `${formatNumber(count)} destinasi`;
@@ -21,27 +16,6 @@ export function UsageCount({ count, href, label }: { count: number; href?: strin
     >
       {text}
     </Link>
-  );
-}
-
-/** Label aturan hapus, mis. "Hapus tidak tersedia · masih digunakan". */
-export function RuleTag({ tone, children }: { tone: "locked" | "free"; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-start gap-1.5 rounded-md px-2 py-1 text-xs font-medium",
-        tone === "locked" ? "bg-slate-100 text-slate-700" : "bg-success-soft text-success"
-      )}
-    >
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="mt-px h-3.5 w-3.5 shrink-0">
-        {tone === "locked" ? (
-          <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" strokeLinejoin="round" />
-        ) : (
-          <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-        )}
-      </svg>
-      <span>{children}</span>
-    </span>
   );
 }
 

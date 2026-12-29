@@ -2,7 +2,14 @@
  * Logika murni Kelola Akun & Peran: parameter URL, label, dan aturan perubahan
  * sensitif (dipakai klien DAN Server Action). Tidak bergantung pada React / sumber data.
  */
-import type { AccountListItem, AccountListQuery, AccountStatusFilter, BusinessCounts } from "@/types/admin";
+import { validateAccountName, validateNewPassword } from "@/lib/account";
+import type {
+  AccountCreateInput,
+  AccountListItem,
+  AccountListQuery,
+  AccountStatusFilter,
+  BusinessCounts,
+} from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 import { isUuid } from "@/utils/uuid";
 
@@ -131,6 +138,30 @@ export const MAX_ASSIGNMENTS = 20;
 
 export const isAccountId = isUuid;
 export const isRole = (role: unknown): role is UserRole => ACCOUNT_ROLES.includes(role as UserRole);
+
+export type AccountCreateErrors = Partial<Record<keyof AccountCreateInput, string>>;
+
+/** Pemeriksaan awal; aturan lengkap (mis. email sudah terdaftar) tetap di backend. */
+export function validateAccountCreate(input: AccountCreateInput): AccountCreateErrors {
+  const errors: AccountCreateErrors = {
+    name: validateAccountName(input.name),
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) ? undefined : "Isi alamat email yang valid.",
+    password: validateNewPassword(input.password),
+    role: isRole(input.role) ? undefined : "Pilih peran.",
+  };
+  return Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
+}
+
+export function coerceAccountCreate(raw: unknown): AccountCreateInput {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  return {
+    name: text(r.name).replace(/\s+/g, " ").trim(),
+    email: text(r.email).trim(),
+    password: text(r.password),
+    role: r.role as UserRole,
+  };
+}
 
 /** Daftar id destinasi unik yang formatnya valid; null bila bukan array / terlalu banyak. */
 export function coerceDestinationIds(raw: unknown): string[] | null {

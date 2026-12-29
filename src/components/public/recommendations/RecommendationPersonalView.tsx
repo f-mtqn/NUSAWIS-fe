@@ -10,52 +10,23 @@ import {
   PERSONAL_CATEGORY_QUOTA,
 } from "@/lib/public-recommendations";
 import { PUBLIC_ROUTES } from "@/lib/public-routes";
-import { setDestinationFavorite } from "@/services/public";
 import type { PersonalRecommendation, PersonalRecommendationsData } from "@/types/public";
+import { useFavoriteToggle } from "@/hooks/useFavoriteToggle";
 import { cn } from "@/utils/cn";
 import RecommendationRankCard from "./RecommendationRankCard";
 import RecommendationReasonDialog from "./RecommendationReasonDialog";
 
 /** Halaman 10 rekomendasi personal untuk sesi masuk. */
 export default function RecommendationPersonalView({ data }: { data: PersonalRecommendationsData }) {
-  const [favorites, setFavorites] = useState(() => new Set(data.profile.favoriteSlugs));
   const [reasonTarget, setReasonTarget] = useState<PersonalRecommendation | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [busySlug, setBusySlug] = useState<string | null>(null);
+  const { favorites, toggleFavorite } = useFavoriteToggle(data.profile.favoriteSlugs, setToast);
 
   const favoriteCount = favorites.size;
   const ratingCount = data.profile.ratings.length;
   const hasItems = data.items.length > 0;
   const hasProfile = data.profile.favoriteSlugs.length + ratingCount > 0;
   const withinQuota = data.categories.every((item) => item.count <= item.quota);
-
-  function markFavorite(slug: string, favorite: boolean) {
-    setFavorites((current) => {
-      const next = new Set(current);
-      if (favorite) next.add(slug);
-      else next.delete(slug);
-      return next;
-    });
-  }
-
-  /** Simpan favorit ke backend; tampilan dikembalikan kalau gagal. */
-  async function toggleFavorite(recommendation: PersonalRecommendation) {
-    if (busySlug) return;
-    const { id, slug, name } = recommendation.destination;
-    const wasFavorite = favorites.has(slug);
-    setBusySlug(slug);
-    markFavorite(slug, !wasFavorite);
-    try {
-      const result = await setDestinationFavorite(id, !wasFavorite);
-      markFavorite(slug, result.is_favorite);
-      setToast(result.is_favorite ? `${name} ditambahkan ke favorit.` : `${name} dihapus dari favorit.`);
-    } catch (error) {
-      markFavorite(slug, wasFavorite);
-      setToast(error instanceof Error ? error.message : "Gagal memperbarui favorit.");
-    } finally {
-      setBusySlug(null);
-    }
-  }
 
   return (
     <article>
@@ -128,7 +99,7 @@ export default function RecommendationPersonalView({ data }: { data: PersonalRec
                       recommendation={recommendation}
                       favorite={favorites.has(recommendation.destination.slug)}
                       wide={wide}
-                      onToggleFavorite={() => void toggleFavorite(recommendation)}
+                      onToggleFavorite={() => void toggleFavorite(recommendation.destination)}
                       onExplain={() => setReasonTarget(recommendation)}
                     />
                   </li>

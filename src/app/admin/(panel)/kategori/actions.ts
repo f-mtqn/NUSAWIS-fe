@@ -13,7 +13,11 @@ import {
 } from "@/lib/admin-master-data";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
 import {
+  createCategory,
+  createDistrict,
   createFacility,
+  deleteCategory,
+  deleteDistrict,
   deleteFacility,
   getMasterData,
   updateCategory,
@@ -60,100 +64,115 @@ function toFailure(error: unknown): MasterDataMutationResult {
   return { ok: false, reason: "error", message };
 }
 
-/** Ubah nama kategori / kecamatan / fasilitas. */
-async function saveName(
-  request: { id: unknown; input: unknown },
-  config: {
-    pick: (data: MasterData) => ReferenceOption[];
-    label: string;
-    limits: { min: number; max: number };
-    save: (id: string, input: MasterNameInput) => Promise<void>;
-  }
-): Promise<MasterDataMutationResult> {
-  if (!isValidId(request.id)) return INVALID_ID;
+interface NameConfig {
+  pick: (data: MasterData) => ReferenceOption[];
+  label: string;
+  limits: { min: number; max: number };
+  create: (input: MasterNameInput) => Promise<void>;
+  update: (id: string, input: MasterNameInput) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+}
+
+const CATEGORY: NameConfig = {
+  pick: (data) => data.categories,
+  label: "Kategori",
+  limits: MASTER_LIMITS.categoryName,
+  create: createCategory,
+  update: updateCategory,
+  remove: deleteCategory,
+};
+
+const DISTRICT: NameConfig = {
+  pick: (data) => data.districts,
+  label: "Kecamatan",
+  limits: MASTER_LIMITS.districtName,
+  create: createDistrict,
+  update: updateDistrict,
+  remove: deleteDistrict,
+};
+
+const FACILITY: NameConfig = {
+  pick: (data) => data.facilities,
+  label: "Fasilitas",
+  limits: MASTER_LIMITS.facilityName,
+  create: createFacility,
+  update: updateFacility,
+  remove: deleteFacility,
+};
+
+/** Tambah (tanpa id) atau ubah nama kategori / kecamatan / fasilitas. */
+async function saveName(request: { id?: unknown; input: unknown }, config: NameConfig): Promise<MasterDataMutationResult> {
+  const { id } = request;
+  if (id !== undefined && !isValidId(id)) return INVALID_ID;
   const input = coerceNameInput(request.input);
 
   try {
     const rows = config.pick(await getMasterData());
-    const current = rows.find((row) => row.id === request.id);
-    if (!current) return { ok: false, reason: "not_found", message: `${config.label} tidak ditemukan.` };
+    const current = rows.find((row) => row.id === id);
+    if (id !== undefined && !current) return { ok: false, reason: "not_found", message: `${config.label} tidak ditemukan.` };
 
     const errors = validateNameInput(input, {
       label: `Nama ${config.label.toLowerCase()}`,
       limits: config.limits,
-      otherNames: rows.filter((row) => row.id !== current.id).map((row) => row.name),
+      otherNames: rows.filter((row) => row !== current).map((row) => row.name),
     });
     if (hasErrors(errors)) return { ok: false, reason: "validation", errors };
 
-    await config.save(current.id, input);
+    if (current) await config.update(current.id, input);
+    else await config.create(input);
     revalidateAfterSave();
-    return { ok: true, message: `${config.label} ${current.name} diubah menjadi ${input.name}.` };
+    return {
+      ok: true,
+      message: current
+        ? `${config.label} ${current.name} diubah menjadi ${input.name}.`
+        : `${config.label} ${input.name} ditambahkan.`,
+    };
   } catch (error) {
     return toFailure(error);
   }
 }
 
-export async function saveCategoryAction(request: { id: unknown; input: unknown }): Promise<MasterDataMutationResult> {
-  await requireWorkspaceSession("admin");
-  return saveName(request, {
-    pick: (data) => data.categories,
-    label: "Kategori",
-    limits: MASTER_LIMITS.categoryName,
-    save: updateCategory,
-  });
+async function deleteName(request: { id: unknown }, config: NameConfig): Promise<MasterDataMutationResult> {
+  if (!isValidId(request.id)) return INVALID_ID;
+  try {
+    const current = config.pick(await getMasterData()).find((row) => row.id === request.id);
+    if (!current) return { ok: false, reason: "not_found", message: `${config.label} tidak ditemukan atau sudah dihapus.` };
+    await config.remove(current.id);
+    revalidateAfterSave();
+    return { ok: true, message: `${config.label} ${current.name} dihapus.` };
+  } catch (error) {
+    return toFailure(error);
+  }
 }
 
-export async function saveDistrictAction(request: { id: unknown; input: unknown }): Promise<MasterDataMutationResult> {
+export async function saveCategoryAction(request: { id?: unknown; input: unknown }): Promise<MasterDataMutationResult> {
   await requireWorkspaceSession("admin");
-  return saveName(request, {
-    pick: (data) => data.districts,
-    label: "Kecamatan",
-    limits: MASTER_LIMITS.districtName,
-    save: updateDistrict,
-  });
+  return saveName(request, CATEGORY);
 }
 
-/** Tambah (tanpa id) atau ubah fasilitas. */
+export async function deleteCategoryAction(request: { id: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
+  return deleteName(request, CATEGORY);
+}
+
+export async function saveDistrictAction(request: { id?: unknown; input: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
+  return saveName(request, DISTRICT);
+}
+
+export async function deleteDistrictAction(request: { id: unknown }): Promise<MasterDataMutationResult> {
+  await requireWorkspaceSession("admin");
+  return deleteName(request, DISTRICT);
+}
+
 export async function saveFacilityAction(request: { id?: unknown; input: unknown }): Promise<MasterDataMutationResult> {
   await requireWorkspaceSession("admin");
-  if (request.id !== undefined) {
-    return saveName(
-      { id: request.id, input: request.input },
-      { pick: (data) => data.facilities, label: "Fasilitas", limits: MASTER_LIMITS.facilityName, save: updateFacility }
-    );
-  }
-  const input = coerceNameInput(request.input);
-
-  try {
-    const { facilities } = await getMasterData();
-    const errors = validateNameInput(input, {
-      label: "Nama fasilitas",
-      limits: MASTER_LIMITS.facilityName,
-      otherNames: facilities.map((f) => f.name),
-    });
-    if (hasErrors(errors)) return { ok: false, reason: "validation", errors };
-
-    await createFacility(input);
-    revalidateAfterSave();
-    return { ok: true, message: `Fasilitas ${input.name} ditambahkan.` };
-  } catch (error) {
-    return toFailure(error);
-  }
+  return saveName(request, FACILITY);
 }
 
 export async function deleteFacilityAction(request: { id: unknown }): Promise<MasterDataMutationResult> {
   await requireWorkspaceSession("admin");
-  if (!isValidId(request.id)) return INVALID_ID;
-  try {
-    const { facilities } = await getMasterData();
-    const facility = facilities.find((f) => f.id === request.id);
-    if (!facility) return { ok: false, reason: "not_found", message: "Fasilitas tidak ditemukan atau sudah dihapus." };
-    await deleteFacility(facility.id);
-    revalidateAfterSave();
-    return { ok: true, message: `Fasilitas ${facility.name} dihapus.` };
-  } catch (error) {
-    return toFailure(error);
-  }
+  return deleteName(request, FACILITY);
 }
 
 export async function saveThresholdsAction(request: { input: unknown }): Promise<MasterDataMutationResult> {

@@ -23,7 +23,7 @@ async function signIn(role: WorkspaceRole, formData: FormData): Promise<Workspac
 }
 
 async function signOut(role: WorkspaceRole): Promise<never> {
-  await signOutWorkspace(role);
+  await signOutWorkspace();
   redirect(WORKSPACE_AUTH[role].loginPath);
 }
 

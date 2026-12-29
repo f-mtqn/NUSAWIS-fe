@@ -14,7 +14,7 @@ import type {
   ItinerarySaveInput,
   ItineraryStop,
   ItinerarySummary,
-  PublicDestination,
+  StopOpeningHours,
 } from "@/types/public";
 import { parseWeekHours } from "@/lib/opening-hours";
 import { formatRupiah } from "@/lib/public-routes";
@@ -111,9 +111,11 @@ export function formatTimeLabel(time: string) {
   return time.replace(":", ".");
 }
 
-/** "08:00"–"17:00" → "08.00–17.00" */
-export function formatOpeningHours(hours: { open: string; close: string }) {
-  return `${formatTimeLabel(hours.open)}–${formatTimeLabel(hours.close)}`;
+/** "08:00"–"17:00" → "Jam buka: 08.00–17.00" */
+export function formatOpeningHours(hours: StopOpeningHours, saved: boolean) {
+  if (hours === "closed") return "Tutup pada tanggal ini";
+  if (hours) return `Jam buka: ${formatTimeLabel(hours.open)}–${formatTimeLabel(hours.close)}`;
+  return saved ? "Jam buka belum diisi" : "Jam buka tampil setelah disimpan";
 }
 
 export function parseTimeToMinutes(time: string): number | null {
@@ -127,23 +129,11 @@ export function minutesToTime(totalMinutes: number) {
   return `${String(Math.floor(clamped / 60)).padStart(2, "0")}:${String(clamped % 60).padStart(2, "0")}`;
 }
 
-/** Default jam kunjungan: setelah stop terakhir, minimal jam buka, maksimal jam tutup. */
-export function defaultStopTimes(
-  option: { openingHours: { open: string; close: string } },
-  day: ItineraryDay
-): { startTime: string; endTime: string } {
-  const open = parseTimeToMinutes(option.openingHours.open) ?? 8 * 60;
-  const close = parseTimeToMinutes(option.openingHours.close) ?? 17 * 60;
+/** Usulan jam kunjungan (bisa diubah): satu jam setelah stop terakhir, atau 08.00 bila hari masih kosong. */
+export function defaultStopTimes(day: ItineraryDay): { startTime: string; endTime: string } {
   const last = day.stops[day.stops.length - 1];
-  const lastEnd = last ? parseTimeToMinutes(last.endTime) : null;
-
-  let start = Math.max(open, lastEnd ?? open);
-  if (close > open && start >= close) start = open;
-  let end = start + 60;
-  if (close > open) end = Math.min(close, end);
-  if (end <= start) end = Math.min(23 * 60 + 59, start + 30);
-
-  return { startTime: minutesToTime(start), endTime: minutesToTime(end) };
+  const start = Math.min((last && parseTimeToMinutes(last.endTime)) ?? 8 * 60, 22 * 60 + 59);
+  return { startTime: minutesToTime(start), endTime: minutesToTime(start + 60) };
 }
 
 /** Bangun ulang hari sesuai rentang tanggal; stop pada tanggal yang sama dipertahankan. */
@@ -374,12 +364,14 @@ export function parseItineraryCreateInput(value: unknown): ItineraryValidation<I
   return validateHeader(source);
 }
 
+/** "HH:MM" atau "" (belum diisi). */
+const isStopTime = (value: unknown): value is string => value === "" || isValidTimeString(value);
+
 function parseStop(value: unknown): ItineraryStop | null {
   const source = asRecord(value);
   if (!source) return null;
   const category = asRecord(source.category);
   const district = asRecord(source.district);
-  const openingHours = asRecord(source.openingHours);
   const cost = asInteger(source.costPerPerson);
   const crowdLevel = source.crowdLevel;
   const startTime = source.startTime;
@@ -396,11 +388,10 @@ function parseStop(value: unknown): ItineraryStop | null {
     !district ||
     typeof district.id !== "string" ||
     typeof district.name !== "string" ||
-    !openingHours ||
-    !isValidTimeString(openingHours.open) ||
-    !isValidTimeString(openingHours.close) ||
-    !isValidTimeString(startTime) ||
-    !isValidTimeString(endTime) ||
+    !isStopTime(startTime) ||
+    !isStopTime(endTime) ||
+    // Backend: jam mulai & selesai diisi keduanya atau dikosongkan keduanya
+    (startTime === "") !== (endTime === "") ||
     !Number.isFinite(cost) ||
     cost < 0 ||
     cost > ITINERARY_MAX_STOP_COST ||
@@ -416,7 +407,7 @@ function parseStop(value: unknown): ItineraryStop | null {
     destinationName: asTrimmed(source.destinationName, 120),
     category: { id: category.id as ItineraryStop["category"]["id"], name: atMost(category.name as string, 60) },
     district: { id: district.id, name: atMost(district.name as string, 60) },
-    openingHours: { open: openingHours.open, close: openingHours.close },
+    openingHours: null, // hanya tampilan; tidak ikut disimpan
     startTime,
     endTime,
     costPerPerson: cost,
@@ -487,14 +478,13 @@ export function destinationOptionToStop(
     name: string;
     category: ItineraryStop["category"];
     district: ItineraryStop["district"];
-    openingHours: { open: string; close: string };
     estimatedCostPerPerson: number;
     crowdLevel: ItineraryStop["crowdLevel"];
     crowdUpdatedAt?: string;
   },
   day: ItineraryDay
 ): ItineraryStop {
-  const times = defaultStopTimes(option, day);
+  const times = defaultStopTimes(day);
   return {
     id: `stop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     destinationId: option.id,
@@ -502,36 +492,12 @@ export function destinationOptionToStop(
     destinationName: option.name,
     category: option.category,
     district: option.district,
-    openingHours: option.openingHours,
+    openingHours: null,
     startTime: times.startTime,
     endTime: times.endTime,
     costPerPerson: option.estimatedCostPerPerson,
     crowdLevel: option.crowdLevel,
     crowdUpdatedAt: option.crowdUpdatedAt,
-  };
-}
-
-/** Destinasi publik -> option picker. */
-export function toDestinationOption(
-  destination: PublicDestination,
-  openingHours: { open: string; close: string },
-  estimatedCostPerPerson: number,
-  priceUnit: string,
-  crowdUpdatedAt?: string
-) {
-  return {
-    id: destination.id,
-    slug: destination.slug,
-    name: destination.name,
-    category: destination.category,
-    district: destination.district,
-    openingHours,
-    estimatedCostPerPerson,
-    priceUnit,
-    crowdLevel: destination.crowdLevel,
-    crowdUpdatedAt,
-    imageUrl: destination.imageUrl,
-    imageAlt: destination.imageAlt,
   };
 }
 
@@ -588,14 +554,12 @@ export function backendItemId(stop: Pick<ItineraryStop, "id">): string | null {
   return isUuid(stop.id) ? stop.id : null;
 }
 
-/**
- * Jam buka destinasi pada tanggal tertentu dari open_hours backend.
- * Tidak diketahui / tutup -> 00:00–23:59 (tidak membatasi; peringatan jadwal datang dari backend).
- */
-export function openingHoursForDate(openHours: Record<string, unknown> | null | undefined, date: string) {
-  const fallback = { open: "00:00", close: "23:59" };
-  if (!isValidDateString(date)) return fallback;
+/** Jam buka destinasi pada tanggal tertentu dari open_hours backend. null = tidak diketahui. */
+export function openingHoursForDate(
+  openHours: Record<string, unknown> | null | undefined,
+  date: string
+): StopOpeningHours {
+  if (!isValidDateString(date)) return null;
   const monday0 = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 = Senin
-  const hours = parseWeekHours(openHours)?.[monday0];
-  return hours && hours !== "closed" ? hours : fallback;
+  return parseWeekHours(openHours)?.[monday0] ?? null;
 }

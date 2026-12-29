@@ -5,7 +5,6 @@ import CrowdBadge from "@/components/public/CrowdBadge";
 import DestinationImage from "@/components/public/destination/DestinationImage";
 import PublicIcon from "@/components/public/PublicIcon";
 import { EmptyState } from "@/components/ui/States";
-import { formatOpeningHours } from "@/lib/public-itinerary";
 import { normalizeText } from "@/lib/public-explore";
 import { formatRupiah } from "@/lib/public-routes";
 import type { ItineraryDay, ItineraryDestinationOption } from "@/types/public";
@@ -41,7 +40,7 @@ export default function DestinationPickerDialog({
       onClose={onClose}
       size="lg"
       title={`Tambah destinasi ke Hari ${dayNumber}`}
-      description="Jam buka dan estimasi biaya terisi otomatis; Anda dapat mengubahnya setelah ditambahkan."
+      description="Estimasi biaya terisi otomatis dan jam kunjungan diusulkan; keduanya dapat Anda ubah. Jam buka tampil setelah itinerary disimpan."
     >
       <div>
         <div className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 transition-shadow focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/15">
@@ -102,9 +101,6 @@ export default function DestinationPickerDialog({
                       <p className="truncate text-sm font-semibold text-ink">{option.name}</p>
                       <p className="mt-0.5 truncate text-xs text-muted">
                         {option.category.name} · Kec. {option.district.name}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted">
-                        Jam buka {formatOpeningHours(option.openingHours)}
                       </p>
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-2">

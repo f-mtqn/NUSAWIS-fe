@@ -4,7 +4,7 @@ import PublicIcon from "@/components/public/PublicIcon";
 import { outlinePillClasses } from "@/components/public/styles";
 import { buttonClasses } from "@/components/ui/Button";
 
-/** 404 itinerary: id/slug tidak ada di penyimpanan mock. */
+/** 404 itinerary: tidak ada di backend atau milik akun lain. */
 export default function ItineraryNotFound() {
   return (
     <Container className="py-16 sm:py-24">

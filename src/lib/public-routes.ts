@@ -9,6 +9,7 @@ export const PUBLIC_ROUTES = {
   explore: EXPLORE_PATH,
   recommendations: "/rekomendasi",
   personalRecommendations: "/rekomendasi/personal",
+  favorites: "/favorit",
   login: "/login",
   register: "/register",
 } as const;
@@ -21,6 +22,7 @@ const WISATAWAN_REDIRECT_PREFIXES = [
   PUBLIC_ROUTES.explore,
   "/destinasi",
   PUBLIC_ROUTES.recommendations,
+  PUBLIC_ROUTES.favorites,
   "/itinerary",
   "/profil",
   "/usaha-saya",
