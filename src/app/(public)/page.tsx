@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import HomeErrorState from "@/components/public/home/HomeErrorState";
 import HomeSkeleton from "@/components/public/home/HomeSkeleton";
@@ -25,6 +26,7 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
 async function HomeContent({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const params = await searchParams;
   const simulate = SIMULATIONS.find((s) => s === params.simulate);
+  await io();
 
   let data: HomeData;
   try {

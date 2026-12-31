@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import DestinationContextCard from "@/components/pengelola/shared/DestinationContextCard";
 import NoDestinationState from "@/components/pengelola/shared/NoDestinationState";
@@ -36,6 +37,7 @@ async function StatisticsContent({
   await requireWorkspaceSession("pengelola");
   const params = await searchParams;
   const requestedId = parseDestinationParam(params[DESTINATION_PARAM]);
+  await io();
   const state = parseStatisticsParams(params, wibDate(new Date()));
 
   let context: PengelolaContext;

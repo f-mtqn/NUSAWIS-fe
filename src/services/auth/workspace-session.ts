@@ -4,13 +4,15 @@ import { redirect } from "next/navigation";
 import {
   SESSION_COOKIE_NAME,
   WORKSPACE_AUTH,
+  workspaceCookieName,
   workspaceLoginHref,
   type WorkspaceRole,
 } from "@/lib/workspace-auth";
 import { ApiError, fetcher } from "@/services/api";
-import type { UserOut } from "@/types/auth";
+import { apiErrorMessage } from "@/services/backend";
+import type { ChangePasswordPayload, UserOut } from "@/types/auth";
 import { AUTH_ENDPOINTS } from "./endpoints";
-import { getMe } from "./profile";
+import { changePassword, getMe } from "./profile";
 
 export type WorkspaceUser = Pick<UserOut, "id" | "name" | "email" | "role">;
 
@@ -19,6 +21,12 @@ export type WorkspaceSignInResult = { ok: true } | { ok: false; message: string 
 const INVALID_CREDENTIALS = "Email atau kata sandi tidak sesuai.";
 const NO_ACCESS = "Akun ini tidak memiliki akses ke area ini.";
 const SERVER_UNREACHABLE = "Server tidak dapat dihubungi. Coba lagi beberapa saat.";
+
+const SESSION_ENDED = "Sesi kamu sudah habis. Silakan masuk lagi.";
+
+const SESSION_MARKER_MAX_AGE = 7 * 24 * 60 * 60;
+
+const sessionMarkerName = (role: WorkspaceRole) => `nusawis_masuk_${role}`;
 
 /* ---------- Cookie sesi backend ---------- */
 
@@ -100,7 +108,14 @@ export async function signInWorkspace(
   }
 
   const { value, ...options } = issued;
-  (await cookies()).set(SESSION_COOKIE_NAME, value, { ...options, httpOnly: true, path: "/" });
+  const store = await cookies();
+  store.set(workspaceCookieName(role), value, { ...options, httpOnly: true, path: "/" });
+  store.set(sessionMarkerName(role), "1", {
+    ...options,
+    maxAge: SESSION_MARKER_MAX_AGE,
+    httpOnly: true,
+    path: "/",
+  });
   return { ok: true };
 }
 
@@ -110,10 +125,28 @@ function signInErrorMessage(error: unknown): string {
   return error.status === 403 || error.status === 429 || error.status === 503 ? error.message : SERVER_UNREACHABLE;
 }
 
-export async function signOutWorkspace() {
+async function clearWorkspaceCookies(role: WorkspaceRole) {
   const store = await cookies();
-  if (store.get(SESSION_COOKIE_NAME)?.value) await revokeBackendSession();
-  store.delete({ name: SESSION_COOKIE_NAME, path: "/" });
+  store.delete({ name: workspaceCookieName(role), path: "/" });
+  store.delete({ name: sessionMarkerName(role), path: "/" });
+}
+
+export async function signOutWorkspace(role: WorkspaceRole) {
+  if ((await cookies()).get(SESSION_COOKIE_NAME)?.value) await revokeBackendSession();
+  await clearWorkspaceCookies(role);
+}
+
+export async function changeWorkspacePassword(
+  role: WorkspaceRole,
+  payload: ChangePasswordPayload
+): Promise<{ error: string | null }> {
+  try {
+    await changePassword(payload);
+  } catch (error) {
+    return { error: apiErrorMessage(error, "Kata sandi gagal diganti. Periksa koneksi lalu coba lagi.") };
+  }
+  await clearWorkspaceCookies(role);
+  return { error: null };
 }
 
 /* ---------- Validasi sesi ---------- */
@@ -132,6 +165,12 @@ export async function getWorkspaceSession(role: WorkspaceRole): Promise<Workspac
   const user = await readBackendUser();
   if (!user || !user.is_active || user.role !== WORKSPACE_AUTH[role].accountRole) return null;
   return { id: user.id, name: user.name, email: user.email, role: user.role };
+}
+
+export async function getSessionEndedMessage(role: WorkspaceRole): Promise<string | null> {
+  if (!(await cookies()).get(sessionMarkerName(role))?.value) return null;
+  await readBackendUser();
+  return SESSION_ENDED;
 }
 
 export async function requireWorkspaceSession(role: WorkspaceRole): Promise<WorkspaceUser> {

@@ -23,6 +23,12 @@ export const WORKSPACE_AUTH: Record<WorkspaceRole, WorkspaceAuthConfig> = {
 };
 
 export const SESSION_COOKIE_NAME = "access_token";
+export const WORKSPACE_AREA_HEADER = "x-nusawis-area";
+
+export const workspaceCookieName = (role: WorkspaceRole) => `${SESSION_COOKIE_NAME}_${role}`;
+
+export const isWorkspaceRole = (value: unknown): value is WorkspaceRole =>
+  typeof value === "string" && Object.hasOwn(WORKSPACE_AUTH, value);
 
 export function workspaceRoleForPath(pathname: string): WorkspaceRole | null {
   for (const role of Object.keys(WORKSPACE_AUTH) as WorkspaceRole[]) {

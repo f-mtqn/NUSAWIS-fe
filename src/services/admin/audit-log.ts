@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { cache } from "react";
 import { AUDIT_ENTITY_LABELS, AUDIT_PAGE_SIZE, DEFAULT_AUDIT_RANGE, resolveAuditRange } from "@/lib/admin-audit-log";
 import { CATEGORY_ATTRIBUTES } from "@/lib/category-attributes";
@@ -240,6 +241,7 @@ async function scan(query: { entity_type?: string; entity_id?: string }, from?: 
 
 export async function getAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogListResult> {
   const { range = DEFAULT_AUDIT_RANGE, entity = "ALL", action = "ALL", actor, targetId, page = 1, pageSize = AUDIT_PAGE_SIZE } = query;
+  await io();
   const today = wibDate(new Date());
   const { from, to } = resolveAuditRange(range, today);
   const types = entity === "ALL" ? [undefined] : ENTITY_TYPES[entity];

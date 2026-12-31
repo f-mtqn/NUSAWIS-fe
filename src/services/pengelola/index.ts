@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { BUSINESS_PAGE_SIZE } from "@/lib/admin-business-verification";
 import { describeWeek, toOpenHoursPayload, toSchedule } from "@/lib/opening-hours";
 import { addDays, lastDays, statisticsRange } from "@/lib/pengelola-statistics";
@@ -93,6 +94,7 @@ async function getDailyVisits(id: string, period: StatisticsPeriod) {
 /* ---------- Ringkasan ---------- */
 
 export async function getRingkasan(current: ManagedDestination): Promise<RingkasanData> {
+  await io();
   const today = wibDate(new Date());
   const period = lastDays(today, 7);
   const [visits, pending] = await Promise.all([
@@ -116,6 +118,7 @@ export async function getRingkasan(current: ManagedDestination): Promise<Ringkas
 const ENTRY_TYPES: Record<BackendVisitorLog["type"], VisitorEntryType> = { IN: "MASUK", OUT: "KELUAR" };
 
 export async function getVisitorDayLog(destinationId: string): Promise<VisitorDayLog> {
+  await io();
   const date = wibDate(new Date());
   const rows = await getAllPages<BackendVisitorLog>(`${destination(destinationId)}/visitor-logs`, { date });
   return {
@@ -202,6 +205,7 @@ export type BusinessReviewPage = Awaited<ReturnType<typeof getBusinessSubmission
 const TOP_DESTINATIONS = 10;
 
 export async function getPengelolaStatistics(id: string, period?: StatisticsPeriod): Promise<PengelolaStatistics> {
+  await io();
   const today = wibDate(new Date());
   const active = period ?? lastDays(today, 7);
   const [visits, kpi] = await Promise.all([

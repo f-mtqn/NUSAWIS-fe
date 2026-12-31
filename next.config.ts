@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ownAddresses,
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    serverActions: {
+      allowedOrigins: ["localhost:3000"],
+    },
+  },
   images: {
     dangerouslyAllowLocalIP: backendIsLocal,
     remotePatterns: [

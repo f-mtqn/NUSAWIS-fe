@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { cache } from "react";
 import { STATISTICS_PAGE_SIZE, STATISTICS_PERIODS, toPeriodDays } from "@/lib/admin-statistics";
 import { apiGet, mapPool, orNull, slicePage, toOption } from "@/services/backend";
@@ -72,6 +73,7 @@ export async function getAdminSummary({ periodId }: AdminSummaryQuery = {}): Pro
     getUnpublishedPreview(REVIEW_PREVIEW),
     apiGet<BackendPage<BackendBusinessReview>>("/businesses", { status: "PENDING", per_page: BUSINESS_PREVIEW }),
   ]);
+  await io();
   const byStatus = { DRAFT: 0, VERIFIED: 0, PUBLISHED: 0, ...kpi.admin?.destinations_by_status };
   const searches = kpi.admin?.searches_per_day ?? [];
   const items = preview.map(
@@ -113,6 +115,7 @@ export async function getAdminSummary({ periodId }: AdminSummaryQuery = {}): Pro
 
 export async function getStatistics(days: number): Promise<StatisticsOverview> {
   const { kpi, previous } = await getKpiWithPrevious(days);
+  await io();
   const searches = kpi.admin?.searches_per_day ?? [];
   return {
     period: { from: kpi.start, to: kpi.end },

@@ -16,7 +16,7 @@ import {
 } from "@/lib/account";
 import { changePassword, updateMe } from "@/services/auth/profile";
 import { apiErrorMessage } from "@/services/backend";
-import type { UserOut } from "@/types/auth";
+import type { ChangePasswordPayload, UserOut } from "@/types/auth";
 
 const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
 
@@ -24,10 +24,12 @@ export default function AccountSettings({
   user,
   roleLabel,
   loginHref,
+  changePasswordAction,
 }: {
   user: Pick<UserOut, "name" | "email">;
   roleLabel: string;
   loginHref: string;
+  changePasswordAction?: (payload: ChangePasswordPayload) => Promise<{ error: string | null }>;
 }) {
   const router = useRouter();
   const { setUser } = useAuth();
@@ -75,7 +77,16 @@ export default function AccountSettings({
 
     setSaving("password");
     try {
-      await changePassword({ current_password: passwords.current, new_password: passwords.next });
+      const payload = { current_password: passwords.current, new_password: passwords.next };
+      if (changePasswordAction) {
+        const { error } = await changePasswordAction(payload);
+        if (error) {
+          setPasswordErrors({ form: error });
+          return;
+        }
+      } else {
+        await changePassword(payload);
+      }
       setUser(null);
       startLeaving(() => {
         router.push(loginHref);

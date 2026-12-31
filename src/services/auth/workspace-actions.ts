@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { WORKSPACE_AUTH, safeWorkspaceNext, type WorkspaceRole } from "@/lib/workspace-auth";
-import { signInWorkspace, signOutWorkspace } from "./workspace-session";
+import type { ChangePasswordPayload } from "@/types/auth";
+import { changeWorkspacePassword, signInWorkspace, signOutWorkspace } from "./workspace-session";
 
 export type WorkspaceSignInState = { error: string | null };
 
@@ -18,7 +19,7 @@ async function signIn(role: WorkspaceRole, formData: FormData): Promise<Workspac
 }
 
 async function signOut(role: WorkspaceRole): Promise<never> {
-  await signOutWorkspace();
+  await signOutWorkspace(role);
   redirect(WORKSPACE_AUTH[role].loginPath);
 }
 
@@ -28,6 +29,14 @@ export async function signInAdminAction(_prev: WorkspaceSignInState, formData: F
 
 export async function signInPengelolaAction(_prev: WorkspaceSignInState, formData: FormData) {
   return signIn("pengelola", formData);
+}
+
+export async function changeAdminPasswordAction(payload: ChangePasswordPayload) {
+  return changeWorkspacePassword("admin", payload);
+}
+
+export async function changePengelolaPasswordAction(payload: ChangePasswordPayload) {
+  return changeWorkspacePassword("pengelola", payload);
 }
 
 export async function logoutAdminAction() {

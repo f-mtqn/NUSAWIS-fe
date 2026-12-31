@@ -1,3 +1,5 @@
+import { WORKSPACE_AREA_HEADER, workspaceRoleForPath } from "@/lib/workspace-auth";
+
 const SERVER_API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
 export type QueryValue = string | number | boolean | null | undefined;
@@ -70,6 +72,12 @@ async function serverCookieHeader(): Promise<Record<string, string>> {
   }
 }
 
+function workspaceAreaHeader(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const role = workspaceRoleForPath(window.location.pathname);
+  return role ? { [WORKSPACE_AREA_HEADER]: role } : {};
+}
+
 export interface FetcherOptions extends RequestInit {
   query?: QueryParams;
   skipAuthRedirect?: boolean;
@@ -88,6 +96,7 @@ export async function fetcher<T>(
     headers: {
       ...(body !== undefined && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(await serverCookieHeader()),
+      ...workspaceAreaHeader(),
       ...headers,
     },
     body,

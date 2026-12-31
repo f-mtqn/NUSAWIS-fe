@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import Container from "@/components/layouts/Container";
 import DestinationDetailError from "@/components/public/destination/DestinationDetailError";
@@ -55,6 +56,7 @@ async function DestinationContent({
 
   const simulation = parseDestinationSimulation(query.simulate);
   const mockSimulation = toDestinationMockSimulation(simulation);
+  await io();
 
   let data: Awaited<ReturnType<typeof loadDestinationDetail>>;
 

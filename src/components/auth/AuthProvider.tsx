@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [inWorkspace]);
+  }, [workspaceRole]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {

@@ -4,6 +4,7 @@ import AdminPageHeader from "@/components/admin/shell/AdminPageHeader";
 import AccountSettings from "@/components/shell/AccountSettings";
 import { Skeleton } from "@/components/ui/States";
 import { ADMIN_ROUTES } from "@/lib/admin-navigation";
+import { changeAdminPasswordAction } from "@/services/auth/workspace-actions";
 import { requireWorkspaceSession } from "@/services/auth/workspace-session";
 
 export const metadata: Metadata = { title: "Profil akun" };
@@ -21,5 +22,12 @@ export default function AdminProfilePage() {
 
 async function AccountContent() {
   const user = await requireWorkspaceSession("admin");
-  return <AccountSettings user={{ name: user.name, email: user.email }} roleLabel="Admin" loginHref={ADMIN_ROUTES.logout} />;
+  return (
+    <AccountSettings
+      user={{ name: user.name, email: user.email }}
+      roleLabel="Admin"
+      loginHref={ADMIN_ROUTES.logout}
+      changePasswordAction={changeAdminPasswordAction}
+    />
+  );
 }

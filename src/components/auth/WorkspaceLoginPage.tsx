@@ -2,7 +2,7 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { WORKSPACE_AUTH, safeWorkspaceNext, type WorkspaceRole } from "@/lib/workspace-auth";
 import { signInAdminAction, signInPengelolaAction } from "@/services/auth/workspace-actions";
-import { getWorkspaceSession } from "@/services/auth/workspace-session";
+import { getSessionEndedMessage, getWorkspaceSession } from "@/services/auth/workspace-session";
 import WorkspaceLoginCard from "./WorkspaceLoginCard";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -45,19 +45,22 @@ export default function WorkspaceLoginPage({ role, searchParams }: { role: Works
   );
 }
 
+function nullOnError(error: unknown): null {
+  unstable_rethrow(error);
+  return null;
+}
+
 async function LoginWithSession({
   role,
   searchParams,
   ...props
-}: { role: WorkspaceRole; searchParams: SearchParams } & Omit<Parameters<typeof WorkspaceLoginCard>[0], "next">) {
+}: { role: WorkspaceRole; searchParams: SearchParams } & Omit<Parameters<typeof WorkspaceLoginCard>[0], "next" | "notice">) {
   const [{ next: rawNext }, session] = await Promise.all([
     searchParams,
-    getWorkspaceSession(role).catch((error: unknown) => {
-      unstable_rethrow(error);
-      return null;
-    }),
+    getWorkspaceSession(role).catch(nullOnError),
   ]);
   const next = safeWorkspaceNext(role, rawNext);
   if (session) redirect(next);
-  return <WorkspaceLoginCard {...props} next={next} />;
+  const notice = await getSessionEndedMessage(role).catch(nullOnError);
+  return <WorkspaceLoginCard {...props} next={next} notice={notice} />;
 }

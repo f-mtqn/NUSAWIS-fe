@@ -14,11 +14,12 @@ type Props = {
   description: string;
   submitLabel: string;
   next: string;
+  notice?: string | null;
 };
 
 const INITIAL: WorkspaceSignInState = { error: null };
 
-export default function WorkspaceLoginCard({ action, eyebrow, title, description, submitLabel, next }: Props) {
+export default function WorkspaceLoginCard({ action, eyebrow, title, description, submitLabel, next, notice }: Props) {
   const [state, formAction, pending] = useActionState(action, INITIAL);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,6 +40,12 @@ export default function WorkspaceLoginCard({ action, eyebrow, title, description
         {title}
       </h1>
       <p className="mt-3 text-base text-ink/90">{description}</p>
+
+      {notice && !state.error && (
+        <p role="status" className="mt-6 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
+          {notice}
+        </p>
+      )}
 
       <form action={formAction} className="mt-6 space-y-6">
         <input type="hidden" name="next" value={next} />
