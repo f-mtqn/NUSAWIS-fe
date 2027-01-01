@@ -37,7 +37,6 @@ export interface CrowdStatusItem {
   destinationId: string;
   slug: string;
   name: string;
-  visitorCount: number;
   crowdLevel: CrowdLevel;
   updatedAt: string;
 }

@@ -109,7 +109,7 @@ export default function ItineraryStopCard({
 
       {invalidTime && (
         <p className="mt-2 text-xs font-medium text-warning">
-          Jam selesai harus setelah jam mulai. Jadwal tetap dapat disimpan.
+          Jam selesai harus setelah jam mulai. Perbaiki dulu sebelum menyimpan.
         </p>
       )}
 

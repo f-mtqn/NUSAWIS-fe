@@ -55,13 +55,17 @@ export const statisticsExportFileName = (p: StatisticsPeriod, ext: "csv" | "pdf"
 export const statisticsExportSearch = (days: number, format: "csv" | "json") =>
   `?${new URLSearchParams({ [STATISTICS_PARAMS.days]: String(days), format })}`;
 
+const toDecimals = (value: number | null | undefined, digits: number) =>
+  value === null || value === undefined ? null : value.toFixed(digits).replace(".", ",");
+
 const csvCell = (value: string | number | null | undefined) => {
   if (value === null || value === undefined) return "";
-  const text = typeof value === "string" && /^[=+\-@\t]/.test(value) ? `'${value}` : String(value);
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  if (typeof value === "number") return String(value).replace(".", ",");
+  const text = /^[=+\-@\t]/.test(value) ? `'${value}` : value;
+  return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-const csvRows = (rows: (string | number | null | undefined)[][]) => rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+const csvRows = (rows: (string | number | null | undefined)[][]) => rows.map((r) => r.map(csvCell).join(";")).join("\r\n");
 
 export function buildStatisticsCsv(report: StatisticsReport, scope = "Seluruh Kabupaten ABC"): string {
   const { overview, ranking } = report;
@@ -79,7 +83,7 @@ export function buildStatisticsCsv(report: StatisticsReport, scope = "Seluruh Ka
       ["Total kunjungan (jumlah masuk)", kpis.visits.total, kpis.visits.previousTotal],
       ["Halaman destinasi dilihat", kpis.pageViews.total, kpis.pageViews.previousTotal],
       ["Total pencarian", kpis.searches.total, kpis.searches.previousTotal],
-      ["Rating rata-rata (seluruh ulasan)", kpis.rating.average?.toFixed(2) ?? null, null],
+      ["Rating rata-rata (seluruh ulasan)", toDecimals(kpis.rating.average, 2), null],
       ["Jumlah seluruh ulasan", kpis.rating.reviewCount, null],
       ["Ulasan baru pada periode", kpis.rating.newInPeriod, null],
     ]),
@@ -96,7 +100,7 @@ export function buildStatisticsCsv(report: StatisticsReport, scope = "Seluruh Ka
         r.destination.name,
         r.category.name,
         r.pageViews,
-        r.rating.average?.toFixed(1) ?? null,
+        toDecimals(r.rating.average, 1),
         r.rating.reviewCount,
       ]),
     ]),

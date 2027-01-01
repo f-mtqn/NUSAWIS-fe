@@ -147,7 +147,7 @@ async function getFullRanking(days: number): Promise<DestinationRankingItem[]> {
         destination: { id, name },
         category: detail ? toOption(detail.category) : { id: "", name: "—" },
         pageViews: views,
-        rating: { average: detail?.avg_rating ?? null, reviewCount: detail?.rating_count ?? 0 },
+        rating: { average: detail?.rating_count ? detail.avg_rating : null, reviewCount: detail?.rating_count ?? 0 },
       };
     }
   );

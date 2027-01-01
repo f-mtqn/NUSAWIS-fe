@@ -45,7 +45,7 @@ export default function ItineraryValidationBanner({ days }: { days: ItineraryDay
           </li>
         ))}
       </ul>
-      <p className="mt-2 pl-6 text-xs">Jadwal tetap dapat disimpan.</p>
+      <p className="mt-2 pl-6 text-xs">Perbaiki jadwal di atas dulu. Itinerary belum bisa disimpan selama jadwalnya bermasalah.</p>
     </div>
   );
 }

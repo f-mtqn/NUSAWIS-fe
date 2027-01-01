@@ -13,6 +13,10 @@ export const formatNumber = (n: number) => numberFmt.format(n);
 
 export const formatPercent = (n: number) => `${percentFmt.format(n)}%`;
 
+const occupancyFmt = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
+
+export const formatOccupancy = (percent: number) => `${occupancyFmt.format(percent)}%`;
+
 export const formatPercentDecimal = (n: number) =>
   `${new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)}%`;
 

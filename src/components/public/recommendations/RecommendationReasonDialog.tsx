@@ -70,7 +70,7 @@ export default function RecommendationReasonDialog({
             <div className="rounded-xl bg-slate-100 px-3.5 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Rating ulasan</p>
               <p className="mt-1 text-xl font-semibold text-ink">
-                {formatRating(destination.rating)}
+                {destination.reviewCount > 0 ? formatRating(destination.rating) : "–"}
                 <span className="ml-1 text-xs font-normal text-muted">
                   ({destination.reviewCount} ulasan)
                 </span>

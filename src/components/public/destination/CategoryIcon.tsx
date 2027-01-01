@@ -8,6 +8,7 @@ const PATHS: Record<PublicCategoryId | "fallback", string> = {
   "jasa-pemandu":
     "M9 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5M5 21v-5.5L4 14l1.2-4h7.6l1.2 4-1 1.5V21M9 21v-5M16 3v9M16 3.5h4.5l-1.3 2 1.3 2H16",
   "kegiatan-layanan": "M3 7h18v3.2a1.8 1.8 0 0 0 0 3.6V17H3v-3.2a1.8 1.8 0 0 0 0-3.6zM15 7v2M15 11v2M15 15v2",
+  "kegiatan-wisata": "M3 7h18v3.2a1.8 1.8 0 0 0 0 3.6V17H3v-3.2a1.8 1.8 0 0 0 0-3.6zM15 7v2M15 11v2M15 15v2",
   "wisata-alam": "M2.5 20l6.5-10.5 4 6 2.5-3.5L21.5 20zM17 8.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4",
   "wisata-budaya": "M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2.5 10L12 3.5 21.5 10z",
   "wisata-buatan": "M12 21V11M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 21h14M7 7.5H4M20 7.5h-3",

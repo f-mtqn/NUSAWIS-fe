@@ -100,6 +100,16 @@ const destinationName = cache(
     (await getDestinationIndex(true)).get(id)?.name
 );
 
+const deletedName = cache(async (type: "category" | "district", id: string): Promise<string> => {
+  const { rows } = await scan({ entity_type: type, entity_id: id });
+  const name = rows
+    .map((log) => log.diff?.name as Partial<Change> | undefined)
+    .map((change) => change?.new ?? change?.old)
+    .find((value) => typeof value === "string");
+  const label = SUBTYPES[type];
+  return typeof name === "string" ? `${name} (sudah dihapus)` : `${label} sudah dihapus`;
+});
+
 async function currentName(type: string, id: string): Promise<string | undefined> {
   switch (type) {
     case "destination":
@@ -137,9 +147,9 @@ async function toValue(field: string, value: unknown): Promise<AuditValue> {
   const id = String(value);
   switch (field) {
     case "category_id":
-      return (await categoryNames()).get(id) ?? id;
+      return (await categoryNames()).get(id) ?? deletedName("category", id);
     case "district_id":
-      return (await districtNames()).get(id) ?? id;
+      return (await districtNames()).get(id) ?? deletedName("district", id);
     case "manager_id":
       return (await usersById()).get(id)?.name ?? "Akun sudah dihapus";
     case "destination_id":

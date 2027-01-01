@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createItineraryAction, generateItineraryAction } from "@/app/(public)/itinerary/actions";
 import PublicIcon from "@/components/public/PublicIcon";
 import { Button } from "@/components/ui/Button";
@@ -44,6 +44,15 @@ export default function CreateItineraryDialog({
   const [progress, setProgress] = useState<"creating" | "opening" | null>(null);
   const [failure, setFailure] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (Object.keys(fieldErrors).length === 0) return;
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center" });
+  }, [fieldErrors]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,7 +133,7 @@ export default function CreateItineraryDialog({
         </>
       }
     >
-      <form id="create-itinerary-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+      <form ref={formRef} id="create-itinerary-form" noValidate onSubmit={handleSubmit} className="space-y-4">
         <div role="tablist" aria-label="Cara membuat itinerary" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
           {(
             [

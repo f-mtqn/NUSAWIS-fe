@@ -2,7 +2,7 @@ import CrowdBadge from "@/components/public/CrowdBadge";
 import { formatRelativeTime } from "@/lib/public-routes";
 import type { CrowdLevel, DestinationCrowdSnapshot } from "@/types/public";
 import { cn } from "@/utils/cn";
-import { formatNumber } from "@/utils/format";
+import { formatNumber, formatOccupancy } from "@/utils/format";
 
 const BAR_TONE: Record<CrowdLevel, string> = {
   SEPI: "bg-success",
@@ -39,7 +39,7 @@ export default function CrowdCard({
           <div
             className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"
             role="img"
-            aria-label={`${Math.round((crowd.visitorCount / crowd.capacity) * 100)}% dari kapasitas terisi`}
+            aria-label={`${formatOccupancy((crowd.visitorCount / crowd.capacity) * 100)} dari kapasitas terisi`}
           >
             <div
               className={cn("h-full rounded-full", BAR_TONE[crowd.level])}

@@ -31,6 +31,18 @@ export function ResultsSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
+export function PageNotAvailable({ page, totalPages, lastPageHref }: { page: number; totalPages: number; lastPageHref: string }) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-surface px-6 py-14 text-center">
+      <h3 className="text-lg font-semibold text-ink">Halaman {page} tidak ada</h3>
+      <p className="mt-1.5 max-w-md text-sm text-muted">Hasil pencarian ini hanya sampai halaman {totalPages}.</p>
+      <Link href={lastPageHref} className={cn(outlinePillClasses(), "mt-6")}>
+        Buka halaman {totalPages}
+      </Link>
+    </div>
+  );
+}
+
 export function NoResults({
   resetFiltersHref,
   clearSearchHref,

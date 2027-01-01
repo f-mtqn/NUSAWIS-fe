@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/Card";
 import CrowdLevelBadge from "@/components/pengelola/shared/CrowdLevelBadge";
 import CrowdLegend from "@/components/pengelola/shared/CrowdLegend";
 import type { CrowdSnapshot } from "@/types/pengelola";
-import { formatDateTimeWib, formatNumber } from "@/utils/format";
+import { formatDateTimeWib, formatNumber, formatOccupancy } from "@/utils/format";
 
 export default function CrowdStatusCard({ crowd }: { crowd: CrowdSnapshot }) {
   return (
@@ -29,7 +29,7 @@ export default function CrowdStatusCard({ crowd }: { crowd: CrowdSnapshot }) {
           )}
 
           <p className="mt-3 text-sm text-ink">
-            {crowd.percent}% kapasitas terisi · {formatNumber(Math.max(0, crowd.capacity - crowd.current))} tempat tersedia
+            {formatOccupancy(crowd.percent)} kapasitas terisi · {formatNumber(Math.max(0, crowd.capacity - crowd.current))} tempat tersedia
           </p>
 
           <div
@@ -38,7 +38,7 @@ export default function CrowdStatusCard({ crowd }: { crowd: CrowdSnapshot }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.min(100, crowd.percent)}
-            aria-valuetext={`${crowd.percent}% kapasitas terisi`}
+            aria-valuetext={`${formatOccupancy(crowd.percent)} kapasitas terisi`}
             className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-200"
           >
             <div

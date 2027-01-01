@@ -49,6 +49,35 @@ export const CATEGORY_ATTRIBUTES: Record<string, CategoryAttributeField[]> = {
   "oleh-oleh": [yesNo("produk_lokal", "Menjual produk lokal"), yesNo("terima_pesanan", "Menerima pesanan")],
 };
 
+function attributeText(value: unknown): string {
+  if (typeof value === "boolean") return value ? "Ya" : "Tidak";
+  if (Array.isArray(value)) return value.map(attributeText).join(", ");
+  if (value && typeof value === "object") {
+    return Object.entries(value)
+      .map(([key, item]) => `${attributeLabel(key)}: ${attributeText(item)}`)
+      .join(", ");
+  }
+  return String(value);
+}
+
+function attributeLabel(key: string) {
+  const text = key.replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function formatCategoryAttributes(categorySlug: string, attributes?: Record<string, unknown> | null) {
+  const fields = CATEGORY_ATTRIBUTES[categorySlug] ?? [];
+  const known = Object.values(CATEGORY_ATTRIBUTES).flat();
+  return Object.entries(attributes ?? {})
+    .filter(([, value]) => value !== null && value !== undefined && value !== "")
+    .map(([key, value]) => {
+      const field = fields.find((f) => f.key === key) ?? known.find((f) => f.key === key);
+      const option = field?.type === "select" ? field.options?.find((o) => o.id === value)?.name : undefined;
+      const unit = field?.type === "number" && field.unit ? ` ${field.unit}` : "";
+      return { label: field?.label ?? attributeLabel(key), value: option ?? `${attributeText(value)}${unit}` };
+    });
+}
+
 export function toAttributeInputs(attributes?: Record<string, unknown> | null): Record<string, string | number> {
   const result: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(attributes ?? {})) {

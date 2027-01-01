@@ -73,7 +73,7 @@ export default function VisitInfoCard({
                   value={values.open}
                   disabled={closedAllWeek}
                   onChange={(e) => onChange({ open: e.target.value })}
-                  className={inputClasses({ invalid: Boolean(errors.open), className: "tabular-nums" })}
+                  className={inputClasses({ invalid: Boolean(errors.open), className: "h-11 tabular-nums" })}
                 />
               )}
             </FormField>
@@ -86,7 +86,7 @@ export default function VisitInfoCard({
                   value={values.close}
                   disabled={closedAllWeek}
                   onChange={(e) => onChange({ close: e.target.value })}
-                  className={inputClasses({ invalid: Boolean(errors.close), className: "tabular-nums" })}
+                  className={inputClasses({ invalid: Boolean(errors.close), className: "h-11 tabular-nums" })}
                 />
               )}
             </FormField>
@@ -108,7 +108,7 @@ export default function VisitInfoCard({
               maxLength={PHONE_MAX_LENGTH}
               value={values.contact}
               onChange={(e) => onChange({ contact: e.target.value })}
-              className={inputClasses({ invalid: Boolean(errors.contact) })}
+              className={inputClasses({ invalid: Boolean(errors.contact), className: "h-11" })}
             />
           )}
         </FormField>

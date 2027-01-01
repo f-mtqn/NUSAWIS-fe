@@ -33,7 +33,7 @@ export default function PriceRangeField({
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
-        Harga maksimum
+        Harga mulai dari, maksimal
       </label>
       <AffixInput
         id={id}
@@ -51,7 +51,7 @@ export default function PriceRangeField({
         </div>
         <input
           type="range"
-          aria-label="Geser harga maksimum"
+          aria-label="Geser batas harga mulai"
           min={scale.min}
           max={scale.max}
           step={scale.step}

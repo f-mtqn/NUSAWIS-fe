@@ -44,7 +44,7 @@ const toCrowd = (c: BackendCrowdNow): CrowdSnapshot => ({
   entries: c.today_in,
   exits: c.today_out,
   capacity: c.capacity,
-  percent: c.ratio === null ? null : Math.round(c.ratio * 100),
+  percent: c.ratio === null ? null : Math.round(c.ratio * 10_000) / 100,
   level: c.level,
   updatedAt: c.updated_at,
 });

@@ -14,6 +14,7 @@ import {
   formatDateTimeWib,
   formatDecimal1,
   formatNumber,
+  formatOccupancy,
   formatTimeWib,
 } from "@/utils/format";
 
@@ -49,7 +50,7 @@ export default function RingkasanView({ data }: { data: RingkasanData }) {
         <li>
           <MetricTile
             label="Tingkat keramaian"
-            value={crowd.percent === null ? "—" : `${crowd.percent}%`}
+            value={crowd.percent === null ? "—" : formatOccupancy(crowd.percent)}
             caption={
               crowd.capacity === null
                 ? "Dihitung setelah kapasitas diisi"

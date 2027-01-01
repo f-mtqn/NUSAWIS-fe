@@ -48,7 +48,7 @@ export default function BusinessFormCard({
                 maxLength={BUSINESS_LIMITS.name}
                 value={values.name}
                 onChange={(event) => onFieldChange({ name: event.target.value })}
-                className={inputClasses({ invalid: Boolean(errors.name) })}
+                className={inputClasses({ invalid: Boolean(errors.name), className: "h-11" })}
               />
             )}
           </FormField>
@@ -91,7 +91,7 @@ export default function BusinessFormCard({
               maxLength={BUSINESS_LIMITS.address}
               value={values.address}
               onChange={(event) => onFieldChange({ address: event.target.value })}
-              className={inputClasses({ invalid: Boolean(errors.address) })}
+              className={inputClasses({ invalid: Boolean(errors.address), className: "h-11" })}
             />
           )}
         </FormField>
@@ -109,7 +109,7 @@ export default function BusinessFormCard({
               maxLength={BUSINESS_LIMITS.contact}
               value={values.contact}
               onChange={(event) => onFieldChange({ contact: event.target.value })}
-              className={inputClasses({ invalid: Boolean(errors.contact) })}
+              className={inputClasses({ invalid: Boolean(errors.contact), className: "h-11" })}
             />
           )}
         </FormField>

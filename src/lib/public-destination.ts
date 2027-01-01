@@ -19,6 +19,10 @@ export function formatVisitHours(visit: Pick<DestinationVisitInfo, "days" | "ope
   return visit.close ? `${days}, ${visit.open}–${visit.close}` : `${days}, ${visit.open}`;
 }
 
+const BUSINESS_CATEGORIES = new Set(["kuliner", "oleh-oleh", "akomodasi", "penginapan", "transportasi", "jasa-pemandu"]);
+
+export const isBusinessCategory = (slug: string) => BUSINESS_CATEGORIES.has(slug);
+
 export function directionsUrl(location: Pick<DestinationLocation, "lat" | "lng">) {
   return `https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`;
 }

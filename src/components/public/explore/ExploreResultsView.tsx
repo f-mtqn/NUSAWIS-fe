@@ -1,7 +1,7 @@
 import { buildExploreHref, countActiveFilters, withoutFilters } from "@/lib/public-explore";
 import type { ExploreFilterOptions, ExploreResult } from "@/types/public";
 import ExplorePagination from "./ExplorePagination";
-import { NoResults } from "./ExploreStates";
+import { NoResults, PageNotAvailable } from "./ExploreStates";
 import ResultsGrid from "./ResultsGrid";
 import ResultsHeader from "./ResultsHeader";
 import SortControls from "./SortControls";
@@ -16,6 +16,7 @@ export default function ExploreResultsView({
   simulate?: string;
 }) {
   const { filters } = result;
+  const beyondLastPage = result.totalItems > 0 && result.page > result.totalPages;
 
   return (
     <div className="flex flex-col gap-6">
@@ -24,6 +25,12 @@ export default function ExploreResultsView({
 
       {result.items.length > 0 ? (
         <ResultsGrid items={result.items} groupBy={filters.groupBy} />
+      ) : beyondLastPage ? (
+        <PageNotAvailable
+          page={result.page}
+          totalPages={result.totalPages}
+          lastPageHref={buildExploreHref(filters, { page: result.totalPages, simulate })}
+        />
       ) : (
         <NoResults
           hasFilters={countActiveFilters(filters) > 0}
@@ -32,11 +39,13 @@ export default function ExploreResultsView({
         />
       )}
 
-      <ExplorePagination
-        page={result.page}
-        totalPages={result.totalPages}
-        hrefForPage={(page) => buildExploreHref(filters, { page, simulate })}
-      />
+      {!beyondLastPage && (
+        <ExplorePagination
+          page={result.page}
+          totalPages={result.totalPages}
+          hrefForPage={(page) => buildExploreHref(filters, { page, simulate })}
+        />
+      )}
     </div>
   );
 }

@@ -186,7 +186,7 @@ export default function ProductFormDialog({
               setName(event.target.value);
               setErrors((current) => ({ ...current, name: undefined }));
             }}
-            className={inputClasses({ invalid: Boolean(errors.name) })}
+            className={inputClasses({ invalid: Boolean(errors.name), className: "h-11" })}
           />
         )}
       </FormField>

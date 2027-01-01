@@ -9,7 +9,6 @@ import {
   destinationHref,
   formatRelativeTime,
 } from "@/lib/public-routes";
-import { formatNumber } from "@/utils/format";
 import type { CrowdStatusItem } from "@/types/public";
 import SectionHeader from "./SectionHeader";
 import { outlinePillClasses } from "@/components/public/styles";
@@ -34,8 +33,6 @@ export default function CrowdStatusList({ items, generatedAt }: { items: CrowdSt
                 <div className="min-w-0">
                   <p className="font-semibold text-ink group-hover:text-primary-strong">{item.name}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
-                    <span>{formatNumber(item.visitorCount)} pengunjung</span>
-                    <span aria-hidden="true">·</span>
                     <span>
                       Diperbarui{" "}
                       <time dateTime={item.updatedAt}>{formatRelativeTime(item.updatedAt, generatedAt)}</time>

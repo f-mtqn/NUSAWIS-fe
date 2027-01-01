@@ -93,7 +93,7 @@ export default function VisitorEntryView({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <EntryFormCard
           type={type}
           count={count}

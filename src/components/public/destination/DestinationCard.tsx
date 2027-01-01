@@ -13,7 +13,6 @@ export default function DestinationCard({
   sizes?: string;
 }) {
   const { name, slug, category, district, rating, reviewCount, price, crowdLevel } = destination;
-  const ratingText = formatRating(rating);
 
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-14px_rgba(15,23,42,0.28)] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary/50">
@@ -40,9 +39,15 @@ export default function DestinationCard({
         </p>
         <p className="mt-1.5 flex items-center gap-1 text-sm text-ink">
           <StarIcon className="h-3.5 w-3.5 text-amber-500" />
-          <span className="sr-only">Rating</span>
-          <span className="font-medium">{ratingText}</span>
-          <span className="text-muted">({reviewCount} ulasan)</span>
+          {reviewCount > 0 ? (
+            <>
+              <span className="sr-only">Rating</span>
+              <span className="font-medium">{formatRating(rating)}</span>
+              <span className="text-muted">({reviewCount} ulasan)</span>
+            </>
+          ) : (
+            <span className="text-muted">Belum ada ulasan</span>
+          )}
         </p>
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-3">

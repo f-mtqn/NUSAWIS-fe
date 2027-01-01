@@ -35,7 +35,9 @@ import type {
   PublicFacility,
   ReviewRating,
 } from "@/types/public";
+import { formatCategoryAttributes } from "@/lib/category-attributes";
 import { EXPLORE_PRICE_SCALE, MIN_RATING_OPTIONS } from "@/lib/public-explore";
+import { isBusinessCategory } from "@/lib/public-destination";
 import {
   buildDateRange,
   buildItineraryDays,
@@ -218,17 +220,6 @@ function parseOpenHours(openHours?: Record<string, unknown> | null): {
   };
 }
 
-function formatAttributeValue(value: unknown): string {
-  if (typeof value === "boolean") return value ? "Ya" : "Tidak";
-  if (Array.isArray(value)) return value.map(formatAttributeValue).join(", ");
-  if (value && typeof value === "object") {
-    return Object.entries(value)
-      .map(([k, v]) => `${k.replace(/_/g, " ")}: ${formatAttributeValue(v)}`)
-      .join(", ");
-  }
-  return value === null || value === undefined ? "-" : String(value);
-}
-
 function mapBackendDetailToPublicDetail(d: BackendDestinationDetail): PublicDestinationDetail {
   const card = mapBackendItemToCard(d);
   const facilities = (d.facilities ?? []).map((name) => ({ id: toFacilityId(name), name }));
@@ -240,10 +231,6 @@ function mapBackendDetailToPublicDetail(d: BackendDestinationDetail): PublicDest
     photos.push({ url: d.cover_photo_url, alt: d.name });
   }
   const hours = parseOpenHours(d.open_hours) ?? { days: "Jam buka belum diisi", open: "-", close: "-" };
-  const attributes = Object.entries(d.attributes ?? {}).map(([key, value]) => ({
-    label: key.replace(/_/g, " "),
-    value: formatAttributeValue(value),
-  }));
 
   return {
     ...card,
@@ -266,7 +253,7 @@ function mapBackendDetailToPublicDetail(d: BackendDestinationDetail): PublicDest
     facilities,
     characteristics: {
       title: `Karakteristik ${card.category.name}`,
-      items: attributes,
+      items: formatCategoryAttributes(d.category.slug, d.attributes),
     },
     crowd: d.crowd?.level
       ? {
@@ -323,22 +310,38 @@ const getDetail = cache((slug: string) => apiFetch<BackendDestinationDetail>(PUB
 
 /* ---------- Beranda ---------- */
 
+const HOME_CROWD_LIMIT = 6;
+const HOME_CROWD_MAX_PAGES = 4;
+
+async function getLatestCrowd(): Promise<CrowdStatusItem[]> {
+  const perPage = 50;
+  const load = (page: number) =>
+    apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
+      crowd_level: ["SEPI", "SEDANG", "RAMAI"],
+      per_page: perPage,
+      page,
+    });
+  const first = await load(1);
+  const pages = Math.min(HOME_CROWD_MAX_PAGES, Math.ceil(first.meta.total / perPage));
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => load(i + 2)));
+
+  return [first, ...rest]
+    .flatMap((res) => res.data)
+    .flatMap((d) =>
+      d.crowd?.level && d.crowd.updated_at
+        ? [{ destinationId: d.id, slug: d.slug, name: d.name, crowdLevel: d.crowd.level, updatedAt: d.crowd.updated_at }]
+        : []
+    )
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .slice(0, HOME_CROWD_LIMIT);
+}
+
 export async function getHomeData(_simulate?: MockSimulation): Promise<HomeData> {
-  const [res, categories] = await Promise.all([
+  const [res, categories, crowd] = await Promise.all([
     apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, { per_page: 12, sort: "rating" }),
     getPublicCategories(),
+    getLatestCrowd(),
   ]);
-  const crowd: CrowdStatusItem[] = res.data
-    .filter((d) => d.crowd?.level)
-    .slice(0, 6)
-    .map((d) => ({
-      destinationId: d.id,
-      slug: d.slug,
-      name: d.name,
-      visitorCount: d.crowd?.current_visitors ?? 0,
-      crowdLevel: d.crowd!.level!,
-      updatedAt: d.crowd?.updated_at ?? new Date().toISOString(),
-    }));
 
   return {
     hero: HOME_HERO,
@@ -472,10 +475,10 @@ export async function getPublicRelatedBusinesses(
   const current = await getDetail(slug);
   const res = await apiFetch<BackendDestinationListResponse>(PUBLIC_ENDPOINTS.destinations, {
     district_id: current.district.id,
-    per_page: 12,
+    per_page: 50,
   });
   return res.data
-    .filter((d) => d.slug !== slug && d.category.id !== current.category.id)
+    .filter((d) => d.slug !== slug && isBusinessCategory(d.category.slug))
     .slice(0, 4)
     .map(mapBackendItemToCard);
 }

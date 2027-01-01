@@ -60,9 +60,15 @@ export default function RecommendationRankCard({
         </p>
         <p className="mt-1.5 flex items-center gap-1 text-sm text-ink">
           <StarIcon className="h-3.5 w-3.5 text-amber-500" />
-          <span className="sr-only">Rating</span>
-          <span className="font-medium">{formatRating(destination.rating)}</span>
-          <span className="text-muted">({destination.reviewCount} ulasan)</span>
+          {destination.reviewCount > 0 ? (
+            <>
+              <span className="sr-only">Rating</span>
+              <span className="font-medium">{formatRating(destination.rating)}</span>
+              <span className="text-muted">({destination.reviewCount} ulasan)</span>
+            </>
+          ) : (
+            <span className="text-muted">Belum ada ulasan</span>
+          )}
         </p>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

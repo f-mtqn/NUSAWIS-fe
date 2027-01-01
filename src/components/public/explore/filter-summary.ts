@@ -9,7 +9,7 @@ export function summarizeFilters(filters: ExploreFilters, options: ExploreFilter
   const parts = [
     filters.categoryId ? name(options.categories, filters.categoryId) : "Semua kategori",
     district ? `Kec. ${district}` : "Semua kecamatan",
-    filters.maxPrice !== undefined ? `Maks. ${formatRupiah(filters.maxPrice)}` : "Semua harga",
+    filters.maxPrice !== undefined ? `Harga mulai maks. ${formatRupiah(filters.maxPrice)}` : "Semua harga",
   ];
   if (filters.facilityIds.length > 0) parts.push(filters.facilityIds.map((id) => name(options.facilities, id)).join(", "));
   if (filters.crowdLevels.length > 0) parts.push(filters.crowdLevels.map((l) => CROWD_LEVEL_META[l].label).join(", "));
@@ -45,7 +45,7 @@ export function buildFilterChips(filters: ExploreFilters, options: ExploreFilter
     });
   }
   if (filters.maxPrice !== undefined) {
-    chips.push({ key: "harga", label: `Maks. ${formatRupiah(filters.maxPrice)}`, removeHref: href({ maxPrice: undefined }) });
+    chips.push({ key: "harga", label: `Harga mulai maks. ${formatRupiah(filters.maxPrice)}`, removeHref: href({ maxPrice: undefined }) });
   }
   for (const id of filters.facilityIds) {
     chips.push({
